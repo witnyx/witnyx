@@ -1,4 +1,8 @@
-# The Dockerfile copies only the shaded JAR; the native-image metadata is inside it. Send nothing else.
+# The Dockerfile copies the shaded JAR, LICENSE, NOTICE and two scripts. Send nothing else.
 *
 !Dockerfile
 !witnyx-cli/target/witnyx-cli-*.jar
+!LICENSE
+!NOTICE
+!scripts/notice.sh
+!scripts/check-glibc.sh
