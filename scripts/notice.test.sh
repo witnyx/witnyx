@@ -47,7 +47,7 @@ expect() {
 }
 
 LICENSES="META-INF/NOTICE META-INF/FastDoubleParser-LICENSE META-INF/FastDoubleParser-ThirdParty-LICENSE META-INF/Schubfach-LICENSE"
-# shellcheck disable=SC2086 # split on purpose
+# shellcheck disable=SC2086,SC2016 # $LICENSES splits on purpose; CommandLine$Help is a literal class name
 make_jar good.jar com/witnyx/cli/Main.class com/fasterxml/jackson/core/JsonParser.class picocli/CommandLine.class \
   'picocli/CommandLine$Help.class' reactor/core/publisher/Mono.class reactor/util/Logger.class $LICENSES
 expect 'check passes when every bundled package is named' 0 'names every bundled package \(4 package roots\)' check "$work/good.jar"
