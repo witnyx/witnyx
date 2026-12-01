@@ -1,0 +1,50 @@
+# Weekly version updates (spec section 15). Dependabot opens pull requests only; nothing merges by itself.
+version: 2
+updates:
+  - package-ecosystem: maven
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: build
+    ignore:
+      # Test only. Its 3.x line moved to Jackson 3 (tools.jackson) and the project is on Jackson 2,
+      # so only 1.x minor and patch updates are proposed.
+      - dependency-name: "com.networknt:json-schema-validator"
+        update-types: ["version-update:semver-major"]
+      # Runtime, in the CLI. It must stay at the slf4j-api version that mcp-core brings (Plan 5 ruling 4),
+      # so it is changed by hand when mcp-sdk.version changes, never on its own.
+      - dependency-name: "org.slf4j:slf4j-nop"
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: ci
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: build
+  # The docs site's toolchain (spec section 8). Its pnpm-workspace.yaml refuses versions younger than 7 days, and
+  # pnpm install --frozen-lockfile in docs.yml fails on a lockfile that holds one, so Dependabot waits as long.
+  - package-ecosystem: npm
+    directory: /docs/site
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: build
+    cooldown:
+      default-days: 7
+    groups:
+      # Released to work together, so they move in one pull request.
+      astro:
+        patterns:
+          - "astro"
+          - "@astrojs/*"
+          - "starlight-*"

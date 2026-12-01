@@ -1,0 +1,106 @@
+# Witnyx
+
+Release security check for software sold in the EU: actively exploited vulnerabilities, end-of-life components, SBOM quality and vulnerability-disclosure readiness. It runs locally in your CI. No account needed.
+
+Status: early development. The design is in `docs/specs/`.
+
+Licensed under the Apache License 2.0.
+
+## Documentation
+
+The documentation for people who use the tool is a site in `docs/site/` (Astro Starlight), to be published at docs.witnyx.dev at launch. To read it locally, run `pnpm install` and then `pnpm dev` in `docs/site/` (Node 26 and pnpm 12). [`docs/site/README.md`](docs/site/README.md) explains how its reference pages are generated and checked.
+
+## Try it (development build)
+
+Requires Java 25.
+
+```bash
+mvn -q verify
+java -jar witnyx-cli/target/witnyx-cli-0.1.0-SNAPSHOT.jar check path/to/bom.json --output json=report.json
+```
+
+Exit codes: `0` the failure rule did not trigger (the report says when the check was incomplete), `1` a `--fail-on` rule triggered (by default: an actively exploited vulnerability), `2` the check could not run, or was incomplete with `--strict`.
+
+`check` sends only package IDs (package URLs) and versions to [OSV](https://osv.dev). The SBOM file leaves your machine only when you run `witnyx upload` (below), and there is no telemetry.
+
+## Uploading to the hosted service
+
+`witnyx upload` sends an SBOM, and optionally the report that `check` wrote for it, to the hosted Witnyx service, which records the deploy. It needs a key in `WITNYX_API_KEY`; without one, nothing is sent. By default it never blocks a deploy: an upload that is not recorded prints a warning and exits 0, and once the key and the options were accepted, the failure is remembered and reported with the next upload that succeeds. `--require-upload` makes it exit 2 instead.
+
+```bash
+witnyx upload --sbom "bom.json" --report "report.json" --env "$DEPLOY_ENV"
+```
+
+[docs/upload-contract-v1.md](docs/upload-contract-v1.md) lists exactly what is sent, and how failed uploads are remembered.
+
+## For AI coding agents
+
+Witnyx detects coding agents. In agent mode it prints exactly one JSON document on standard output:
+
+```bash
+witnyx check --agent
+```
+
+`witnyx mcp` serves the same check as an MCP server over standard input and output, with four tools: `check_sbom`, `explain_finding`, `propose_not_affected` and `get_report_schema`. [AGENTS.md](AGENTS.md) shows how to register it with an MCP client.
+
+```bash
+witnyx mcp
+```
+
+- [AGENTS.md](AGENTS.md) explains how an agent runs Witnyx and reads its result, and how to work on this repository.
+- [skills/witnyx-release-check/SKILL.md](skills/witnyx-release-check/SKILL.md) is a ready-made agent skill: it runs the check after dependency changes and before a release.
+
+## Building from source
+
+Requires Java 25 and Maven 3.9 or later.
+
+```bash
+mvn -q verify
+java -jar witnyx-cli/target/witnyx-cli-0.1.0-SNAPSHOT.jar version
+```
+
+`mvn -q verify` builds and tests both modules. It writes the CLI as one JAR, `witnyx-cli/target/witnyx-cli-0.1.0-SNAPSHOT.jar`, and Witnyx's own CycloneDX SBOM, `target/witnyx-sbom.cdx.json`. The CycloneDX plugin needs Maven online, so an offline build (`mvn -o`) does not write the SBOM. CI checks the SBOM with Witnyx itself:
+
+```bash
+java -jar witnyx-cli/target/witnyx-cli-0.1.0-SNAPSHOT.jar check target/witnyx-sbom.cdx.json --fail-on exploited --no-agent
+```
+
+### Native binary
+
+The `native` profile builds a native executable with GraalVM Community for JDK 25. Point `GRAALVM_HOME` or `JAVA_HOME` at GraalVM for this build.
+
+```bash
+mvn -Pnative -pl witnyx-cli -am package -DskipTests
+witnyx-cli/target/witnyx version
+```
+
+On Windows the binary is `witnyx.exe` in the same folder. The native smoke tests run the binary as a process. On a fresh clone, `-am` installs the parent POM along with the core module:
+
+```bash
+mvn -q install -pl witnyx-core -am -DskipTests
+mvn -q test -pl witnyx-cli -Dtest=NativeSmokeTest -Dsurefire.failIfNoSpecifiedTests=false -Dwitnyx.native=$PWD/witnyx-cli/target/witnyx
+```
+
+### Docker image
+
+The `Dockerfile` builds the native binary from the JAR inside the GraalVM build image, then copies it into a minimal runtime image. It builds for this machine's architecture only.
+
+```bash
+mvn -o -q package -DskipTests
+docker build -t witnyx:dev .
+docker run --rm witnyx:dev version
+```
+
+### Release dry run
+
+The "Release dry run" workflow builds and smoke-tests the native binary for Linux (x64 and ARM64), macOS (ARM64) and Windows (x64). It keeps the binaries, the JAR, the SBOM and `SHA256SUMS` as workflow artifacts for 7 days. It creates no tag or release, and it signs and publishes nothing.
+
+GitHub can start the workflow only once it is on the default branch. Start it from the repository's Actions tab, or with the GitHub CLI:
+
+```bash
+gh workflow run release-dry-run.yml
+gh run list --workflow release-dry-run.yml
+gh run download <run-id> --name witnyx-dry-run --dir dry-run
+```
+
+The artifacts are listed at the bottom of the run's summary page. Their zip files drop the executable bit, so run `chmod +x` on a binary before you start it.

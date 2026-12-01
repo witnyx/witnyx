@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://witnyx.dev/schemas/error/v1.json",
+  "title": "Witnyx error document, version 1",
+  "description": "Written instead of a report when `witnyx check` cannot run, and by `witnyx init` and `witnyx upload` in agent mode when they cannot run (exit code 2): to every --output json target, and on standard output in agent mode (spec sections 10.3 and 12.2). Arguments that cannot be parsed give this document too. For upload, that and an internal error before it starts are the only cases: an upload that was not recorded is reported in the upload document (upload/v1.json). An incomplete run under --strict is not such an error: it writes the normal report, with result.exitCode 2. Offline runs are always incomplete, so --offline --strict never exits 0.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "error"],
+  "properties": {
+    "schema": { "const": "https://witnyx.dev/schemas/error/v1.json" },
+    "error": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "message", "retryable"],
+      "properties": {
+        "code": {
+          "enum": ["WX-SBOM-NOT-FOUND", "WX-SBOM-AMBIGUOUS", "WX-SBOM-PARSE", "WX-SBOM-UNSUPPORTED", "WX-SBOM-EMPTY",
+            "WX-CONFIG", "WX-NET-OSV", "WX-NET-KEV", "WX-NET-EUVD", "WX-NET-EOL", "WX-TIMEOUT", "WX-UPLOAD",
+            "WX-INTERNAL"]
+        },
+        "message": { "type": "string", "minLength": 1 },
+        "hint": { "description": "What to do about it.", "type": "string" },
+        "retryable": { "description": "Whether running again unchanged may succeed.", "type": "boolean" }
+      }
+    }
+  }
+}

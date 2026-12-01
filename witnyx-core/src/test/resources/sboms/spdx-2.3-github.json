@@ -1,0 +1,51 @@
+{
+  "spdxVersion": "SPDX-2.3",
+  "dataLicense": "CC0-1.0",
+  "SPDXID": "SPDXRef-DOCUMENT",
+  "name": "com.github.example/my-app",
+  "documentNamespace": "https://spdx.org/spdxdocs/protobom/0d1f1e5c",
+  "creationInfo": {
+    "creators": [ "Tool: protobom-v0.0.0", "Tool: GitHub.com-Dependency-Graph" ],
+    "created": "2026-11-14T09:00:00Z"
+  },
+  "packages": [
+    {
+      "SPDXID": "SPDXRef-com.github.example-my-app",
+      "name": "com.github.example/my-app",
+      "versionInfo": "",
+      "downloadLocation": "git+https://github.com/example/my-app",
+      "licenseDeclared": "NOASSERTION",
+      "externalRefs": [
+        { "referenceCategory": "PACKAGE-MANAGER", "referenceType": "purl", "referenceLocator": "pkg:github/example/my-app" }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-npm-lodash-4.17.20",
+      "name": "npm:lodash",
+      "versionInfo": "4.17.20",
+      "downloadLocation": "NOASSERTION",
+      "supplier": "Organization: OpenJS Foundation",
+      "licenseConcluded": "MIT",
+      "checksums": [ { "algorithm": "SHA512", "checksumValue": "def456" } ],
+      "externalRefs": [
+        { "referenceCategory": "PACKAGE-MANAGER", "referenceType": "purl", "referenceLocator": "pkg:npm/lodash@4.17.20" }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-maven-log4j-core-2.14.1",
+      "name": "maven:org.apache.logging.log4j:log4j-core",
+      "versionInfo": "2.14.1",
+      "downloadLocation": "NOASSERTION",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "Apache-2.0",
+      "externalRefs": [
+        { "referenceCategory": "PACKAGE_MANAGER", "referenceType": "purl", "referenceLocator": "pkg:maven/org.apache.logging.log4j/log4j-core@2.14.1" }
+      ]
+    }
+  ],
+  "relationships": [
+    { "spdxElementId": "SPDXRef-DOCUMENT", "relationshipType": "DESCRIBES", "relatedSpdxElement": "SPDXRef-com.github.example-my-app" },
+    { "spdxElementId": "SPDXRef-com.github.example-my-app", "relationshipType": "DEPENDS_ON", "relatedSpdxElement": "SPDXRef-npm-lodash-4.17.20" },
+    { "spdxElementId": "SPDXRef-maven-log4j-core-2.14.1", "relationshipType": "DEPENDENCY_OF", "relatedSpdxElement": "SPDXRef-com.github.example-my-app" }
+  ]
+}

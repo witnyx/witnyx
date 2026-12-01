@@ -1,0 +1,19 @@
+{
+  "name": "witnyx-docs",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.21.0",
+  "scripts": {
+    "dev": "ASTRO_TELEMETRY_DISABLED=1 astro dev",
+    "build": "ASTRO_TELEMETRY_DISABLED=1 astro build",
+    "preview": "ASTRO_TELEMETRY_DISABLED=1 astro preview",
+    "check": "node scripts/check-permanent-urls.mjs && node scripts/check-no-third-party.mjs && node scripts/check-contrast.mjs && node scripts/check-disclaimer.mjs",
+    "check:launch": "node scripts/check-disclaimer.mjs --launch && node scripts/check-launch.mjs",
+    "test:scripts": "node --test 'scripts/*.test.mjs'"
+  },
+  "dependencies": {
+    "@astrojs/starlight": "0.42.10",
+    "astro": "7.4.10",
+    "starlight-links-validator": "0.27.0"
+  }
+}

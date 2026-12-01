@@ -1,0 +1,81 @@
+{
+  "schema" : "https://witnyx.dev/schemas/report/v1.json",
+  "tool" : {
+    "name" : "witnyx",
+    "version" : "0.1.0-test"
+  },
+  "checkedAt" : "2026-11-14T09:12:03Z",
+  "caller" : {
+    "type" : "unknown"
+  },
+  "product" : {
+    "name" : "my-app",
+    "version" : "2.4.1"
+  },
+  "sbom" : {
+    "path" : "bom.json",
+    "format" : "cyclonedx",
+    "specVersion" : "1.6",
+    "sha256" : "abababababababababababababababababababababababababababababababab",
+    "componentCount" : 3,
+    "notChecked" : 1
+  },
+  "result" : {
+    "status" : "fail",
+    "complete" : true,
+    "failOn" : [ "exploited" ],
+    "triggeredBy" : [ "exploited" ],
+    "exitCode" : 1
+  },
+  "summary" : {
+    "exploited" : 1,
+    "vulnerabilities" : {
+      "critical" : 0,
+      "high" : 0,
+      "medium" : 0,
+      "low" : 0,
+      "unknown" : 0
+    },
+    "notAffected" : 0,
+    "pendingReview" : 0
+  },
+  "findings" : [ {
+    "id" : "CVE-2021-44228",
+    "kind" : "exploited",
+    "severity" : "critical",
+    "status" : "active",
+    "component" : {
+      "purl" : "pkg:maven/org.apache.logging.log4j/log4j-core@2.14.1",
+      "name" : "org.apache.logging.log4j:log4j-core",
+      "version" : "2.14.1"
+    },
+    "details" : {
+      "osvId" : "GHSA-jfh8-c2jp-5v3q",
+      "kevDateAdded" : "2021-12-10",
+      "knownRansomwareUse" : true,
+      "awareAt" : "2026-11-14T09:12:03Z"
+    },
+    "fix" : {
+      "action" : "upgrade",
+      "to" : "2.15.0",
+      "files" : [ ]
+    },
+    "docsUrl" : "https://docs.witnyx.dev/findings/exploited"
+  } ],
+  "dataSources" : [ {
+    "name" : "osv",
+    "status" : "ok",
+    "required" : true
+  }, {
+    "name" : "cisa-kev",
+    "status" : "ok",
+    "required" : true
+  } ],
+  "nextActions" : [ "Upgrade org.apache.logging.log4j:log4j-core to 2.15.0 (CVE-2021-44228)" ],
+  "regulatoryNote" : {
+    "text" : "An actively exploited vulnerability is in a component you ship. If it affects your product and the product is sold in the EU, reporting under the EU Cyber Resilience Act (Article 14) may apply. This check recorded when you were made aware. This is not legal advice.",
+    "relayVerbatim" : true,
+    "notLegalAdvice" : true
+  },
+  "agentNotes" : [ ]
+}

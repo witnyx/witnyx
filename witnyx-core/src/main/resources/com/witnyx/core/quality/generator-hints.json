@@ -1,0 +1,74 @@
+{
+  "description": "Generator-specific fix hints for the BSI TR-03183-2 fields (Plan 3B ruling 21). Each hint was checked against the generator's documentation or source, at the version and on the date it names. Hints exist only for required fields, because only they produce quality findings. Detection tries the generators in this order; cdxgen comes first because its SBOMs also list the tools it wraps.",
+  "generators": [
+    {
+      "name": "cdxgen",
+      "match": [
+        { "vendor": "cyclonedx", "name": "cdxgen" },
+        { "group": "@cyclonedx", "name": "cdxgen" }
+      ],
+      "hints": {
+        "dependencies": {
+          "text": "cdxgen 12.9.2 writes a composition only for a filtered run (for example --required-only, --only or --filter), and then only for the root component, marked incomplete. A full run writes none. Add compositions after generation that state, for each component, whether its dependency list is complete (aggregate complete, incomplete or unknown).",
+          "option": "--required-only, --only, --filter",
+          "source": "https://github.com/CycloneDX/cdxgen/blob/v12.9.2/docs/ADVANCED.md",
+          "version": "12.9.2",
+          "checked": "2026-11-15"
+        }
+      }
+    },
+    {
+      "name": "syft",
+      "match": [
+        { "name": "syft" }
+      ],
+      "hints": {}
+    },
+    {
+      "name": "cyclonedx-npm",
+      "match": [
+        { "group": "@cyclonedx", "name": "cyclonedx-npm" }
+      ],
+      "hints": {
+        "timestamp": {
+          "text": "cyclonedx-npm 7.0.1 leaves out metadata.timestamp and serialNumber when --output-reproducible or the BOM_REPRODUCIBLE environment variable is set. Generate the SBOM you ship without it, or add the timestamp after generation.",
+          "option": "--output-reproducible, BOM_REPRODUCIBLE",
+          "source": "https://github.com/CycloneDX/cyclonedx-node-npm/blob/v7.0.1/README.md",
+          "version": "7.0.1",
+          "checked": "2026-11-15"
+        }
+      }
+    },
+    {
+      "name": "cyclonedx-gradle-plugin",
+      "match": [
+        { "name": "cyclonedx-gradle-plugin" }
+      ],
+      "hints": {
+        "sbom-creator": {
+          "text": "Set organizationalEntity, with a contact email or a URL, on both the cyclonedxBom and cyclonedxDirectBom tasks: the CycloneDX Gradle plugin 3.6.1 does not copy settings between them. It writes the entity as metadata.manufacturer with schemaVersion 1.6 (the default) or 1.7. Below 1.6 it writes the older metadata.manufacture, which is not where BSI TR-03183-2 looks for the SBOM creator.",
+          "option": "organizationalEntity",
+          "source": "https://github.com/CycloneDX/cyclonedx-gradle-plugin/blob/cyclonedx-gradle-plugin-3.6.1/README.md",
+          "version": "3.6.1",
+          "checked": "2026-11-15"
+        }
+      }
+    },
+    {
+      "name": "cyclonedx-maven-plugin",
+      "match": [
+        { "vendor": "OWASP Foundation", "name": "CycloneDX Maven plugin" },
+        { "group": "org.cyclonedx", "name": "cyclonedx-maven-plugin" }
+      ],
+      "hints": {
+        "timestamp": {
+          "text": "The CycloneDX Maven plugin 2.9.3 leaves out metadata.timestamp whenever outputTimestamp is set. That parameter defaults to project.build.outputTimestamp, the POM property that reproducible builds set. No plugin option keeps the timestamp in that mode, so add metadata.timestamp after generation.",
+          "option": "outputTimestamp",
+          "source": "https://cyclonedx.github.io/cyclonedx-maven-plugin/makeBom-mojo.html",
+          "version": "2.9.3",
+          "checked": "2026-11-15"
+        }
+      }
+    }
+  ]
+}

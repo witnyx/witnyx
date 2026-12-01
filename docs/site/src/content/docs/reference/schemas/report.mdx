@@ -1,0 +1,27 @@
+---
+title: Report schema
+description: The JSON Schema of the report of witnyx check, version 1.
+---
+
+import { Code } from '@astrojs/starlight/components';
+import schema from '../../../../generated/schemas/report-v1.json?raw';
+
+The report schema describes the JSON report of `witnyx check`.
+`check` writes the report to each file that `--output json=PATH` names, prints it on standard output in agent mode, and the MCP server's `check_sbom` tool returns it.
+[Report formats](/reference/report-formats#json) shows a report.
+
+Fields that a run could not fill are left out.
+Within version 1, changes only add optional fields; a change that would break a reader becomes version 2.
+
+Its ID is `https://witnyx.dev/schemas/report/v1.json`, and every report names it in its `schema` field.
+`witnyx schema report` prints the copy bundled with the tool, and `witnyx schema` without a name prints the same:
+
+```console run exit="0" excerpt
+$ witnyx schema report
+  "$id": "https://witnyx.dev/schemas/report/v1.json",
+  "title": "Witnyx release security check report, version 1",
+```
+
+**See also:** [Use from an AI agent](/guides/agents) explains the fields an agent reads first.
+
+<Code code={schema} lang="json" title="report-v1.json" />

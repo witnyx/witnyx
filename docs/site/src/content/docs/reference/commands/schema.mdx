@@ -1,0 +1,39 @@
+---
+title: witnyx schema
+description: Print the JSON Schema of a Witnyx document from the copy bundled with the tool.
+---
+
+import { Content as SchemaReference } from '../../../../generated/commands/schema.md';
+
+`witnyx schema` prints the JSON Schema of a Witnyx document.
+It prints the copy bundled with the tool, unchanged, and makes no network request, so the schema always belongs to the version you run.
+Use it to validate the documents in a pipeline, or to give a coding agent the shape of a document.
+
+| Name | The schema of |
+|---|---|
+| `report` (the default) | [the check report](/reference/schemas/report) |
+| `error` | [the error document](/reference/schemas/error) |
+| `config` | [`.witnyx.yml`](/reference/schemas/config) |
+| `init` | [the plan of `init` in agent mode](/reference/schemas/init) |
+| `help` | [the command reference of `--help --format json`](/reference/schemas/help) |
+| `upload` | [the document of `upload` in agent mode](/reference/schemas/upload) |
+
+## Examples
+
+Without a name, it prints the schema of the report:
+
+```console run exit="0" excerpt
+$ witnyx schema
+  "$id": "https://witnyx.dev/schemas/report/v1.json",
+  "title": "Witnyx release security check report, version 1",
+```
+
+An unknown name is an error, with exit code 2:
+
+```console run exit="2" stream="err"
+$ witnyx schema reports
+error WX-CONFIG: Unknown schema 'reports'.
+hint: Use one of: report, error, config, init, help, upload.
+```
+
+<SchemaReference />

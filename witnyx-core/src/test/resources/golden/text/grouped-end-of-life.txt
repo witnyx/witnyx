@@ -1,0 +1,10 @@
+Witnyx release security check — my-app 2.4.1
+
+[PASS] No actively exploited vulnerabilities found
+
+[WARN] 6 components past end of life
+  Spring Boot 3.1 reached end of life on 2024-05-18 -> upgrade to 3.5.7 (org.springframework.boot:spring-boot 3.1.12)
+  Spring Framework 6.0 reached end of life on 2024-06-30 -> upgrade to 7.0.10 (org.springframework:spring-aop 6.0.23, org.springframework:spring-beans 6.0.23, org.springframework:spring-context 6.0.23 and 2 more)
+
+Checked 2026-11-14T09:12:03Z · 3 components
+Continuous monitoring and 24-hour reporting alerts → witnyx.dev

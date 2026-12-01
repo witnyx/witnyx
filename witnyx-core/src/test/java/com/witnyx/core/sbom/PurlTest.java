@@ -1,0 +1,122 @@
+package com.witnyx.core.sbom;
+
+import org.junit.jupiter.api.Test;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+class PurlTest {
+
+    @Test
+    void parsesMavenAndDropsQualifiers() {
+        Purl p = Purl.parse("pkg:maven/org.apache.logging.log4j/log4j-core@2.14.1?type=jar");
+
+        assertThat(p.type()).isEqualTo("maven");
+        assertThat(p.namespace()).isEqualTo("org.apache.logging.log4j");
+        assertThat(p.name()).isEqualTo("log4j-core");
+        assertThat(p.version()).isEqualTo("2.14.1");
+        assertThat(p.canonical()).isEqualTo("pkg:maven/org.apache.logging.log4j/log4j-core@2.14.1");
+        assertThat(p.displayName()).isEqualTo("org.apache.logging.log4j:log4j-core");
+    }
+
+    @Test
+    void parsesScopedNpmWhetherOrNotTheAtSignIsEncoded() {
+        Purl encoded = Purl.parse("pkg:npm/%40angular/core@17.0.0");
+        Purl plain = Purl.parse("pkg:npm/@angular/core@17.0.0");
+
+        assertThat(encoded).isEqualTo(plain);
+        assertThat(encoded.namespace()).isEqualTo("@angular");
+        assertThat(encoded.canonical()).isEqualTo("pkg:npm/%40angular/core@17.0.0");
+        assertThat(encoded.displayName()).isEqualTo("@angular/core");
+    }
+
+    @Test
+    void parsesWithoutNamespaceOrVersion() {
+        Purl p = Purl.parse("pkg:pypi/django");
+
+        assertThat(p.namespace()).isNull();
+        assertThat(p.version()).isNull();
+        assertThat(p.canonical()).isEqualTo("pkg:pypi/django");
+    }
+
+    @Test
+    void lowercasesTheType() {
+        assertThat(Purl.parse("pkg:Maven/g/a@1").type()).isEqualTo("maven");
+    }
+
+    @Test
+    void withoutVersionDropsOnlyTheVersion() {
+        assertThat(Purl.parse("pkg:maven/g/a@1.0").withoutVersion()).isEqualTo(Purl.parse("pkg:maven/g/a"));
+    }
+
+    @Test
+    void keepsColonAndTildeLiteralInCanonicalForm() {
+        Purl p = Purl.parse("pkg:deb/debian/curl@1:7.88.1-10~deb12u5");
+
+        assertThat(p.version()).isEqualTo("1:7.88.1-10~deb12u5");
+        assertThat(p.canonical()).isEqualTo("pkg:deb/debian/curl@1:7.88.1-10~deb12u5");
+    }
+
+    @Test
+    void allowsSlashInVersion() {
+        Purl p = Purl.parse("pkg:generic/foo@feature/x");
+
+        assertThat(p.type()).isEqualTo("generic");
+        assertThat(p.namespace()).isNull();
+        assertThat(p.name()).isEqualTo("foo");
+        assertThat(p.version()).isEqualTo("feature/x");
+    }
+
+    @Test
+    void normalisesPypiNames() {
+        assertThat(Purl.parse("pkg:pypi/Django_Rest_Framework@3.15.2").name()).isEqualTo("django-rest-framework");
+    }
+
+    @Test
+    void lowercasesGithubNamespacesAndNames() {
+        Purl purl = Purl.parse("pkg:github/Spring-Projects/Spring-Framework@v6.1.0");
+
+        assertThat(purl.namespace()).isEqualTo("spring-projects");
+        assertThat(purl.name()).isEqualTo("spring-framework");
+        assertThat(purl.version()).isEqualTo("v6.1.0");
+    }
+
+    @Test
+    void keepsTheCaseOfOtherTypes() {
+        assertThat(Purl.parse("pkg:maven/org.Example/MyLib@1.0").namespace()).isEqualTo("org.Example");
+        assertThat(Purl.parse("pkg:nuget/Newtonsoft.Json@13.0.1").name()).isEqualTo("Newtonsoft.Json");
+    }
+
+    @Test
+    void dropsTheSubpathAndQualifiersThatContainSlashes() {
+        Purl go = Purl.parse("pkg:golang/github.com/gorilla/context@234fd47e07d1004f0aed9c#api");
+        Purl maven = Purl.parse("pkg:maven/org.apache.xmlgraphics/batik-anim@1.9.1?repository_url=repo.spring.io/release");
+
+        assertThat(go.namespace()).isEqualTo("github.com/gorilla");
+        assertThat(go.version()).isEqualTo("234fd47e07d1004f0aed9c");
+        assertThat(maven.version()).isEqualTo("1.9.1");
+    }
+
+    @Test
+    void roundTripsAPlusSignInTheVersion() {
+        Purl purl = Purl.parse("pkg:maven/org.example/lib@1.0%2Bbuild.5");
+
+        assertThat(purl.version()).isEqualTo("1.0+build.5");
+        assertThat(purl.canonical()).isEqualTo("pkg:maven/org.example/lib@1.0%2Bbuild.5");
+    }
+
+    @Test
+    void rejectsBrokenEscapesAndAMissingName() {
+        assertThat(Purl.tryParse("pkg:maven/org.example/lib@1.0%zz")).isEmpty();
+        assertThat(Purl.tryParse("pkg:maven/")).isEmpty();
+    }
+
+    @Test
+    void rejectsInvalidInput() {
+        assertThat(Purl.tryParse(null)).isEmpty();
+        assertThat(Purl.tryParse("")).isEmpty();
+        assertThat(Purl.tryParse("maven/g/a@1")).isEmpty();
+        assertThat(Purl.tryParse("pkg:maven")).isEmpty();
+        assertThatThrownBy(() -> Purl.parse("not-a-purl")).isInstanceOf(IllegalArgumentException.class);
+    }
+}

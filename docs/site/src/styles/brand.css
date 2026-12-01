@@ -1,0 +1,154 @@
+/*
+  The Witnyx brand on Starlight's variables (spec section 10, Plan D ruling 4).
+
+  The colours come from brand/tokens/tokens.json (a copy is in src/assets/brand/). They are written here as hex
+  literals because the brand's tokens.css switches theme on prefers-color-scheme, while Starlight switches on its
+  data-theme attribute. Colours live in exactly two blocks: :root (Starlight's dark theme, its default) and
+  :root[data-theme='light']. Both declare the same colour variables: the witnyx layer ranks above all of
+  Starlight's layers, so a variable set only in :root would also replace Starlight's light value.
+
+  Printing: Starlight's print.css forces light colours with rules outside any layer, which win over this layer.
+  For the same reason the blocks leave out the text, bg and hairline colours. Starlight derives them from gray-2,
+  black and gray-6, so they follow these colours on screen and print.css's colours when printing.
+
+  Mapping:
+  - black is the page; gray-6 (dark) and gray-7 (light) are the surface of the header and code blocks; gray-5 is
+    the border; gray-3 is muted text; gray-2 and gray-1 are body text; white is headings.
+  - accent, blue (note asides), purple (tip asides) and the link colour are the brand's cyan text colour. The
+    logo's cyan, #1AA6C8, is not used: it is for the logo's thread only.
+  - Red, amber and green are for finding status only: red for danger asides (actively exploited), amber
+    (Starlight's orange) for caution asides, green for success badges.
+  - The -low colours are tints: 15% of the colour over #0B1B2B (dark), 8% over #FFFFFF (light).
+  - gray-4 is halfway between muted text and the border; it is used for lines only.
+
+  src/styles/contrast-pairs.json lists every text and background pair Starlight uses from these variables.
+*/
+
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/Inter-Regular.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/Inter-Medium.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/Inter-SemiBold.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/JetBrainsMono-Regular.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/JetBrainsMono-Medium.woff2') format('woff2');
+}
+
+@layer starlight, witnyx;
+
+@layer witnyx {
+  :root {
+    --sl-font: 'Inter';
+    --sl-font-mono: 'JetBrains Mono';
+
+    --sl-color-white: #F5F7F8;
+    --sl-color-gray-1: #E8EDF1;
+    --sl-color-gray-2: #E8EDF1;
+    --sl-color-gray-3: #9AAABA;
+    --sl-color-gray-4: #5E7184;
+    --sl-color-gray-5: #22374D;
+    --sl-color-gray-6: #122438;
+    --sl-color-gray-7: #122438;
+    --sl-color-black: #0B1B2B;
+
+    --sl-color-accent-low: #173546;
+    --sl-color-accent: #5CC8E2;
+    --sl-color-accent-high: #5CC8E2;
+
+    --sl-color-text-accent: #5CC8E2;
+    --sl-color-text-invert: #0B1B2B;
+    --sl-color-bg-nav: #122438;
+    --sl-color-bg-sidebar: #122438;
+    --sl-color-bg-inline-code: #22374D;
+    --sl-color-bg-accent: #5CC8E2;
+    --sl-color-hairline-light: #22374D;
+    --sl-color-hairline-shade: #22374D;
+
+    --sl-color-blue-low: #173546;
+    --sl-color-blue: #5CC8E2;
+    --sl-color-blue-high: #5CC8E2;
+    --sl-color-purple-low: #173546;
+    --sl-color-purple: #5CC8E2;
+    --sl-color-purple-high: #5CC8E2;
+    --sl-color-green-low: #143639;
+    --sl-color-green: #47CD89;
+    --sl-color-green-high: #47CD89;
+    --sl-color-orange-low: #2F312A;
+    --sl-color-orange: #FDB022;
+    --sl-color-orange-high: #FDB022;
+    --sl-color-red-low: #2F2834;
+    --sl-color-red: #F97066;
+    --sl-color-red-high: #F97066;
+  }
+
+  :root[data-theme='light'] {
+    --sl-color-white: #0B1B2B;
+    --sl-color-gray-1: #0B1B2B;
+    --sl-color-gray-2: #0B1B2B;
+    --sl-color-gray-3: #4A5A6A;
+    --sl-color-gray-4: #929DA8;
+    --sl-color-gray-5: #D9E0E6;
+    --sl-color-gray-6: #E8EDF1;
+    --sl-color-gray-7: #FFFFFF;
+    --sl-color-black: #F5F7F8;
+
+    --sl-color-accent-low: #EBF3F6;
+    --sl-color-accent: #0A6F8A;
+    --sl-color-accent-high: #0A6F8A;
+
+    --sl-color-text-accent: #0A6F8A;
+    --sl-color-text-invert: #FFFFFF;
+    --sl-color-bg-nav: #FFFFFF;
+    --sl-color-bg-sidebar: #F5F7F8;
+    --sl-color-bg-inline-code: #E8EDF1;
+    --sl-color-bg-accent: #0A6F8A;
+    --sl-color-hairline-light: #D9E0E6;
+    --sl-color-hairline-shade: #D9E0E6;
+
+    --sl-color-blue-low: #EBF3F6;
+    --sl-color-blue: #0A6F8A;
+    --sl-color-blue-high: #0A6F8A;
+    --sl-color-purple-low: #EBF3F6;
+    --sl-color-purple: #0A6F8A;
+    --sl-color-purple-high: #0A6F8A;
+    --sl-color-green-low: #EBF4F0;
+    --sl-color-green: #067647;
+    --sl-color-green-high: #067647;
+    --sl-color-orange-low: #F9F0EB;
+    --sl-color-orange: #B54708;
+    --sl-color-orange-high: #B54708;
+    --sl-color-red-low: #F9EDED;
+    --sl-color-red: #B42318;
+    --sl-color-red-high: #B42318;
+  }
+}

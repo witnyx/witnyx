@@ -1,0 +1,29 @@
+{
+  "spdxVersion": "SPDX-2.3",
+  "dataLicense": "CC0-1.0",
+  "SPDXID": "SPDXRef-DOCUMENT",
+  "name": "shop-api",
+  "documentNamespace": "https://example.com/spdxdocs/shop-api-6c1f3a52",
+  "creationInfo": {
+    "creators": [ "Organization: Anchore, Inc", "Tool: syft-1.57.1" ],
+    "created": "2026-11-15T08:00:00Z"
+  },
+  "documentDescribes": [ "SPDXRef-DocumentRoot-Directory-shop-api" ],
+  "packages": [
+    {
+      "SPDXID": "SPDXRef-DocumentRoot-Directory-shop-api",
+      "name": "shop-api",
+      "versionInfo": "1.0.0",
+      "downloadLocation": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-npm-left-pad",
+      "name": "left-pad",
+      "versionInfo": "1.3.0",
+      "downloadLocation": "NOASSERTION",
+      "externalRefs": [
+        { "referenceCategory": "PACKAGE-MANAGER", "referenceType": "purl", "referenceLocator": "pkg:npm/left-pad@1.3.0" }
+      ]
+    }
+  ]
+}

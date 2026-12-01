@@ -1,0 +1,65 @@
+---
+title: witnyx init
+description: Set up a repository for the release security check with a config file, a security policy template and a GitHub workflow.
+---
+
+import { Content as InitReference } from '../../../../generated/commands/init.md';
+import AtLaunch from '../../../../components/AtLaunch.astro';
+
+`witnyx init` sets up a repository for the release security check.
+It creates three files in `--repo-dir`, the current folder by default:
+
+| File | What it is |
+|---|---|
+| `.witnyx.yml` | Witnyx settings: when to fail the build, and the vulnerabilities assessed as not affecting the product. The [configuration file](/config) page describes every field. |
+| `SECURITY.md` | A security policy template. It names no contact until you add one: an email address or a web address where people can report a vulnerability privately. |
+| `.github/workflows/release-security-check.yml` | A GitHub workflow that runs the release security check on every push and pull request. |
+
+Run it once, when you start using Witnyx in a repository.
+It never changes a file that exists: a path that exists in any form, a symbolic link included, is kept, and so is a path below a folder that is a symbolic link.
+Running it again creates only the files that are missing.
+
+The workflow runs the Witnyx GitHub Action, `witnyx/check@v1`, which is published with the first release.
+
+<AtLaunch label="GitHub Action" />
+
+## Examples
+
+In a folder without these files:
+
+```console run exit="0"
+$ witnyx init
+created .witnyx.yml
+created SECURITY.md
+created .github/workflows/release-security-check.yml
+next: Add a security contact (email address or URL) to SECURITY.md
+```
+
+In agent mode, `init` prints its plan as one JSON document, described by the [init plan schema](/reference/schemas/init), and writes nothing.
+`--write` then creates the planned files.
+A person who runs `init` gets the files at once, without `--write`, so an agent always passes `--agent`:
+
+```console run exit="0"
+$ witnyx init --agent
+{
+  "schema" : "https://witnyx.dev/schemas/init/v1.json",
+  "files" : [ {
+    "path" : ".witnyx.yml",
+    "purpose" : "Witnyx settings: when to fail the build, and vulnerabilities assessed as not affected",
+    "status" : "planned"
+  }, {
+    "path" : "SECURITY.md",
+    "purpose" : "Security policy template; it names no contact until the owner adds one",
+    "status" : "planned"
+  }, {
+    "path" : ".github/workflows/release-security-check.yml",
+    "purpose" : "GitHub workflow that runs the release security check on every push and pull request",
+    "status" : "planned"
+  } ],
+  "nextActions" : [ "Run witnyx init again with --write to create the planned files", "Add a security contact (email address or URL) to SECURITY.md" ]
+}
+```
+
+**See also:** [Configure .witnyx.yml](/guides/configure) and [GitHub Actions](/ci/github-actions).
+
+<InitReference />

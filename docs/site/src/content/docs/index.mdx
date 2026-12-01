@@ -1,0 +1,54 @@
+---
+title: Witnyx
+description: The documentation of witnyx, the command-line release security check for software sold in the EU.
+template: splash
+hero:
+  tagline: A release security check for software sold in the EU. It reads your software bill of materials and tells you on every build whether you ship an actively exploited vulnerability.
+  actions:
+    - text: Install Witnyx
+      link: /install
+      icon: right-arrow
+    - text: Run your first check
+      link: /first-check
+      variant: minimal
+---
+
+import { CardGrid, Code, LinkCard } from '@astrojs/starlight/components';
+import failing from '../../generated/examples/text-failing.txt?raw';
+
+`witnyx` is a command-line tool. It reads a software bill of materials (SBOM), CycloneDX or SPDX, and checks the release it describes:
+
+- **Actively exploited**: known vulnerabilities from OSV that CISA's Known Exploited Vulnerabilities catalogue lists. Only CISA's catalogue makes a finding actively exploited; ENISA's EU Vulnerability Database adds its EUVD ID when it lists the same vulnerability.
+- **Other known vulnerabilities** from OSV, the most severe first.
+- **End of life**: components past their end of life, from endoflife.date.
+- **SBOM quality**: the EU legal minimum, and completeness against TR-03183-2, the technical guideline of Germany's Federal Office for Information Security (BSI).
+- **Disclosure**: a `SECURITY.md` with a security contact, and a valid `security.txt`.
+
+It runs on your machine or in your CI, and it needs no account. By default, only an actively exploited vulnerability fails the build.
+
+Witnyx records evidence and points to gaps. It does not decide whether a product meets the EU Cyber Resilience Act: [EU Cyber Resilience Act basics](/concepts/eu-cyber-resilience-act) explains what the Act asks and what the tool helps with.
+
+## A failing check
+
+This is the text report of a release that ships Log4j 2.14.1, which has an actively exploited vulnerability, Log4Shell. The check exits with code 1, so the build fails.
+
+<Code code={failing} lang="text" title="Text report" wrap />
+
+## Start here
+
+<CardGrid>
+  <LinkCard title="Install" href="/install" description="Release binaries, Homebrew, the Docker image, or a build from source." />
+  <LinkCard title="Your first check" href="/first-check" description="Make an SBOM, run the check and read the report." />
+  <LinkCard title="Use in CI" href="/ci/github-actions" description="Recipes for GitHub Actions, GitLab CI, Jenkins and Docker." />
+  <LinkCard title="Choose when the build fails" href="/guides/fail-on" description="The rules that fail the build, and what an incomplete check means." />
+</CardGrid>
+
+## Learn more
+
+<CardGrid>
+  <LinkCard title="Findings" href="/findings/exploited" description="What each finding means and how to fix it." />
+  <LinkCard title="Commands" href="/reference/commands" description="Every command, option and exit code." />
+  <LinkCard title="How a check works" href="/concepts/how-it-works" description="From the SBOM to the report, and where the data comes from." />
+  <LinkCard title="Privacy" href="/concepts/privacy" description="What leaves your machine, and what does not." />
+  <LinkCard title="Hosted service" href="/cloud" description="What is planned for the hosted service, which is in development." />
+</CardGrid>

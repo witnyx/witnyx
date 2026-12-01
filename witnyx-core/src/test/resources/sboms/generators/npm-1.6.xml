@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bom xmlns="http://cyclonedx.org/schema/bom/1.6" serialNumber="urn:uuid:7a1c9a3e-5b2d-4f60-9e1a-0c4b8d2f6e1a" version="1">
+  <metadata>
+    <timestamp>2026-11-15T08:00:00Z</timestamp>
+    <tools>
+      <components>
+        <component type="application">
+          <name>npm</name>
+          <version>10.9.0</version>
+        </component>
+        <component type="library">
+          <group>@cyclonedx</group>
+          <name>cyclonedx-library</name>
+          <version>9.0.0</version>
+        </component>
+        <component type="application">
+          <group>@cyclonedx</group>
+          <name>cyclonedx-npm</name>
+          <version>7.0.1</version>
+        </component>
+      </components>
+    </tools>
+  </metadata>
+  <components>
+    <component type="library" bom-ref="pkg:npm/left-pad@1.3.0">
+      <name>left-pad</name>
+      <version>1.3.0</version>
+      <purl>pkg:npm/left-pad@1.3.0</purl>
+    </component>
+  </components>
+</bom>

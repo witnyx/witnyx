@@ -1,0 +1,247 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>com.witnyx</groupId>
+    <artifactId>witnyx-parent</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+  </parent>
+
+  <artifactId>witnyx-cli</artifactId>
+  <name>Witnyx CLI</name>
+
+  <properties>
+    <native-maven-plugin.version>1.1.18</native-maven-plugin.version>
+    <mcp-sdk.version>2.1.0</mcp-sdk.version>
+    <!-- The slf4j-api version that mcp-core 2.1.0 depends on; slf4j-nop must match it. Dependabot does not propose
+         slf4j-nop updates (.github/dependabot.yml), so check this whenever mcp-sdk.version changes. -->
+    <slf4j.version>2.0.16</slf4j.version>
+  </properties>
+
+  <dependencies>
+    <dependency>
+      <groupId>com.witnyx</groupId>
+      <artifactId>witnyx-core</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>info.picocli</groupId>
+      <artifactId>picocli</artifactId>
+    </dependency>
+    <!-- The MCP server (Plan 5 rulings 2 to 4): the SDK's core and its Jackson 2 mapper, never the mcp bundle,
+         which brings Jackson 3. Reactor and slf4j-api come with mcp-core. -->
+    <dependency>
+      <groupId>io.modelcontextprotocol.sdk</groupId>
+      <artifactId>mcp-core</artifactId>
+      <version>${mcp-sdk.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>io.modelcontextprotocol.sdk</groupId>
+      <artifactId>mcp-json-jackson2</artifactId>
+      <version>${mcp-sdk.version}</version>
+      <exclusions>
+        <!-- The SDK's schema validator. WitnyxMcpServer passes its own, which accepts every value, and each
+             tool checks its arguments (ruling 3). The tests keep their own json-schema-validator. -->
+        <exclusion>
+          <groupId>com.networknt</groupId>
+          <artifactId>json-schema-validator</artifactId>
+        </exclusion>
+      </exclusions>
+    </dependency>
+    <dependency>
+      <!-- A provider for the SDK's SLF4J logging, at mcp-core's slf4j-api version. Without one, SLF4J prints a
+           warning on standard error at start-up, which an MCP client shows to the user (ruling 4). -->
+      <groupId>org.slf4j</groupId>
+      <artifactId>slf4j-nop</artifactId>
+      <version>${slf4j.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>com.witnyx</groupId>
+      <artifactId>witnyx-core</artifactId>
+      <type>test-jar</type>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.assertj</groupId>
+      <artifactId>assertj-core</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>com.networknt</groupId>
+      <artifactId>json-schema-validator</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <executions>
+          <execution>
+            <!-- picocli's own native-image metadata (Plan 4A ruling 15). The processor writes it to
+                 META-INF/native-image/picocli-generated/com.witnyx/witnyx-cli/, so it ends up in the
+                 JAR, and both the native profile and the Docker build read it from there. Main sources only:
+                 the test sources declare commands of their own. -->
+            <id>default-compile</id>
+            <configuration>
+              <annotationProcessorPaths>
+                <path>
+                  <groupId>info.picocli</groupId>
+                  <artifactId>picocli-codegen</artifactId>
+                  <version>${picocli.version}</version>
+                </path>
+              </annotationProcessorPaths>
+              <compilerArgs>
+                <arg>-Aproject=com.witnyx/witnyx-cli</arg>
+              </compilerArgs>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
+        <!-- Rebuild the plain JAR on every package. Otherwise a second package without clean shades the
+             shaded JAR again, and shade reports every class as overlapping. -->
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-jar-plugin</artifactId>
+        <configuration>
+          <forceCreation>true</forceCreation>
+        </configuration>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-shade-plugin</artifactId>
+        <executions>
+          <execution>
+            <phase>package</phase>
+            <goals>
+              <goal>shade</goal>
+            </goals>
+            <configuration>
+              <createDependencyReducedPom>false</createDependencyReducedPom>
+              <transformers>
+                <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
+                  <mainClass>com.witnyx.cli.Main</mainClass>
+                  <!-- Jackson, SnakeYAML and picocli are multi-release JARs; keep their newer class versions. -->
+                  <manifestEntries>
+                    <Multi-Release>true</Multi-Release>
+                  </manifestEntries>
+                </transformer>
+                <transformer implementation="org.apache.maven.plugins.shade.resource.ServicesResourceTransformer"/>
+                <!-- Jackson, picocli and SnakeYAML are under the Apache License 2.0, as Witnyx is. Drop the
+                     dependencies' copies of the licence and include ours, the same text, once. -->
+                <transformer implementation="org.apache.maven.plugins.shade.resource.ApacheLicenseResourceTransformer"/>
+                <transformer implementation="org.apache.maven.plugins.shade.resource.IncludeResourceTransformer">
+                  <resource>META-INF/LICENSE</resource>
+                  <file>${project.basedir}/../LICENSE</file>
+                </transformer>
+                <!-- Merge the NOTICE files into one and keep every attribution (licence section 4(d)). The
+                     organisation fields default to the Apache Software Foundation, so they are set here. -->
+                <transformer implementation="org.apache.maven.plugins.shade.resource.ApacheNoticeResourceTransformer">
+                  <projectName>Witnyx</projectName>
+                  <organizationName>the Witnyx authors</organizationName>
+                  <organizationURL>https://witnyx.dev/</organizationURL>
+                  <inceptionYear>2026</inceptionYear>
+                </transformer>
+              </transformers>
+              <filters>
+                <filter>
+                  <artifact>*:*</artifact>
+                  <excludes>
+                    <!-- The manifest transformer has already read our own manifest. Shade 3.6.2 still reports
+                         every dependency's manifest as overlapping unless it is filtered out here. -->
+                    <exclude>META-INF/MANIFEST.MF</exclude>
+                    <exclude>META-INF/*.SF</exclude>
+                    <exclude>META-INF/*.DSA</exclude>
+                    <exclude>META-INF/*.RSA</exclude>
+                    <exclude>module-info.class</exclude>
+                    <exclude>META-INF/versions/*/module-info.class</exclude>
+                  </excludes>
+                </filter>
+              </filters>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+
+  <profiles>
+    <profile>
+      <!-- The native binary (Plan 4A ruling 15). With JAVA_HOME set to GraalVM Community for JDK 25:
+           mvn -Pnative -pl witnyx-cli -am package -DskipTests
+           builds target/witnyx (target/witnyx.exe on Windows). -->
+      <id>native</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.graalvm.buildtools</groupId>
+            <artifactId>native-maven-plugin</artifactId>
+            <version>${native-maven-plugin.version}</version>
+            <executions>
+              <execution>
+                <id>build-native</id>
+                <goals>
+                  <goal>compile-no-fork</goal>
+                </goals>
+                <phase>package</phase>
+              </execution>
+            </executions>
+            <configuration>
+              <imageName>witnyx</imageName>
+              <mainClass>com.witnyx.cli.Main</mainClass>
+              <!-- Only the metadata in our own JARs counts. The Docker build runs native-image on the shaded JAR
+                   without this plugin, so both builds must see the same metadata (Task 7). -->
+              <metadataRepository>
+                <enabled>false</enabled>
+              </metadataRepository>
+              <!-- The Dockerfile passes the same options, plus static-nolibc; change both together.
+                   combine.children="append" keeps the Linux profile's option next to these.
+                   GraalVM 25.4 has no fallback images any more, so there is no no-fallback option. URL protocols
+                   are only the expert option EnableURLProtocols, which 25.4 accepts with an "experimental"
+                   warning. -->
+              <buildArgs combine.children="append">
+                <buildArg>-H:+ReportExceptionStackTraces</buildArg>
+                <buildArg>-H:EnableURLProtocols=https</buildArg>
+              </buildArgs>
+            </configuration>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+    <profile>
+      <!-- On Linux only, link everything except the C library statically (GraalVM's "mostly static" image).
+           macOS and Windows have no such mode. This profile only manages the plugin, so it does nothing
+           unless the native profile is active too. -->
+      <id>native-linux</id>
+      <activation>
+        <os>
+          <name>Linux</name>
+        </os>
+      </activation>
+      <build>
+        <pluginManagement>
+          <plugins>
+            <plugin>
+              <groupId>org.graalvm.buildtools</groupId>
+              <artifactId>native-maven-plugin</artifactId>
+              <version>${native-maven-plugin.version}</version>
+              <configuration>
+                <buildArgs>
+                  <buildArg>--static-nolibc</buildArg>
+                </buildArgs>
+              </configuration>
+            </plugin>
+          </plugins>
+        </pluginManagement>
+      </build>
+    </profile>
+  </profiles>
+</project>

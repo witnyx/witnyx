@@ -1,0 +1,30 @@
+---
+title: Error document schema
+description: The JSON Schema of the error document that witnyx writes when a command cannot run, version 1.
+---
+
+import { Code } from '@astrojs/starlight/components';
+import schema from '../../../../generated/schemas/error-v1.json?raw';
+
+The error document takes the place of the report when `witnyx check` cannot run: in each file that `--output json=PATH` names, and on standard output in agent mode.
+`init` prints it in agent mode when it cannot run, and `upload` when its arguments cannot be parsed or it fails before it starts.
+Arguments that cannot be parsed give it too.
+The exit code is then 2.
+
+Two things are not such errors.
+An upload that the service did not record is reported in the [upload document](/reference/schemas/upload).
+An incomplete check with `--strict` writes the normal report, with `result.exitCode` 2.
+
+`error.code` is one of the [error codes](/reference/errors), `error.message` and `error.hint` say what happened and what to do, and `error.retryable` says whether running the same command again unchanged may succeed.
+[Error codes](/reference/errors) shows a document.
+
+Its ID is `https://witnyx.dev/schemas/error/v1.json`, and every error document names it in its `schema` field.
+`witnyx schema error` prints the copy bundled with the tool:
+
+```console run exit="0" excerpt
+$ witnyx schema error
+  "$id": "https://witnyx.dev/schemas/error/v1.json",
+  "title": "Witnyx error document, version 1",
+```
+
+<Code code={schema} lang="json" title="error-v1.json" />

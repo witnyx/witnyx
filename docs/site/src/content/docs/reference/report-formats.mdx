@@ -1,0 +1,79 @@
+---
+title: Report formats
+description: The four formats of the check report, text, Markdown, JSON and SARIF, with a real example of each and how to ask for it.
+---
+
+import { Code } from '@astrojs/starlight/components';
+import textFailing from '../../../generated/examples/text-failing.txt?raw';
+import markdownFailing from '../../../generated/examples/markdown-failing.md?raw';
+import jsonFailing from '../../../generated/examples/json-failing.json?raw';
+import sarifFailing from '../../../generated/examples/sarif-failing.sarif.json?raw';
+
+`witnyx check` writes one report, in up to four formats.
+Standard output gets the text report, or the JSON report in agent mode.
+`--output FORMAT=PATH` also writes the report to a file, in the format that you name: `text`, `markdown`, `json` or `sarif`.
+Repeat it for several files; one format may go to several files.
+
+```sh
+witnyx check bom.json --output markdown=witnyx.md --output json=witnyx-report.json --output sarif=witnyx.sarif
+```
+
+`check` has no option that changes what standard output carries, other than agent mode: `--format` works only together with `--help`.
+A folder in `PATH` that does not exist is created.
+When the check cannot run, each JSON file gets the error document instead of the report, and the other files are not written.
+
+The examples on this page are one failing check, in each format.
+The test suite compares them with what `witnyx` writes, so they are the real output.
+
+## Which format to use
+
+| Format | For | How to ask for it |
+|---|---|---|
+| Text | A person, at a terminal or in a CI log | Standard output, or `--output text=PATH` |
+| Markdown | A pull-request comment or a GitHub job summary | `--output markdown=PATH` |
+| JSON | Programs and AI coding agents | `--output json=PATH`, or standard output in agent mode |
+| SARIF | Code scanning, such as GitHub code scanning | `--output sarif=PATH` |
+
+**See also:** [GitHub Actions](/ci/github-actions) uploads the SARIF report to GitHub code scanning. Every finding in a report links to its page under [Findings](/findings/exploited).
+
+## Text
+
+The text report is for a person.
+It names the product, gives the result, lists what needs attention, and ends with when the check ran and how many components it covered.
+On a terminal, the status tags are in colour.
+`--no-color`, or the variable `NO_COLOR`, prints it without colours and in ASCII: `-`, `->`, `|` and `...` take the place of the dash, the arrow, the middle dot and the ellipsis.
+A file that `--output text=witnyx.txt` writes never has colours.
+
+<Code code={textFailing} lang="text" title="Text report" />
+
+With `--no-color`:
+
+```console run exit="1" sbom="cyclonedx-1.6-minimal.json" excerpt
+$ witnyx check bom.json --no-color
+[FAIL] 1 actively exploited vulnerability - build failed
+```
+
+## Markdown
+
+The Markdown report is for a pull-request comment or a GitHub job summary: `--output markdown=witnyx.md`.
+Its first line is a hidden marker, `<!-- witnyx:release-security-check -->`, so that a tool can find its own comment and update it instead of adding another.
+Names that come from the software bill of materials (SBOM) appear only in code spans, so an SBOM cannot add links, mentions or HTML to the comment.
+Each list shows at most 10 items, then how many more there are, and the report stays within 60,000 characters; a longer one is cut and points to the JSON report.
+
+<Code code={markdownFailing} lang="md" title="Markdown report" />
+
+## JSON
+
+The JSON report is for programs and AI coding agents: `--output json=witnyx-report.json`, or standard output in agent mode, where it is ASCII only.
+The [report schema](/reference/schemas/report) describes every field.
+`result.status` is `pass`, `fail` or `incomplete`, `result.exitCode` is the exit code, and each finding has a `fix` and a `docsUrl`, the page that explains its kind.
+
+<Code code={jsonFailing} lang="json" title="JSON report" />
+
+## SARIF
+
+The SARIF report is for code scanning: `--output sarif=witnyx.sarif`, then upload the file to GitHub code scanning or another SARIF viewer.
+It is SARIF 2.1.0, with one rule for each kind of finding and one result for each finding that the report lists.
+Each rule's `helpUri` is the page that explains its kind, such as `https://docs.witnyx.dev/findings/exploited`.
+
+<Code code={sarifFailing} lang="json" title="SARIF report" />

@@ -1,0 +1,10 @@
+# Supply-chain settings of the docs toolchain (spec section 11).
+
+# Install only versions published at least 7 days (10080 minutes) ago, for every package in the tree.
+minimumReleaseAge: 10080
+
+# The only packages allowed to run install scripts. No package of this site needs one, so the list is empty.
+# pnpm 12 skips every other package's install scripts and then fails the install (ERR_PNPM_IGNORED_BUILDS),
+# so a new dependency with an install script is a decision, not an accident. pnpm 12 reads this key and
+# ignores the older onlyBuiltDependencies.
+allowBuilds: {}

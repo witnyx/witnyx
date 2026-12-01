@@ -1,0 +1,52 @@
+---
+title: witnyx mcp
+description: Start the Witnyx MCP server, so that a coding agent can run the release security check as tools.
+---
+
+import { Content as McpReference } from '../../../../generated/commands/mcp.md';
+
+`witnyx mcp` starts a Model Context Protocol (MCP) server for coding agents.
+It speaks JSON-RPC on standard input and output and opens no network port.
+Standard output carries only JSON-RPC; anything else goes to standard error.
+The server runs until the client closes standard input, then exits with code 0.
+
+Use it when a coding agent should call Witnyx as tools instead of running commands in a shell.
+The server offers four tools:
+
+| Tool | What it does |
+|---|---|
+| `check_sbom` | Runs the release security check on a software bill of materials (SBOM) and returns the JSON report. |
+| `explain_finding` | Explains one finding by its ID: what it means, its fix and its docs page. It uses the session's last check of the same SBOM, or runs one. |
+| `propose_not_affected` | Adds a pending "not affected" entry to `.witnyx.yml`. It counts only after a person fills in `approvedBy` and `approvedOn`. |
+| `get_report_schema` | Returns the JSON Schema of a Witnyx document, as [`witnyx schema`](/reference/commands/schema) prints it. |
+
+The tools read and write only inside one folder: `--repo-dir`, or without it the folder the server starts in.
+Some clients start servers in the file-system root or the home folder, so `mcp` refuses both, and any folder that contains the home folder: name the repository.
+`--cache-dir` and `--timeout` work as they do for [`witnyx check`](/reference/commands/check).
+An error in the options is printed on standard error before the server starts, with exit code 2.
+
+## Examples
+
+The client starts the server itself.
+Give it the command `witnyx` with the arguments `mcp`, `--repo-dir` and the absolute path of the repository:
+
+```sh
+witnyx mcp --repo-dir /path/to/your/repository
+```
+
+Many clients read an entry like this one; where it goes depends on the client:
+
+```json
+{
+  "mcpServers": {
+    "witnyx": {
+      "command": "witnyx",
+      "args": ["mcp", "--repo-dir", "/path/to/your/repository"]
+    }
+  }
+}
+```
+
+**See also:** [Connect the MCP server](/guides/mcp).
+
+<McpReference />

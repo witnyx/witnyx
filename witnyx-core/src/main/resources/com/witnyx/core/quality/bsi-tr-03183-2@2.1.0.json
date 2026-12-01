@@ -1,0 +1,321 @@
+{
+  "profile": "bsi-tr-03183-2@2.1.0",
+  "source": "BSI TR-03183-2 version 2.1.0 (2025-08-20), checked line by line in docs/spikes/2026-11-14-r1-bsi-tr-03183-2.md",
+  "fields": [
+    {
+      "id": "sbom-creator",
+      "label": "SBOM creator",
+      "level": "required",
+      "scope": "sbom",
+      "trRef": "§5.2.1 Table 2, p. 12; mapping Table 8, p. 22",
+      "appliesTo": [],
+      "locations": {
+        "cyclonedx-json": [
+          { "path": "metadata.manufacturer.contact[].email, else metadata.manufacturer.url[] (CycloneDX 1.6)", "basis": "TR" },
+          { "path": "metadata.authors[].email", "basis": "PROP" }
+        ],
+        "cyclonedx-xml": [
+          { "path": "/bom/metadata/manufacturer/contact/email, else /bom/metadata/manufacturer/url (CycloneDX 1.6)", "basis": "SCH" },
+          { "path": "/bom/metadata/authors/author/email", "basis": "PROP" }
+        ],
+        "spdx-json": [
+          { "path": "creationInfo.creators[] written as \"Person: name (contact)\" or \"Organization: name (contact)\"", "basis": "PROP" }
+        ]
+      },
+      "hint": "Record who made the SBOM: an email address, or a URL when there is no email (CycloneDX 1.6: metadata.manufacturer)."
+    },
+    {
+      "id": "timestamp",
+      "label": "Timestamp",
+      "level": "required",
+      "scope": "sbom",
+      "trRef": "§5.2.1 Table 2, p. 12; mapping Table 8, p. 22",
+      "appliesTo": [],
+      "locations": {
+        "cyclonedx-json": [ { "path": "metadata.timestamp", "basis": "TR" } ],
+        "cyclonedx-xml": [ { "path": "/bom/metadata/timestamp", "basis": "SCH" } ],
+        "spdx-json": [ { "path": "creationInfo.created", "basis": "SCH" } ]
+      },
+      "hint": "Record when the SBOM data was compiled, as a date-time (UTC recommended)."
+    },
+    {
+      "id": "component-creator",
+      "label": "Component creator",
+      "level": "required",
+      "scope": "component",
+      "trRef": "§5.2.2 Table 3, p. 13; §8.1.8, p. 19; §3.2.9, p. 10; mapping Table 9, p. 23",
+      "appliesTo": [ "described", "referenced" ],
+      "locations": {
+        "cyclonedx-json": [
+          { "path": "manufacturer.contact[].email, else manufacturer.url[] (CycloneDX 1.6)", "basis": "TR" },
+          { "path": "authors[].email; author (free text); for the product also metadata.manufacture", "basis": "PROP" }
+        ],
+        "cyclonedx-xml": [
+          { "path": "component/manufacturer/contact/email, else component/manufacturer/url (CycloneDX 1.6)", "basis": "SCH" },
+          { "path": "component/authors/author/email; component/author; for the product also /bom/metadata/manufacture", "basis": "PROP" }
+        ],
+        "spdx-json": [ { "path": "packages[].originator contact, else packages[].homepage", "basis": "PROP" } ]
+      },
+      "hint": "Name who creates and maintains each component, with an email address or URL (CycloneDX 1.6: component manufacturer). A supplier or publisher is a different role."
+    },
+    {
+      "id": "component-name",
+      "label": "Component name",
+      "level": "required",
+      "scope": "component",
+      "trRef": "§5.2.2 Table 3, p. 13; mapping Table 9, p. 23",
+      "appliesTo": [ "described", "referenced" ],
+      "locations": {
+        "cyclonedx-json": [ { "path": "name", "basis": "TR" } ],
+        "cyclonedx-xml": [ { "path": "component/name", "basis": "SCH" } ],
+        "spdx-json": [ { "path": "packages[].name", "basis": "PROP" } ]
+      },
+      "hint": "Give every component the name its creator uses; when it has none, use its file name."
+    },
+    {
+      "id": "component-version",
+      "label": "Component version",
+      "level": "required",
+      "scope": "component",
+      "trRef": "§5.2.2 Table 3, p. 13; §8.1.9, p. 19; mapping Table 9, p. 24",
+      "appliesTo": [ "described", "referenced" ],
+      "locations": {
+        "cyclonedx-json": [ { "path": "version", "basis": "TR" } ],
+        "cyclonedx-xml": [ { "path": "component/version", "basis": "SCH" } ],
+        "spdx-json": [ { "path": "packages[].versionInfo (not NOASSERTION or NONE)", "basis": "PROP" } ]
+      },
+      "hint": "Give every component the version its creator assigned; without one, use the file's modification date as an RFC 3339 date-time."
+    },
+    {
+      "id": "filename",
+      "label": "Filename",
+      "level": "required",
+      "scope": "component",
+      "trRef": "§5.2.2 Table 3, p. 13; §3.2.1, p. 7; mapping Table 9, p. 24",
+      "appliesTo": [ "described" ],
+      "locations": {
+        "cyclonedx-json": [ { "path": "properties[name=bsi:component:filename].value, at most once", "basis": "TR" } ],
+        "cyclonedx-xml": [ { "path": "component/properties/property[@name='bsi:component:filename']", "basis": "SCH" } ],
+        "spdx-json": [ { "path": "packages[].packageFileName", "basis": "PROP" } ]
+      },
+      "hint": "Add the property bsi:component:filename with the component's file name (no path), once per component."
+    },
+    {
+      "id": "dependencies",
+      "label": "Dependencies",
+      "level": "required",
+      "scope": "component",
+      "trRef": "§5.2.2 Table 3, p. 13; §3.2.7, p. 9; §5.1, p. 12; mapping Table 9, p. 25",
+      "appliesTo": [ "described" ],
+      "locations": {
+        "cyclonedx-json": [ { "path": "a dependencies[] entry for the bom-ref (empty dependsOn for leaves), and a compositions[] entry with aggregate complete, incomplete or unknown that lists the bom-ref (also under assemblies when the component has nested components)", "basis": "TR" } ],
+        "cyclonedx-xml": [ { "path": "/bom/dependencies/dependency[@ref] and /bom/compositions/composition[aggregate]/dependencies/dependency[@ref]", "basis": "SCH" } ],
+        "spdx-json": [ { "path": "an outgoing DEPENDS_ON, CONTAINS, STATIC_LINK or DYNAMIC_LINK relationship, or DEPENDENCY_OF, CONTAINED_BY or RUNTIME_DEPENDENCY_OF towards the package (NONE and NOASSERTION targets count); completeness cannot be expressed in SPDX 2.3", "basis": "PROP" } ]
+      },
+      "hint": "List each component's direct dependencies (an empty entry for leaves) and state whether each list is complete with a CycloneDX composition (aggregate complete, incomplete or unknown)."
+    },
+    {
+      "id": "distribution-licences",
+      "label": "Distribution licences",
+      "level": "required",
+      "scope": "component",
+      "trRef": "§5.2.2 Table 3, p. 13; §3.2.8, p. 9; §6.1, p. 16; §8.1.13, p. 20; mapping Table 9, p. 26",
+      "appliesTo": [ "described" ],
+      "locations": {
+        "cyclonedx-json": [
+          { "path": "licenses[] expression with acknowledgement \"concluded\" (CycloneDX 1.6)", "basis": "TR" },
+          { "path": "licenses[].license.id with acknowledgement \"concluded\"", "basis": "PROP" }
+        ],
+        "cyclonedx-xml": [
+          { "path": "component/licenses/expression[@acknowledgement='concluded']", "basis": "SCH" },
+          { "path": "component/licenses/license[@acknowledgement='concluded']/id", "basis": "PROP" }
+        ],
+        "spdx-json": [ { "path": "packages[].licenseConcluded", "basis": "PROP" } ]
+      },
+      "hint": "Record the licence under which the component may be used, as an SPDX identifier or expression marked acknowledgement \"concluded\" (CycloneDX 1.6)."
+    },
+    {
+      "id": "deployable-hash",
+      "label": "SHA-512 of the deployable file",
+      "level": "required",
+      "scope": "component",
+      "trRef": "§5.2.2 Table 3, p. 14; §3.2.1, p. 7; mapping Table 9, p. 26",
+      "appliesTo": [ "described" ],
+      "locations": {
+        "cyclonedx-json": [ { "path": "externalReferences[type=distribution].hashes[alg=SHA-512].content", "basis": "TR" } ],
+        "cyclonedx-xml": [ { "path": "component/externalReferences/reference[@type='distribution']/hashes/hash[@alg='SHA-512']", "basis": "SCH" } ],
+        "spdx-json": [ { "path": "packages[].checksums[algorithm=SHA512].checksumValue", "basis": "PROP" } ]
+      },
+      "hint": "Record the SHA-512 of the file you ship on the component's distribution external reference (externalReferences[type=distribution].hashes), not only on component.hashes."
+    },
+    {
+      "id": "executable",
+      "label": "Executable property",
+      "level": "required",
+      "scope": "component",
+      "trRef": "§5.2.2 Table 3, p. 14; §8.1.4, p. 18; Table 7, p. 19; mapping Table 9, p. 27",
+      "appliesTo": [ "described" ],
+      "locations": {
+        "cyclonedx-json": [ { "path": "properties[name=bsi:component:executable].value = executable or non-executable, exactly once", "basis": "TR" } ],
+        "cyclonedx-xml": [ { "path": "component/properties/property[@name='bsi:component:executable']", "basis": "SCH" } ],
+        "spdx-json": [ { "path": "packages[].annotations[] of type OTHER with comment bsi:component:executable=<value> (not scored: SPDX 2.3 cannot express it)", "basis": "PROP" } ]
+      },
+      "hint": "Add the property bsi:component:executable with the value executable or non-executable, once per component."
+    },
+    {
+      "id": "archive",
+      "label": "Archive property",
+      "level": "required",
+      "scope": "component",
+      "trRef": "§5.2.2 Table 3, p. 14; §8.1.5, pp. 18-19; Table 7, p. 19; mapping Table 9, p. 27",
+      "appliesTo": [ "described" ],
+      "locations": {
+        "cyclonedx-json": [ { "path": "properties[name=bsi:component:archive].value = archive or no archive, exactly once", "basis": "TR" } ],
+        "cyclonedx-xml": [ { "path": "component/properties/property[@name='bsi:component:archive']", "basis": "SCH" } ],
+        "spdx-json": [ { "path": "packages[].annotations[] of type OTHER with comment bsi:component:archive=<value> (not scored: SPDX 2.3 cannot express it)", "basis": "PROP" } ]
+      },
+      "hint": "Add the property bsi:component:archive with the value archive or no archive, once per component."
+    },
+    {
+      "id": "structured",
+      "label": "Structured property",
+      "level": "required",
+      "scope": "component",
+      "trRef": "§5.2.2 Table 3, p. 14; §8.1.6, p. 19; Table 7, p. 19; mapping Table 9, p. 28",
+      "appliesTo": [ "described" ],
+      "locations": {
+        "cyclonedx-json": [ { "path": "properties[name=bsi:component:structured].value = structured or unstructured, exactly once", "basis": "TR" } ],
+        "cyclonedx-xml": [ { "path": "component/properties/property[@name='bsi:component:structured']", "basis": "SCH" } ],
+        "spdx-json": [ { "path": "packages[].annotations[] of type OTHER with comment bsi:component:structured=<value> (not scored: SPDX 2.3 cannot express it)", "basis": "PROP" } ]
+      },
+      "hint": "Add the property bsi:component:structured with the value structured or unstructured, once per component."
+    },
+    {
+      "id": "sbom-uri",
+      "label": "SBOM-URI",
+      "level": "additional",
+      "scope": "sbom",
+      "trRef": "§5.2.3 Table 4, p. 14; mapping Table 10, p. 29",
+      "appliesTo": [],
+      "locations": {
+        "cyclonedx-json": [ { "path": "serialNumber (urn:uuid:...)", "basis": "TR" } ],
+        "cyclonedx-xml": [ { "path": "/bom/@serialNumber", "basis": "SCH" } ],
+        "spdx-json": [ { "path": "documentNamespace", "basis": "PROP" } ]
+      },
+      "hint": "Give the SBOM a unique URI: a CycloneDX serialNumber (urn:uuid:...) or an SPDX documentNamespace."
+    },
+    {
+      "id": "source-code-uri",
+      "label": "Source code URI",
+      "level": "additional",
+      "scope": "component",
+      "trRef": "§5.2.4 Table 5, p. 14; mapping Table 11, p. 29",
+      "appliesTo": [ "described" ],
+      "locations": {
+        "cyclonedx-json": [
+          { "path": "externalReferences[type=source-distribution].url (CycloneDX 1.6)", "basis": "TR" },
+          { "path": "externalReferences[type=vcs].url", "basis": "PROP" }
+        ],
+        "cyclonedx-xml": [
+          { "path": "component/externalReferences/reference[@type='source-distribution']/url", "basis": "SCH" },
+          { "path": "component/externalReferences/reference[@type='vcs']/url", "basis": "PROP" }
+        ],
+        "spdx-json": [ { "path": "packages[].downloadLocation in VCS form (git+, hg+, svn+, bzr+), or any downloadLocation when primaryPackagePurpose is SOURCE", "basis": "PROP" } ]
+      },
+      "hint": "Where it exists, link the source code of this exact version (external reference type source-distribution, or vcs)."
+    },
+    {
+      "id": "deployable-uri",
+      "label": "URI of the deployable form",
+      "level": "additional",
+      "scope": "component",
+      "trRef": "§5.2.4 Table 5, p. 14; mapping Table 11, p. 30",
+      "appliesTo": [ "described" ],
+      "locations": {
+        "cyclonedx-json": [ { "path": "externalReferences[type=distribution].url", "basis": "TR" } ],
+        "cyclonedx-xml": [ { "path": "component/externalReferences/reference[@type='distribution']/url", "basis": "SCH" } ],
+        "spdx-json": [ { "path": "packages[].downloadLocation when it is not in VCS form, NONE or NOASSERTION and primaryPackagePurpose is not SOURCE", "basis": "PROP" } ]
+      },
+      "hint": "Where it exists, link the downloadable form of the component (external reference type distribution)."
+    },
+    {
+      "id": "other-identifiers",
+      "label": "Other unique identifiers",
+      "level": "additional",
+      "scope": "component",
+      "trRef": "§5.2.4 Table 5, p. 14; mapping Table 11, p. 30",
+      "appliesTo": [ "described" ],
+      "locations": {
+        "cyclonedx-json": [ { "path": "purl, cpe or swid.tagId", "basis": "TR" } ],
+        "cyclonedx-xml": [ { "path": "component/purl, component/cpe, component/swid/@tagId", "basis": "SCH" } ],
+        "spdx-json": [ { "path": "packages[].externalRefs[referenceType=purl, cpe22Type, cpe23Type or swid].referenceLocator", "basis": "SCH" } ]
+      },
+      "hint": "Where they exist, add identifiers such as a package URL (purl) or a CPE, so the component can be looked up in vulnerability databases."
+    },
+    {
+      "id": "original-licences",
+      "label": "Original licences",
+      "level": "additional",
+      "scope": "component",
+      "trRef": "§5.2.4 Table 5, p. 14; §3.2.8, p. 9; §6.1, p. 16; mapping Table 11, p. 31",
+      "appliesTo": [ "described" ],
+      "locations": {
+        "cyclonedx-json": [
+          { "path": "licenses[] expression with acknowledgement \"declared\" (CycloneDX 1.6)", "basis": "TR" },
+          { "path": "licenses[].license.id with acknowledgement \"declared\"", "basis": "PROP" }
+        ],
+        "cyclonedx-xml": [
+          { "path": "component/licenses/expression[@acknowledgement='declared']", "basis": "SCH" },
+          { "path": "component/licenses/license[@acknowledgement='declared']/id", "basis": "PROP" }
+        ],
+        "spdx-json": [ { "path": "packages[].licenseDeclared", "basis": "PROP" } ]
+      },
+      "hint": "Where it exists, record the licence the component's creator assigned, marked acknowledgement \"declared\" (CycloneDX 1.6)."
+    },
+    {
+      "id": "effective-licence",
+      "label": "Effective licence",
+      "level": "optional",
+      "scope": "component",
+      "trRef": "§5.2.5 Table 6, p. 15; §3.2.8, p. 9; mapping Table 12, p. 31",
+      "appliesTo": [ "described" ],
+      "locations": {
+        "cyclonedx-json": [
+          { "path": "properties[name=bsi:component:effectiveLicense].value", "basis": "TR" },
+          { "path": "properties[name=bsi:component:effectiveLicence].value", "basis": "TAX" }
+        ],
+        "cyclonedx-xml": [ { "path": "component/properties/property[@name='bsi:component:effectiveLicense' or @name='bsi:component:effectiveLicence']", "basis": "SCH" } ],
+        "spdx-json": [ { "path": "packages[].annotations[] of type OTHER with comment bsi:component:effectiveLicence=<expression>", "basis": "PROP" } ]
+      },
+      "hint": "Optionally record the licence under which you use the component (property bsi:component:effectiveLicense)."
+    },
+    {
+      "id": "source-code-hash",
+      "label": "Source code hash",
+      "level": "optional",
+      "scope": "component",
+      "trRef": "§5.2.5 Table 6, p. 15; mapping Table 12, p. 32",
+      "appliesTo": [ "described" ],
+      "locations": {
+        "cyclonedx-json": [ { "path": "externalReferences[type=source-distribution].hashes[alg=SHA-512].content", "basis": "TR" } ],
+        "cyclonedx-xml": [ { "path": "component/externalReferences/reference[@type='source-distribution']/hashes/hash[@alg='SHA-512']", "basis": "SCH" } ],
+        "spdx-json": [ { "path": "no SPDX 2.3 location (packageVerificationCode is something else); not checked", "basis": "PROP" } ]
+      },
+      "hint": "Optionally record the SHA-512 of the source code on the source-distribution external reference."
+    },
+    {
+      "id": "security-txt-url",
+      "label": "security.txt URL",
+      "level": "optional",
+      "scope": "component",
+      "trRef": "§5.2.5 Table 6, p. 15; mapping Table 12, p. 32",
+      "appliesTo": [ "described" ],
+      "locations": {
+        "cyclonedx-json": [ { "path": "externalReferences[type=rfc-9116].url (CycloneDX 1.6)", "basis": "TR" } ],
+        "cyclonedx-xml": [ { "path": "component/externalReferences/reference[@type='rfc-9116']/url", "basis": "SCH" } ],
+        "spdx-json": [ { "path": "no standard SPDX 2.3 location; not checked", "basis": "PROP" } ]
+      },
+      "hint": "Optionally link the creator's security.txt (external reference type rfc-9116)."
+    }
+  ]
+}

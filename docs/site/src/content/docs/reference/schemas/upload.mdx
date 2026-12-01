@@ -1,0 +1,31 @@
+---
+title: Upload document schema
+description: The JSON Schema of the document that witnyx upload prints in agent mode, version 1.
+---
+
+import { Code } from '@astrojs/starlight/components';
+import schema from '../../../../generated/schemas/upload-v1.json?raw';
+
+The upload document schema describes what [`witnyx upload`](/reference/commands/upload) prints on standard output in agent mode: what it sent to the hosted Witnyx service, whether the service recorded it, and what became of the failures remembered from earlier uploads.
+The hosted service is in development.
+
+- `status` is `uploaded` or `not_uploaded`. Read it, not the exit code: an upload that was not recorded exits with 0 unless `--require-upload` is given.
+- `receipt` holds the service's ID for the deploy and its evidence entry. It is left out when the service's answer could not be read; the upload still counts as recorded.
+- `failure` says why the upload was not recorded: `reason`, `code`, `message`, `hint`, and `retryable`, whether running the same command again unchanged may succeed.
+- `failureRemembered` says whether the failure was remembered in the cache folder, to be reported with the next upload that succeeds.
+- `reportLeftOut` says why the `--report` file was not sent. The software bill of materials (SBOM) went without it, and that is not a failure.
+- `notes` lists what else to tell the user.
+
+The key is never in this document.
+Arguments that cannot be parsed give the [error document](/reference/schemas/error) instead, with exit code 2.
+
+Its ID is `https://witnyx.dev/schemas/upload/v1.json`, and every upload document names it in its `schema` field.
+`witnyx schema upload` prints the copy bundled with the tool:
+
+```console run exit="0" excerpt
+$ witnyx schema upload
+  "$id": "https://witnyx.dev/schemas/upload/v1.json",
+  "title": "Witnyx upload document, version 1",
+```
+
+<Code code={schema} lang="json" title="upload-v1.json" />

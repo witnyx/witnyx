@@ -1,0 +1,32 @@
+# Witnyx settings for the release security check.
+# Every field is described at https://docs.witnyx.dev/config
+# and in the JSON Schema that "witnyx schema config" prints.
+version: 1
+
+# When the check fails the build: exploited, critical, high, eol,
+# quality:<min %> or none. The --fail-on flag wins over this.
+failOn: [exploited]
+
+# The product name and version in the report. They default to the SBOM's.
+# product:
+#   name: my-app
+#   version: 1.0.0
+
+# Where your security.txt is published, when it is not
+# .well-known/security.txt in this repository.
+# securityTxtUrl: https://example.com/.well-known/security.txt
+
+# Vulnerabilities assessed as not affecting the product.
+# An entry counts only after a person approves it.
+# Only a person fills in approvedBy (name and email address) and approvedOn.
+# Until then the entry is pending human review and still counts for failOn.
+# expires is required: at most 12 months after approvedOn.
+# notAffected:
+#   - id: CVE-2025-12345
+#     component: pkg:maven/org.example/lib
+#     justification: vulnerable_code_not_in_execute_path
+#     note: We never call the affected parser.
+#     assessedBy:
+#     approvedBy:
+#     approvedOn:
+#     expires: 2027-05-20

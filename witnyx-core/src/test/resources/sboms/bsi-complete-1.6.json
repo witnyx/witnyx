@@ -1,0 +1,142 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:5b0f3c2e-8d4a-4f6b-9c1e-2a7d3e4f5a6b",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-11-14T08:00:00Z",
+    "tools": {
+      "components": [
+        { "type": "application", "name": "example-sbom-builder", "version": "1.0.0" }
+      ]
+    },
+    "manufacturer": {
+      "name": "Example GmbH",
+      "url": [ "https://example.com" ],
+      "contact": [ { "name": "Product security", "email": "psirt@example.com" } ]
+    },
+    "component": {
+      "type": "firmware",
+      "bom-ref": "my-device",
+      "manufacturer": {
+        "name": "Example GmbH",
+        "url": [ "https://example.com" ],
+        "contact": [ { "email": "psirt@example.com" } ]
+      },
+      "name": "my-device",
+      "version": "3.1.0",
+      "licenses": [ { "expression": "LicenseRef-example-proprietary", "acknowledgement": "concluded" } ],
+      "purl": "pkg:generic/example/my-device@3.1.0",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://downloads.example.com/my-device-3.1.0.tar.gz",
+          "hashes": [ { "alg": "SHA-512", "content": "cf83e1357eefb8bdf1542850d66d8007d620e4050b5715dc83f4a921d36ce9ce47d0d13c5d85f2b0ff8318d2877eec2f63b931bd47417a81a538327af927da3e" } ]
+        },
+        { "type": "rfc-9116", "url": "https://example.com/.well-known/security.txt" }
+      ],
+      "properties": [
+        { "name": "bsi:component:filename", "value": "my-device-3.1.0.tar.gz" },
+        { "name": "bsi:component:executable", "value": "non-executable" },
+        { "name": "bsi:component:archive", "value": "archive" },
+        { "name": "bsi:component:structured", "value": "structured" }
+      ]
+    }
+  },
+  "components": [
+    {
+      "type": "library",
+      "bom-ref": "core-lib",
+      "manufacturer": { "name": "Example GmbH", "contact": [ { "email": "oss@example.com" } ] },
+      "group": "org.example",
+      "name": "core-lib",
+      "version": "2.0.0",
+      "licenses": [
+        { "license": { "id": "Apache-2.0", "acknowledgement": "concluded" } },
+        { "license": { "id": "Apache-2.0", "acknowledgement": "declared" } }
+      ],
+      "purl": "pkg:maven/org.example/core-lib@2.0.0",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://repo.example.com/org/example/core-lib/2.0.0/core-lib-2.0.0.jar",
+          "hashes": [ { "alg": "SHA-512", "content": "cf83e1357eefb8bdf1542850d66d8007d620e4050b5715dc83f4a921d36ce9ce47d0d13c5d85f2b0ff8318d2877eec2f63b931bd47417a81a538327af927da3e" } ]
+        },
+        {
+          "type": "source-distribution",
+          "url": "https://repo.example.com/org/example/core-lib/2.0.0/core-lib-2.0.0-sources.jar",
+          "hashes": [ { "alg": "SHA-512", "content": "cf83e1357eefb8bdf1542850d66d8007d620e4050b5715dc83f4a921d36ce9ce47d0d13c5d85f2b0ff8318d2877eec2f63b931bd47417a81a538327af927da3e" } ]
+        }
+      ],
+      "properties": [
+        { "name": "bsi:component:filename", "value": "core-lib-2.0.0.jar" },
+        { "name": "bsi:component:executable", "value": "non-executable" },
+        { "name": "bsi:component:archive", "value": "archive" },
+        { "name": "bsi:component:structured", "value": "structured" }
+      ],
+      "components": [
+        {
+          "type": "library",
+          "bom-ref": "core-lib-shaded",
+          "manufacturer": { "name": "Example GmbH", "contact": [ { "email": "oss@example.com" } ] },
+          "group": "org.example",
+          "name": "core-lib-shaded",
+          "version": "2.0.0",
+          "licenses": [ { "expression": "Apache-2.0", "acknowledgement": "concluded" } ],
+          "purl": "pkg:maven/org.example/core-lib-shaded@2.0.0",
+          "externalReferences": [
+            {
+              "type": "distribution",
+              "url": "https://repo.example.com/org/example/core-lib-shaded/2.0.0/core-lib-shaded-2.0.0.jar",
+              "hashes": [ { "alg": "SHA-512", "content": "cf83e1357eefb8bdf1542850d66d8007d620e4050b5715dc83f4a921d36ce9ce47d0d13c5d85f2b0ff8318d2877eec2f63b931bd47417a81a538327af927da3e" } ]
+            }
+          ],
+          "properties": [
+            { "name": "bsi:component:filename", "value": "core-lib-shaded-2.0.0.jar" },
+            { "name": "bsi:component:executable", "value": "non-executable" },
+            { "name": "bsi:component:archive", "value": "archive" },
+            { "name": "bsi:component:structured", "value": "structured" }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "left-pad",
+      "manufacturer": { "name": "left-pad maintainers", "url": [ "https://github.com/left-pad/left-pad" ] },
+      "name": "left-pad",
+      "version": "1.3.0",
+      "licenses": [ { "expression": "MIT", "acknowledgement": "concluded" } ],
+      "purl": "pkg:npm/left-pad@1.3.0",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/left-pad/-/left-pad-1.3.0.tgz",
+          "hashes": [ { "alg": "SHA-512", "content": "cf83e1357eefb8bdf1542850d66d8007d620e4050b5715dc83f4a921d36ce9ce47d0d13c5d85f2b0ff8318d2877eec2f63b931bd47417a81a538327af927da3e" } ]
+        },
+        { "type": "vcs", "url": "https://github.com/left-pad/left-pad" }
+      ],
+      "properties": [
+        { "name": "bsi:component:filename", "value": "left-pad-1.3.0.tgz" },
+        { "name": "bsi:component:executable", "value": "non-executable" },
+        { "name": "bsi:component:archive", "value": "archive" },
+        { "name": "bsi:component:structured", "value": "structured" },
+        { "name": "bsi:component:effectiveLicence", "value": "MIT" },
+        { "name": "build:note", "value": "ignored, not a bsi: property" }
+      ]
+    }
+  ],
+  "dependencies": [
+    { "ref": "my-device", "dependsOn": [ "core-lib", "left-pad" ] },
+    { "ref": "core-lib", "dependsOn": [] },
+    { "ref": "core-lib-shaded", "dependsOn": [] },
+    { "ref": "left-pad", "dependsOn": [] }
+  ],
+  "compositions": [
+    {
+      "aggregate": "complete",
+      "assemblies": [ "core-lib" ],
+      "dependencies": [ "my-device", "core-lib", "core-lib-shaded", "left-pad" ]
+    }
+  ]
+}

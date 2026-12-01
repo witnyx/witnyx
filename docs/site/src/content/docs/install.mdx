@@ -1,0 +1,117 @@
+---
+title: Install
+description: Install witnyx from a release binary, Homebrew or the Docker image, or build it from source.
+---
+
+import AtLaunch from '../../components/AtLaunch.astro';
+
+`witnyx` is one command-line program. It runs on your machine or in CI, and it needs no account.
+
+The release binaries, Homebrew and the Docker image are available from Witnyx's first release. Until then, [build it from source](/build-from-source).
+
+## Release binaries
+
+<AtLaunch label="release binaries" />
+
+Each release on GitHub has one native binary for each platform. A native binary needs no Java.
+
+| Platform | File |
+|---|---|
+| Linux, x64 | `witnyx-linux-x64` |
+| Linux, ARM64 | `witnyx-linux-arm64` |
+| macOS, Apple silicon | `witnyx-macos-arm64` |
+| Windows, x64 | `witnyx-windows-x64.exe` |
+
+On a Mac with an Intel processor, use the JAR or the Docker image. The Linux binaries need the GNU C library (glibc), which Debian, Ubuntu and most other distributions use; they do not run on Alpine Linux.
+
+Each release also has:
+
+- `witnyx-cli-<version>.jar`, the same tool as a JAR, which needs Java 25 or later;
+- `witnyx-sbom.cdx.json`, Witnyx's own software bill of materials (SBOM) in CycloneDX format;
+- `SHA256SUMS`, the SHA-256 checksum of every other file of the release.
+
+Check every download against `SHA256SUMS` before you run it. If a check fails, delete the file and do not run it.
+
+### Linux
+
+```sh
+curl -fsSLO https://github.com/witnyx/witnyx/releases/latest/download/witnyx-linux-x64
+curl -fsSLO https://github.com/witnyx/witnyx/releases/latest/download/SHA256SUMS
+sha256sum --check --ignore-missing SHA256SUMS
+sudo install -m 0755 witnyx-linux-x64 /usr/local/bin/witnyx
+```
+
+On an ARM64 machine, use `witnyx-linux-arm64` instead. `sha256sum` prints `witnyx-linux-x64: OK`. It fails when the file's checksum differs, and also when no file that `SHA256SUMS` lists is in the folder.
+
+### macOS
+
+```sh
+curl -fsSLO https://github.com/witnyx/witnyx/releases/latest/download/witnyx-macos-arm64
+curl -fsSLO https://github.com/witnyx/witnyx/releases/latest/download/SHA256SUMS
+shasum -a 256 --check --ignore-missing SHA256SUMS
+sudo mkdir -p /usr/local/bin
+sudo install -m 0755 witnyx-macos-arm64 /usr/local/bin/witnyx
+```
+
+Use `shasum -a 256` here: the `sha256sum` that comes with macOS reports success even when no listed file is in the folder.
+
+### Windows
+
+In PowerShell:
+
+```powershell
+Invoke-WebRequest https://github.com/witnyx/witnyx/releases/latest/download/witnyx-windows-x64.exe -OutFile witnyx-windows-x64.exe
+Invoke-WebRequest https://github.com/witnyx/witnyx/releases/latest/download/SHA256SUMS -OutFile SHA256SUMS
+(Get-FileHash witnyx-windows-x64.exe -Algorithm SHA256).Hash
+Select-String -Path SHA256SUMS -Pattern witnyx-windows-x64.exe -SimpleMatch
+```
+
+The hash and the first word of the matching line must be the same; PowerShell prints the hash in capital letters. Then rename the file to `witnyx.exe` and move it to a folder on your `PATH`.
+
+### The JAR
+
+The JAR runs wherever Java 25 or later is installed:
+
+```sh
+java -jar witnyx-cli-0.1.0.jar version
+```
+
+## Homebrew
+
+<AtLaunch label="Homebrew" />
+
+```sh
+brew install witnyx/tap/witnyx
+```
+
+## Docker image
+
+<AtLaunch label="Docker image" />
+
+The image `ghcr.io/witnyx/witnyx` holds the native binary on a minimal base, without a shell. It runs as a user without root rights, in the folder `/work`. Mount your project there and pass the command and its options after the image:
+
+```sh
+docker run --rm --volume "$PWD:/work" ghcr.io/witnyx/witnyx:0.1.0 check bom.json
+```
+
+[Docker](/ci/docker) shows how to keep the data cache and the report files of a run.
+
+## Check that it works
+
+`witnyx version` prints the version, then the cache folder and the age of each public list in it. Before the first check, nothing is cached:
+
+```console run exit="0" excerpt
+$ witnyx version
+cisa-kev: not cached
+enisa-euvd: not cached
+endoflife-date: not cached
+```
+
+## Build from source
+
+Building from source works today: you need Java 25 and Maven. [Build from source](/build-from-source) shows how to build the JAR, the native binary and the Docker image.
+
+## Next steps
+
+- [Run your first check](/first-check).
+- Run it in CI: [GitHub Actions](/ci/github-actions), [GitLab CI](/ci/gitlab), [Jenkins](/ci/jenkins) or [Docker](/ci/docker).

@@ -1,0 +1,70 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "serialNumber": "urn:uuid:0d7c6a3e-2b1f-4c8e-9a5d-6e4f3b2a1c0d",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-11-10T12:00:00Z",
+    "tools": {
+      "components": [
+        { "type": "application", "name": "cyclonedx-maven-plugin", "version": "2.9.1" }
+      ]
+    },
+    "authors": [ { "name": "Build Bot", "email": "build@example.org" } ],
+    "component": {
+      "type": "application",
+      "bom-ref": "shop-api",
+      "name": "shop-api",
+      "version": "1.0.0",
+      "hashes": [ { "alg": "SHA-512", "content": "cf83e1357eefb8bdf1542850d66d8007d620e4050b5715dc83f4a921d36ce9ce47d0d13c5d85f2b0ff8318d2877eec2f63b931bd47417a81a538327af927da3e" } ],
+      "licenses": [ { "license": { "id": "Apache-2.0" } } ],
+      "purl": "pkg:maven/org.example/shop-api@1.0.0"
+    }
+  },
+  "components": [
+    {
+      "type": "library",
+      "bom-ref": "jackson-databind",
+      "author": "FasterXML <info@fasterxml.com>",
+      "group": "com.fasterxml.jackson.core",
+      "name": "jackson-databind",
+      "version": "2.17.0",
+      "hashes": [
+        { "alg": "SHA-1", "content": "da39a3ee5e6b4b0d3255bfef95601890afd80709" },
+        { "alg": "SHA-512", "content": "cf83e1357eefb8bdf1542850d66d8007d620e4050b5715dc83f4a921d36ce9ce47d0d13c5d85f2b0ff8318d2877eec2f63b931bd47417a81a538327af927da3e" }
+      ],
+      "licenses": [ { "license": { "id": "Apache-2.0" } } ],
+      "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind@2.17.0",
+      "externalReferences": [ { "type": "vcs", "url": "https://github.com/FasterXML/jackson-databind" } ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "guava",
+      "group": "com.google.guava",
+      "name": "guava",
+      "version": "33.0.0-jre",
+      "hashes": [ { "alg": "SHA-512", "content": "cf83e1357eefb8bdf1542850d66d8007d620e4050b5715dc83f4a921d36ce9ce47d0d13c5d85f2b0ff8318d2877eec2f63b931bd47417a81a538327af927da3e" } ],
+      "licenses": [ { "expression": "Apache-2.0" } ],
+      "purl": "pkg:maven/com.google.guava/guava@33.0.0-jre"
+    },
+    {
+      "type": "library",
+      "bom-ref": "vendor-sdk",
+      "author": "Vendor Inc.",
+      "name": "vendor-sdk",
+      "version": "4.2",
+      "externalReferences": [ { "type": "bom", "url": "https://vendor.example/sbom/vendor-sdk-4.2.cdx.json" } ]
+    },
+    {
+      "type": "library",
+      "name": "libfoo"
+    }
+  ],
+  "dependencies": [
+    { "ref": "shop-api", "dependsOn": [ "jackson-databind", "guava" ] },
+    { "ref": "jackson-databind", "dependsOn": [] }
+  ],
+  "vulnerabilities": [
+    { "id": "CVE-2023-2976", "source": { "name": "NVD" }, "affects": [ { "ref": "guava" } ] }
+  ]
+}

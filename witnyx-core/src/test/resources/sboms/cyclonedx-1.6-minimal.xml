@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bom xmlns="http://cyclonedx.org/schema/bom/1.6" serialNumber="urn:uuid:3e671687-395b-41f5-a30f-a58921a69b79" version="1">
+  <metadata>
+    <timestamp>2026-11-14T09:00:00Z</timestamp>
+    <tools>
+      <components>
+        <component type="application">
+          <name>cyclonedx-maven-plugin</name>
+          <version>2.9.1</version>
+        </component>
+      </components>
+    </tools>
+    <component type="application" bom-ref="pkg:maven/com.example/my-app@2.4.1">
+      <name>my-app</name>
+      <version>2.4.1</version>
+      <purl>pkg:maven/com.example/my-app@2.4.1</purl>
+    </component>
+  </metadata>
+  <components>
+    <component type="library" bom-ref="pkg:maven/org.apache.logging.log4j/log4j-core@2.14.1">
+      <supplier>
+        <name>The Apache Software Foundation</name>
+      </supplier>
+      <name>log4j-core</name>
+      <version>2.14.1</version>
+      <hashes>
+        <hash alg="SHA-512">abc123</hash>
+      </hashes>
+      <licenses>
+        <license>
+          <id>Apache-2.0</id>
+        </license>
+      </licenses>
+      <purl>pkg:maven/org.apache.logging.log4j/log4j-core@2.14.1?type=jar</purl>
+      <components>
+        <component type="library" bom-ref="nested-1">
+          <name>nested-lib</name>
+          <version>1.0.0</version>
+        </component>
+      </components>
+    </component>
+    <component type="library" bom-ref="pkg:npm/%40angular/core@17.0.0">
+      <group>@angular</group>
+      <name>core</name>
+      <version>17.0.0</version>
+      <licenses>
+        <expression>MIT OR Apache-2.0</expression>
+      </licenses>
+      <purl>pkg:npm/%40angular/core@17.0.0</purl>
+    </component>
+  </components>
+  <dependencies>
+    <dependency ref="pkg:maven/com.example/my-app@2.4.1">
+      <dependency ref="pkg:maven/org.apache.logging.log4j/log4j-core@2.14.1"/>
+      <dependency ref="pkg:npm/%40angular/core@17.0.0"/>
+    </dependency>
+    <dependency ref="pkg:maven/org.apache.logging.log4j/log4j-core@2.14.1"/>
+  </dependencies>
+</bom>

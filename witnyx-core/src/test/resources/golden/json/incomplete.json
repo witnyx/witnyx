@@ -1,0 +1,47 @@
+{
+  "schema" : "https://witnyx.dev/schemas/report/v1.json",
+  "tool" : {
+    "name" : "witnyx",
+    "version" : "0.1.0-test"
+  },
+  "checkedAt" : "2026-11-14T09:12:03Z",
+  "caller" : {
+    "type" : "unknown"
+  },
+  "product" : {
+    "name" : "my-app",
+    "version" : "2.4.1"
+  },
+  "sbom" : {
+    "path" : "bom.json",
+    "format" : "cyclonedx",
+    "specVersion" : "1.6",
+    "sha256" : "abababababababababababababababababababababababababababababababab",
+    "componentCount" : 3,
+    "notChecked" : 3
+  },
+  "result" : {
+    "status" : "incomplete",
+    "complete" : false,
+    "failOn" : [ "exploited" ],
+    "triggeredBy" : [ ],
+    "exitCode" : 0
+  },
+  "summary" : {
+    "notAffected" : 0,
+    "pendingReview" : 0
+  },
+  "findings" : [ ],
+  "dataSources" : [ {
+    "name" : "osv",
+    "status" : "error",
+    "message" : "HTTP 503 from api.osv.dev",
+    "required" : true
+  }, {
+    "name" : "cisa-kev",
+    "status" : "ok",
+    "required" : true
+  } ],
+  "nextActions" : [ ],
+  "agentNotes" : [ ]
+}

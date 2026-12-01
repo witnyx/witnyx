@@ -1,0 +1,80 @@
+{
+  "spdxVersion": "SPDX-2.3",
+  "dataLicense": "CC0-1.0",
+  "SPDXID": "SPDXRef-DOCUMENT",
+  "name": "thermostat-firmware-5.0.0",
+  "documentNamespace": "https://example.com/spdx/thermostat-firmware-5.0.0-9f1c2d3e",
+  "creationInfo": {
+    "created": "2026-11-12T10:00:00Z",
+    "creators": [ "Organization: Example GmbH (psirt@example.com)", "Tool: example-sbom-builder-1.0.0" ]
+  },
+  "documentDescribes": [ "SPDXRef-Package-firmware" ],
+  "packages": [
+    {
+      "SPDXID": "SPDXRef-Package-firmware",
+      "name": "thermostat-firmware",
+      "versionInfo": "5.0.0",
+      "packageFileName": "thermostat-firmware-5.0.0.bin",
+      "supplier": "Organization: Example GmbH",
+      "originator": "Organization: Example GmbH (psirt@example.com)",
+      "homepage": "https://example.com",
+      "downloadLocation": "https://downloads.example.com/thermostat-firmware-5.0.0.bin",
+      "filesAnalyzed": false,
+      "checksums": [ { "algorithm": "SHA512", "checksumValue": "cf83e1357eefb8bdf1542850d66d8007d620e4050b5715dc83f4a921d36ce9ce47d0d13c5d85f2b0ff8318d2877eec2f63b931bd47417a81a538327af927da3e" } ],
+      "licenseConcluded": "LicenseRef-example-proprietary",
+      "licenseDeclared": "LicenseRef-example-proprietary",
+      "copyrightText": "Copyright 2026 Example GmbH",
+      "externalRefs": [
+        { "referenceCategory": "PACKAGE-MANAGER", "referenceType": "purl", "referenceLocator": "pkg:generic/example/thermostat-firmware@5.0.0" }
+      ],
+      "primaryPackagePurpose": "FIRMWARE",
+      "annotations": [
+        { "annotationDate": "2026-11-12T10:00:00Z", "annotationType": "OTHER", "annotator": "Organization: Example GmbH", "comment": "bsi:component:executable=executable" },
+        { "annotationDate": "2026-11-12T10:00:00Z", "annotationType": "OTHER", "annotator": "Organization: Example GmbH", "comment": "bsi:component:archive=no archive" },
+        { "annotationDate": "2026-11-12T10:00:00Z", "annotationType": "OTHER", "annotator": "Organization: Example GmbH", "comment": "bsi:component:structured=unstructured" },
+        { "annotationDate": "2026-11-12T10:00:00Z", "annotationType": "REVIEW", "annotator": "Person: Reviewer", "comment": "bsi:component:executable=non-executable" }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-zlib",
+      "name": "zlib",
+      "versionInfo": "1.3.1",
+      "packageFileName": "zlib-1.3.1.tar.gz",
+      "originator": "Person: Jean-loup Gailly (jloup@gzip.org)",
+      "homepage": "https://zlib.net",
+      "downloadLocation": "git+https://github.com/madler/zlib.git@v1.3.1",
+      "filesAnalyzed": false,
+      "checksums": [
+        { "algorithm": "SHA256", "checksumValue": "9a93b2b7dfdac77ceba5a558a580e74667dd6fede4585b91eefb60f03b72df23" },
+        { "algorithm": "SHA512", "checksumValue": "cf83e1357eefb8bdf1542850d66d8007d620e4050b5715dc83f4a921d36ce9ce47d0d13c5d85f2b0ff8318d2877eec2f63b931bd47417a81a538327af927da3e" }
+      ],
+      "licenseConcluded": "Zlib",
+      "licenseDeclared": "Zlib",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        { "referenceCategory": "PACKAGE-MANAGER", "referenceType": "purl", "referenceLocator": "pkg:github/madler/zlib@1.3.1" },
+        { "referenceCategory": "SECURITY", "referenceType": "cpe23Type", "referenceLocator": "cpe:2.3:a:zlib:zlib:1.3.1:*:*:*:*:*:*:*" }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-mbedtls",
+      "name": "mbedtls",
+      "versionInfo": "NOASSERTION",
+      "originator": "NOASSERTION",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "Apache-2.0 OR GPL-2.0-or-later",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        { "referenceCategory": "PACKAGE-MANAGER", "referenceType": "purl", "referenceLocator": "pkg:github/Mbed-TLS/mbedtls" }
+      ]
+    }
+  ],
+  "relationships": [
+    { "spdxElementId": "SPDXRef-DOCUMENT", "relationshipType": "DESCRIBES", "relatedSpdxElement": "SPDXRef-Package-firmware" },
+    { "spdxElementId": "SPDXRef-Package-firmware", "relationshipType": "DEPENDS_ON", "relatedSpdxElement": "SPDXRef-Package-zlib" },
+    { "spdxElementId": "SPDXRef-Package-mbedtls", "relationshipType": "DEPENDENCY_OF", "relatedSpdxElement": "SPDXRef-Package-firmware" },
+    { "spdxElementId": "SPDXRef-Package-zlib", "relationshipType": "DEPENDS_ON", "relatedSpdxElement": "NONE" }
+  ]
+}

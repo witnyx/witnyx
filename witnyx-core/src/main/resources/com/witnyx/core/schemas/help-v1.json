@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://witnyx.dev/schemas/help/v1.json",
+  "title": "Witnyx command reference, version 1",
+  "description": "Printed by `witnyx [COMMAND] --help --format json` (spec sections 9 and 12.4) for the deepest command on the command line. It is built from the command model the parser uses, so it lists exactly the options the command accepts. Hidden test options are left out.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "command", "description", "usage", "parameters", "options", "subcommands", "exitCodes"],
+  "properties": {
+    "schema": { "const": "https://witnyx.dev/schemas/help/v1.json" },
+    "command": {
+      "description": "The full command, for example \"witnyx cache update\".",
+      "type": "string",
+      "pattern": "^witnyx( [a-z]+)*$"
+    },
+    "description": { "type": "string" },
+    "usage": { "description": "The usage line of the text help, on one line.", "type": "string", "minLength": 1 },
+    "parameters": { "type": "array", "items": { "$ref": "#/$defs/parameter" } },
+    "options": { "type": "array", "items": { "$ref": "#/$defs/option" } },
+    "subcommands": { "type": "array", "items": { "$ref": "#/$defs/subcommand" } },
+    "exitCodes": { "type": "array", "minItems": 2, "items": { "$ref": "#/$defs/exitCode" } }
+  },
+  "$defs": {
+    "parameter": {
+      "description": "A positional parameter.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["label", "description", "required"],
+      "properties": {
+        "label": { "type": "string", "minLength": 1 },
+        "description": { "type": "string" },
+        "required": { "type": "boolean" },
+        "defaultValue": { "type": "string" }
+      }
+    },
+    "option": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["names", "description", "repeatable", "negatable"],
+      "properties": {
+        "names": { "type": "array", "minItems": 1, "items": { "type": "string", "pattern": "^--?[A-Za-z]" } },
+        "label": { "description": "The placeholder of the option's value; left out when the option takes no value.", "type": "string", "minLength": 1 },
+        "description": { "type": "string" },
+        "defaultValue": { "type": "string" },
+        "repeatable": { "description": "Whether the option may be given more than once.", "type": "boolean" },
+        "negatable": { "description": "Whether the --no- form is accepted too, for example --no-agent.", "type": "boolean" }
+      }
+    },
+    "subcommand": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "description"],
+      "properties": {
+        "name": { "type": "string", "pattern": "^[a-z]+$" },
+        "description": { "type": "string" }
+      }
+    },
+    "exitCode": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "meaning"],
+      "properties": {
+        "code": { "enum": [0, 1, 2] },
+        "meaning": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

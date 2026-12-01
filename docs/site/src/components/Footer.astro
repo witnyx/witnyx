@@ -1,0 +1,16 @@
+---
+// Starlight's footer, followed by the disclaimer that every page carries. The disclaimer lives here, not in the
+// page content, so no page can drop it. Keep its text on one line: scripts/check-disclaimer.mjs searches the built pages for it.
+import Default from '@astrojs/starlight/components/Footer.astro';
+---
+
+<Default />
+<p class="rl-disclaimer">Witnyx is a record-keeping and workflow tool. It does not certify compliance. Nothing on this site is legal advice.</p>
+
+<style is:global>
+  .rl-disclaimer {
+    margin-top: 1.5rem;
+    font-size: var(--sl-text-sm);
+    color: var(--sl-color-gray-3);
+  }
+</style>

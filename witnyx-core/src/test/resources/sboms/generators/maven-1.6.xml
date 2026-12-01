@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bom xmlns="http://cyclonedx.org/schema/bom/1.6" serialNumber="urn:uuid:7a1c9a3e-5b2d-4f60-9e1a-0c4b8d2f6e16" version="1">
+  <metadata>
+    <tools>
+      <components>
+        <component type="library">
+          <group>org.cyclonedx</group>
+          <name>cyclonedx-maven-plugin</name>
+          <version>2.9.3</version>
+        </component>
+      </components>
+    </tools>
+    <properties>
+      <property name="cdx:reproducible">enabled</property>
+    </properties>
+  </metadata>
+  <components>
+    <component type="library" bom-ref="pkg:npm/left-pad@1.3.0">
+      <name>left-pad</name>
+      <version>1.3.0</version>
+      <purl>pkg:npm/left-pad@1.3.0</purl>
+    </component>
+  </components>
+</bom>

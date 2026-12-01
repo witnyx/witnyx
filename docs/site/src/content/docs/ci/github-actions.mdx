@@ -1,0 +1,133 @@
+---
+title: GitHub Actions
+description: Run the release security check in a GitHub Actions workflow, with a data cache, the reports kept as an artifact and the findings in code scanning.
+---
+
+import AtLaunch from '../../../components/AtLaunch.astro';
+
+<AtLaunch label="release binaries" />
+
+This workflow runs `witnyx check` on every push to `main` and on every pull request. It downloads the Linux release binary and checks it against `SHA256SUMS`. It keeps the public data in a cache between runs, keeps the reports as an artifact, adds the Markdown report to the run's summary, and uploads the findings to GitHub code scanning.
+
+## The workflow
+
+Save it as `.github/workflows/release-security-check.yml`. It expects an earlier step of the job to write the software bill of materials (SBOM) to `bom.json`: build your project there and run your SBOM generator, as [Your first check](/first-check#make-an-sbom) shows.
+
+```yaml
+name: Release security check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      security-events: write # upload the SARIF report to code scanning
+      actions: read # the SARIF upload needs it in a private repository
+    env:
+      WITNYX_VERSION: 0.1.0
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Build your project and write its SBOM to bom.json here.
+
+      - name: Install witnyx
+        run: |
+          mkdir -p "$RUNNER_TEMP/witnyx"
+          cd "$RUNNER_TEMP/witnyx"
+          base="https://github.com/witnyx/witnyx/releases/download/v$WITNYX_VERSION"
+          curl -fsSLO "$base/witnyx-linux-x64"
+          curl -fsSLO "$base/SHA256SUMS"
+          sha256sum --check --ignore-missing SHA256SUMS
+          install -m 0755 witnyx-linux-x64 witnyx
+          echo "$RUNNER_TEMP/witnyx" >> "$GITHUB_PATH"
+
+      - name: Name today's data cache
+        id: day
+        run: echo "day=$(date -u +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore the data cache
+        id: cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/witnyx-cache
+          key: witnyx-data-${{ steps.day.outputs.day }}
+          restore-keys: witnyx-data-
+
+      - name: Release security check
+        run: |
+          witnyx check bom.json --no-agent --cache-dir "$RUNNER_TEMP/witnyx-cache" --output json=witnyx-report.json --output markdown=witnyx-report.md --output sarif=witnyx.sarif
+
+      - name: Save the data cache
+        if: ${{ !cancelled() && steps.cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/witnyx-cache
+          key: ${{ steps.cache.outputs.cache-primary-key }}
+
+      - name: Add the report to the run summary
+        if: ${{ !cancelled() && hashFiles('witnyx-report.md') != '' }}
+        run: cat witnyx-report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: witnyx-report
+          path: |
+            witnyx-report.json
+            witnyx-report.md
+            witnyx.sarif
+          retention-days: 90
+
+      - name: Upload the findings to code scanning
+        if: ${{ !cancelled() && hashFiles('witnyx.sarif') != '' }}
+        uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+        with:
+          sarif_file: witnyx.sarif
+          category: witnyx
+```
+
+Every action is pinned to a full commit, with its version in a comment, so a moved tag cannot change what runs. Dependabot can keep the pins current.
+
+## What each step does
+
+- **Install witnyx** downloads the binary of the release in `WITNYX_VERSION` and `SHA256SUMS`. `sha256sum` stops the job when the binary's checksum differs from the listed one. For a stronger check, write the binary's checksum into the workflow instead of downloading `SHA256SUMS` from the same place.
+- **Release security check** fails the job with exit code 1 when a `--fail-on` rule triggers, and with exit code 2 when the check cannot run. `--no-agent` keeps the text report in the log, whatever the job's environment says about AI coding agents. The three `--output` options write the JSON, Markdown and SARIF reports.
+- The steps after it run even when the check failed the job (`!cancelled()`), so you always get the cache, the reports and the alerts.
+
+## The data cache
+
+Witnyx keeps the public lists it downloads in `--cache-dir`: CISA's Known Exploited Vulnerabilities catalogue, ENISA's list of exploited vulnerabilities (the source of EUVD IDs) and the end-of-life data of endoflife.date. It uses a cached copy that is less than 24 hours old, and downloads an older one again. When a download fails, it uses a cached copy up to 7 days old, and the report says so. OSV is asked on every run, and nothing from it is cached.
+
+So freshness is Witnyx's own decision. The date in the cache key only makes the workflow save the cache once a day: GitHub never overwrites a cache entry, and `restore-keys` restores the newest earlier one. [How a check works](/concepts/how-it-works#data-sources) describes each source.
+
+## The reports
+
+The artifact `witnyx-report` keeps the three reports for 90 days. The JSON report is the record of the run: `checkedAt` says when the check ran, and each actively exploited finding repeats it as `awareAt`, the time you were made aware. Keep it as long as your own records need it, for example by copying it to your storage. [Report formats](/reference/report-formats) describes each format.
+
+## Code scanning
+
+The SARIF report turns each finding into a code scanning alert on the SBOM file, with a link to the finding's page on this site. [SARIF](/reference/report-formats#sarif) describes the file.
+
+Code scanning is available for public repositories, and for private repositories of organizations that have GitHub Code Security. Without it, remove the last step and the `security-events` and `actions` permissions.
+
+## Witnyx's own Action
+
+<AtLaunch label="GitHub Action" />
+
+`witnyx init` writes `.github/workflows/release-security-check.yml` with Witnyx's own Action, `witnyx/check@v1`. The Action is published at launch; until then, replace the file's content with the workflow above.
+
+## Next steps
+
+- [Choose when the build fails](/guides/fail-on) with `--fail-on` and `--strict`.
+- [Exit codes](/reference/exit-codes) lists what each code means.

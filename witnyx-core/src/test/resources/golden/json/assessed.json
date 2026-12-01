@@ -1,0 +1,101 @@
+{
+  "schema" : "https://witnyx.dev/schemas/report/v1.json",
+  "tool" : {
+    "name" : "witnyx",
+    "version" : "0.1.0-test"
+  },
+  "checkedAt" : "2026-11-14T09:12:03Z",
+  "caller" : {
+    "type" : "unknown"
+  },
+  "product" : {
+    "name" : "my-app",
+    "version" : "2.4.1"
+  },
+  "sbom" : {
+    "path" : "bom.json",
+    "format" : "cyclonedx",
+    "specVersion" : "1.6",
+    "sha256" : "abababababababababababababababababababababababababababababababab",
+    "componentCount" : 3,
+    "notChecked" : 1
+  },
+  "result" : {
+    "status" : "pass",
+    "complete" : true,
+    "failOn" : [ "exploited" ],
+    "triggeredBy" : [ ],
+    "exitCode" : 0
+  },
+  "summary" : {
+    "exploited" : 0,
+    "vulnerabilities" : {
+      "critical" : 0,
+      "high" : 1,
+      "medium" : 0,
+      "low" : 0,
+      "unknown" : 0
+    },
+    "notAffected" : 1,
+    "pendingReview" : 1
+  },
+  "findings" : [ {
+    "id" : "CVE-2021-44228",
+    "kind" : "exploited",
+    "severity" : "critical",
+    "status" : "not_affected",
+    "component" : {
+      "purl" : "pkg:maven/org.apache.logging.log4j/log4j-core@2.14.1",
+      "name" : "org.apache.logging.log4j:log4j-core",
+      "version" : "2.14.1"
+    },
+    "details" : {
+      "assessment" : {
+        "justification" : "vulnerable_code_not_in_execute_path",
+        "assessedBy" : "claude-code (agent)",
+        "approvedBy" : "Jane Doe <jane@example.com>",
+        "approvedOn" : "2026-11-01",
+        "expires" : "2027-05-01"
+      }
+    },
+    "fix" : {
+      "action" : "investigate",
+      "files" : [ ]
+    },
+    "docsUrl" : "https://docs.witnyx.dev/findings/exploited"
+  }, {
+    "id" : "CVE-2020-8203",
+    "kind" : "vulnerability",
+    "severity" : "high",
+    "status" : "pending_review",
+    "component" : {
+      "purl" : "pkg:npm/lodash@4.17.20",
+      "name" : "lodash",
+      "version" : "4.17.20"
+    },
+    "details" : {
+      "assessment" : {
+        "justification" : "component_not_present",
+        "assessedBy" : "claude-code (agent)",
+        "expires" : "2027-05-01"
+      }
+    },
+    "fix" : {
+      "action" : "upgrade",
+      "to" : "4.17.21",
+      "files" : [ ]
+    },
+    "docsUrl" : "https://docs.witnyx.dev/findings/vulnerability"
+  } ],
+  "dataSources" : [ {
+    "name" : "osv",
+    "status" : "ok",
+    "required" : true
+  }, {
+    "name" : "cisa-kev",
+    "status" : "ok",
+    "required" : true
+  } ],
+  "nextActions" : [ ],
+  "agentNotes" : [ ]
+}

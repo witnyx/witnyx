@@ -1,0 +1,12 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.4",
+  "version": 1,
+  "metadata": {
+    "tools": [ { "vendor": "anchore", "name": "syft", "version": "1.18.1" } ],
+    "component": { "type": "file", "name": "app.jar" }
+  },
+  "components": [
+    { "type": "library", "name": "lodash", "version": "4.17.20", "purl": "pkg:npm/lodash@4.17.20" }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "checked": "2026-11-15",
+  "description": "Environment variables that AI coding agents set for the commands they run (spec section 12.1). When one of them is set to a value that is not blank, witnyx treats the caller as that agent; the generic AGENT and AI_AGENT are read first. The list was checked on the date above and is re-verified before each release: each variable must still be set by its agent, and new agents are added.",
+  "agents": [
+    { "variable": "CLAUDECODE", "agent": "claude-code", "product": "Claude Code" },
+    { "variable": "CURSOR_AGENT", "agent": "cursor", "product": "Cursor", "note": "Also set in Cursor's editor terminals, where a person gets agent mode unless they pass --no-agent." },
+    { "variable": "GEMINI_CLI", "agent": "gemini-cli", "product": "Gemini CLI" },
+    { "variable": "CODEX_SANDBOX", "agent": "codex", "product": "OpenAI Codex" }
+  ]
+}

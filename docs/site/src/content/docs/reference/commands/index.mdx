@@ -1,0 +1,31 @@
+---
+title: Commands
+description: Every witnyx command in one table, what each one is for, and the options of the witnyx command itself.
+---
+
+import { Content as RootReference } from '../../../../generated/commands/witnyx.md';
+
+`witnyx` has seven commands.
+`check` runs the release security check on a software bill of materials (SBOM).
+The others set up a repository, keep the cache of public data, print schemas and the version, serve coding agents, and send records to the hosted service.
+
+| Command | What it does |
+|---|---|
+| [`witnyx check`](/reference/commands/check) | Runs the release security check on an SBOM, prints the report and sets the exit code. |
+| [`witnyx init`](/reference/commands/init) | Creates `.witnyx.yml`, a `SECURITY.md` template and a GitHub workflow, and never changes a file that exists. |
+| [`witnyx cache update`](/reference/commands/cache-update) | Downloads CISA KEV, ENISA's exploited list and endoflife.date into the cache, for offline checks. |
+| [`witnyx schema`](/reference/commands/schema) | Prints the JSON Schema of a Witnyx document. |
+| [`witnyx version`](/reference/commands/version) | Prints the version, the cache folder and the age of each cached data source. |
+| [`witnyx mcp`](/reference/commands/mcp) | Starts an MCP server for coding agents on standard input and output. |
+| [`witnyx upload`](/reference/commands/upload) | Sends an SBOM and its report to the hosted Witnyx service, which is in development. |
+
+Every command accepts `--help`, and `--help --format json` prints the same reference as one JSON document, described by the [command reference schema](/reference/schemas/help).
+The usage, options and exit codes on these pages are generated from that reference, so they list exactly what the command accepts.
+
+Every command exits with 0, 1 or 2, and only `check` exits with 1.
+[Exit codes](/reference/exit-codes) explains each one, and [Error codes](/reference/errors) each error a command can print.
+
+The `witnyx` command itself takes only the options below.
+Without a command, it prints its usage.
+
+<RootReference />

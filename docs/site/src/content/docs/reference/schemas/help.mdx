@@ -1,0 +1,66 @@
+---
+title: Command reference schema
+description: The JSON Schema of the machine-readable reference that every witnyx command prints on request, version 1.
+---
+
+import { Code } from '@astrojs/starlight/components';
+import schema from '../../../../generated/schemas/help-v1.json?raw';
+
+The command reference schema describes what `--help --format json` prints for any command: the reference of the deepest command on the command line.
+It is built from the command model that the parser uses, so it lists exactly the options that the command accepts: its usage, parameters, options, subcommands and exit codes.
+Options that exist only for tests are left out.
+The [command pages](/reference/commands) of this site are generated from the same reference.
+The reference of `version`, for example:
+
+```console run exit="0"
+$ witnyx version --help --format json
+{
+  "schema" : "https://witnyx.dev/schemas/help/v1.json",
+  "command" : "witnyx version",
+  "description" : "Print the version, the cache folder and the age of each cached data source.",
+  "usage" : "witnyx version [-hV] [--cache-dir=DIR] [--format=FORMAT]",
+  "parameters" : [ ],
+  "options" : [ {
+    "names" : [ "--cache-dir" ],
+    "label" : "DIR",
+    "description" : "Cache directory for public data (default: the platform's cache folder).",
+    "repeatable" : false,
+    "negatable" : false
+  }, {
+    "names" : [ "-h", "--help" ],
+    "description" : "Show this help message and exit.",
+    "repeatable" : false,
+    "negatable" : false
+  }, {
+    "names" : [ "-V", "--version" ],
+    "description" : "Print version information and exit.",
+    "repeatable" : false,
+    "negatable" : false
+  }, {
+    "names" : [ "--format" ],
+    "label" : "FORMAT",
+    "description" : "With --help: text (the default) or json, a machine-readable reference.",
+    "repeatable" : false,
+    "negatable" : false
+  } ],
+  "subcommands" : [ ],
+  "exitCodes" : [ {
+    "code" : 0,
+    "meaning" : "Done."
+  }, {
+    "code" : 2,
+    "meaning" : "Could not run: a usage error, an input error or a failed download."
+  } ]
+}
+```
+
+Its ID is `https://witnyx.dev/schemas/help/v1.json`, and every reference names it in its `schema` field.
+`witnyx schema help` prints the copy bundled with the tool:
+
+```console run exit="0" excerpt
+$ witnyx schema help
+  "$id": "https://witnyx.dev/schemas/help/v1.json",
+  "title": "Witnyx command reference, version 1",
+```
+
+<Code code={schema} lang="json" title="help-v1.json" />

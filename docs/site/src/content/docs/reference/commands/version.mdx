@@ -1,0 +1,32 @@
+---
+title: witnyx version
+description: Print the version of witnyx, its cache folder and the age of each cached data source.
+---
+
+import { Content as VersionReference } from '../../../../generated/commands/version.md';
+
+`witnyx version` prints the version of `witnyx`, the cache folder, and how old the cached copy of each data source is.
+Add its output to a bug report, and run it before a check with `--offline` to see whether the cache is recent.
+
+- The first line is `witnyx` and the version. `witnyx --version` prints that line alone, and so does `--version` or `-V` on any command.
+- The second line names the cache folder: `--cache-dir`, or the platform's cache folder, as [`witnyx cache update`](/reference/commands/cache-update) explains.
+- Each cached source then gets one line: `not cached`, `less than an hour old`, `N hours old` below 48 hours, `N days old` from then on, or `dated in the future` when the copy's date lies well ahead of this machine's clock.
+
+OSV has no line: `check` queries it live, so it has no cached copy.
+
+## Examples
+
+With an empty cache:
+
+```console run exit="0" excerpt
+$ witnyx version
+cisa-kev: not cached
+enisa-euvd: not cached
+endoflife-date: not cached
+```
+
+After `witnyx cache update`, each of these lines gives the age of the copy instead.
+
+**See also:** [Work offline](/guides/offline) and [Data sources](/concepts/how-it-works#data-sources).
+
+<VersionReference />

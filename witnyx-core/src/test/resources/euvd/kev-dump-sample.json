@@ -1,0 +1,6 @@
+[
+  { "cveId": "CVE-2021-44228", "euvdId": "EUVD-2021-34768", "dateAdded": "2021-12-10", "sources": ["cisa_kev"] },
+  { "cveId": "CVE-2017-0144", "euvdId": "EUVD-2017-0511", "dateAdded": "2022-02-10", "sources": ["cisa_kev", "eukev_kev"] },
+  { "cveId": "CVE-2023-4966", "euvdId": "EUVD-2023-54802", "dateAdded": "2023-10-18", "sources": ["cisa_kev"],
+    "vendorProject": "Citrix", "product": "NetScaler ADC and NetScaler Gateway", "vulnerabilityName": "Citrix Bleed" }
+]

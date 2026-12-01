@@ -1,0 +1,17 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "metadata": {
+    "component": { "type": "application", "bom-ref": "app", "name": "legacy-app", "version": "1.0.0" }
+  },
+  "components": [
+    {
+      "type": "library",
+      "bom-ref": "spring-core",
+      "name": "spring-core",
+      "version": "6.0.23",
+      "purl": "pkg:maven/org.springframework/spring-core@6.0.23"
+    }
+  ],
+  "dependencies": [ { "ref": "app", "dependsOn": ["spring-core"] }, { "ref": "spring-core", "dependsOn": [] } ]
+}

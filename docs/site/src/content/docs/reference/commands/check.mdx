@@ -1,0 +1,98 @@
+---
+title: witnyx check
+description: Run the release security check on a software bill of materials, choose when it fails the build, and write reports for other tools.
+---
+
+import { Content as CheckReference } from '../../../../generated/commands/check.md';
+
+`witnyx check` reads a software bill of materials (SBOM) and runs the release security check on it: actively exploited vulnerabilities, other known vulnerabilities, components past their end of life, SBOM quality, and whether the product says how to report a vulnerability.
+It prints the report and exits with 0, 1 or 2.
+
+Run it on every build that ships: in CI on each push and pull request, and before a release.
+Exit code 1 means that a `--fail-on` rule triggered and the build should stop; it is a result, not a tool failure.
+[Exit codes](/reference/exit-codes) has the details.
+
+## Which SBOM it checks
+
+- **A path.** `witnyx check build/bom.json` checks that file. CycloneDX 1.4 to 1.6 (JSON or XML) and SPDX 2.2 or 2.3 JSON are read.
+- **Standard input.** `-` reads the SBOM from standard input, which must arrive within the `--timeout` budget.
+- **No path.** `check` looks in `--repo-dir` (the current folder by default) for `bom.json`, `bom.xml`, `*.cdx.json`, `*.cdx.xml`, `*.spdx.json`, `target/bom.json` and `build/reports/bom.json`, in that order, and names on standard error the file it uses. Symbolic links are never used. Two files that match the same pattern stop the check with [`WX-SBOM-AMBIGUOUS`](/reference/errors#wx-sbom-ambiguous); no match stops it with [`WX-SBOM-NOT-FOUND`](/reference/errors#wx-sbom-not-found).
+
+```console run exit="1" sbom="cyclonedx-1.6-minimal.json" stream="err"
+$ witnyx check
+witnyx: no SBOM given, using bom.json
+```
+
+`check` also reads `.witnyx.yml` at the root of `--repo-dir`, or the file that `--config` names: see [Configuration file](/config).
+An option on the command line wins over the same setting in the file.
+
+## Examples
+
+This SBOM lists a component with an actively exploited vulnerability.
+The default rule fails the build on it, so the exit code is 1:
+
+```console run exit="1" sbom="cyclonedx-1.6-minimal.json"
+$ witnyx check bom.json
+Witnyx release security check — my-app 2.4.1
+
+[FAIL] 1 actively exploited vulnerability — build failed
+  CVE-2021-44228  org.apache.logging.log4j:log4j-core 2.14.1 -> upgrade to 2.15.0 (on CISA's exploited list since 2021-12-10; used in ransomware; also listed by ENISA as EUVD-2021-34768)
+
+SBOM quality
+  EU legal minimum: pass
+  Completeness: 21% against bsi-tr-03183-2@2.1.0 (9 of 42 required values filled)
+  SBOM creator: missing · Timestamp: present
+  Biggest gaps: Component creator (0 of 4) · Filename (0 of 4) · Dependencies (0 of 4)
+  Note: 2 components have licences without acknowledgement; BSI TR-03183-2 counts only licences marked "concluded" (distribution licences) or "declared" (original licences).
+  Our reading of the EU Cyber Resilience Act; not legal advice.
+
+Disclosure: SECURITY.md missing · security.txt missing
+  [WARN] SECURITY.md missing -> add one with a security contact (email address or URL)
+  [WARN] security.txt missing -> publish .well-known/security.txt with Contact and Expires (RFC 9116)
+
+An actively exploited vulnerability is in a component you ship. If it affects your product and the product is sold in the EU, reporting under the EU Cyber Resilience Act (Article 14) may apply. This check recorded when you were made aware. This is not legal advice.
+
+Checked 2026-11-14T09:12:03Z · 3 components (1 not checked: no package ID or version)
+Continuous monitoring and 24-hour reporting alerts → witnyx.dev
+```
+
+`--fail-on` chooses what fails the build.
+Here a component past its end of life fails it:
+
+```console run exit="1" sbom="cyclonedx-eol.json"
+$ witnyx check bom.json --fail-on eol
+Witnyx release security check — legacy-app 1.0.0
+
+[FAIL] Build failed: --fail-on eol
+
+[FAIL] 1 component past end of life
+  Spring Framework 6.0 reached end of life on 2024-06-30 -> upgrade to 7.0.10 (org.springframework:spring-core 6.0.23)
+
+SBOM quality
+  EU legal minimum: pass
+  Completeness: 18% against bsi-tr-03183-2@2.1.0 (4 of 22 required values filled)
+  SBOM creator: missing · Timestamp: missing
+  Biggest gaps: Component creator (0 of 2) · Filename (0 of 2) · Dependencies (0 of 2)
+  Our reading of the EU Cyber Resilience Act; not legal advice.
+
+Disclosure: SECURITY.md missing · security.txt missing
+  [WARN] SECURITY.md missing -> add one with a security contact (email address or URL)
+  [WARN] security.txt missing -> publish .well-known/security.txt with Contact and Expires (RFC 9116)
+
+Checked 2026-11-14T09:12:03Z · 1 component
+Continuous monitoring and 24-hour reporting alerts → witnyx.dev
+```
+
+`--output` also writes the report to files, in the [other formats](/reference/report-formats): here Markdown for a pull-request comment and SARIF for code scanning.
+Standard output still gets the text report:
+
+```sh
+witnyx check bom.json --output markdown=witnyx.md --output sarif=witnyx.sarif
+```
+
+In agent mode, standard output carries exactly one JSON document, the [report](/reference/schemas/report) or the [error document](/reference/schemas/error), and standard error carries short progress lines.
+`--agent` turns agent mode on; it is also on by default when the environment shows an AI coding agent, and `--no-agent` turns it off.
+
+**See also:** [Your first check](/first-check), [Choose when the build fails](/guides/fail-on), [Use from an AI agent](/guides/agents), and [Complete and incomplete checks](/concepts/how-it-works#complete-and-incomplete-checks).
+
+<CheckReference />

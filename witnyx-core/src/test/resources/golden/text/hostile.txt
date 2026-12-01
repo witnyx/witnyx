@@ -1,0 +1,10 @@
+Witnyx release security check — app\u001b]0;title\u0007 1\u000a::error::x
+
+[FAIL] 1 actively exploited vulnerability — build failed
+  \u00a0::add-mask::CVE-2021-44228  evil\u000a[PASS] No actively exploited vulnerabilities found\u000a::error::forged 1.0\u000d\u009b2K -> upgrade to 2.0 \u0023#vso[task.setvariable variable=x]1 (on CISA's exploited list since 2021-12-10\u001b[2K)
+[INCOMPLETE] 1 component not checked (osv: HTTP 500\u000a::warning::forged \u202eboom)
+
+An actively exploited vulnerability is in a component you ship. If it affects your product and the product is sold in the EU, reporting under the EU Cyber Resilience Act (Article 14) may apply. This check recorded when you were made aware. This is not legal advice.
+
+Checked 2026-11-14T09:12:03Z · 3 components
+Continuous monitoring and 24-hour reporting alerts → witnyx.dev

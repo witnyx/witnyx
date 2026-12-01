@@ -1,0 +1,114 @@
+{
+  "$schema" : "https://docs.oasis-open.org/sarif/sarif/v2.1.0/errata01/os/schemas/sarif-schema-2.1.0.json",
+  "version" : "2.1.0",
+  "runs" : [
+    {
+      "tool" : {
+        "driver" : {
+          "name" : "Witnyx",
+          "version" : "0.1.0-test",
+          "informationUri" : "https://witnyx.dev",
+          "rules" : [
+            {
+              "id" : "exploited",
+              "name" : "ActivelyExploited",
+              "shortDescription" : {
+                "text" : "Actively exploited vulnerability in a shipped component"
+              },
+              "helpUri" : "https://docs.witnyx.dev/findings/exploited",
+              "defaultConfiguration" : {
+                "level" : "error"
+              }
+            },
+            {
+              "id" : "eol",
+              "name" : "EndOfLife",
+              "shortDescription" : {
+                "text" : "Component past or near its end of life"
+              },
+              "helpUri" : "https://docs.witnyx.dev/findings/eol",
+              "defaultConfiguration" : {
+                "level" : "warning"
+              }
+            },
+            {
+              "id" : "quality",
+              "name" : "SbomQuality",
+              "shortDescription" : {
+                "text" : "SBOM quality gap (EU legal minimum or completeness)"
+              },
+              "helpUri" : "https://docs.witnyx.dev/findings/quality",
+              "defaultConfiguration" : {
+                "level" : "warning"
+              }
+            },
+            {
+              "id" : "disclosure",
+              "name" : "Disclosure",
+              "shortDescription" : {
+                "text" : "Vulnerability disclosure readiness gap (SECURITY.md or security.txt)"
+              },
+              "helpUri" : "https://docs.witnyx.dev/findings/disclosure",
+              "defaultConfiguration" : {
+                "level" : "warning"
+              }
+            },
+            {
+              "id" : "vulnerability",
+              "name" : "KnownVulnerability",
+              "shortDescription" : {
+                "text" : "Other known vulnerability in a shipped component"
+              },
+              "helpUri" : "https://docs.witnyx.dev/findings/vulnerability",
+              "defaultConfiguration" : {
+                "level" : "warning"
+              }
+            }
+          ]
+        }
+      },
+      "invocations" : [
+        {
+          "executionSuccessful" : true
+        }
+      ],
+      "results" : [
+        {
+          "ruleId" : "exploited",
+          "ruleIndex" : 0,
+          "level" : "error",
+          "message" : {
+            "text" : "CVE-2021-44228 in org.apache.logging.log4j:log4j-core 2.14.1 is actively exploited (listed in CISA KEV). Upgrade to 2.15.0. An actively exploited vulnerability is in a component you ship. If it affects your product and the product is sold in the EU, reporting under the EU Cyber Resilience Act (Article 14) may apply. This check recorded when you were made aware. This is not legal advice."
+          },
+          "locations" : [
+            {
+              "physicalLocation" : {
+                "artifactLocation" : {
+                  "uri" : "bom.json"
+                },
+                "region" : {
+                  "startLine" : 1
+                }
+              }
+            }
+          ],
+          "partialFingerprints" : {
+            "witnyx/v1" : "1b075bdaa3a7792367a859e88b018e8a184904b44f10349a801280718c0eb39d"
+          },
+          "properties" : {
+            "severity" : "critical",
+            "status" : "active",
+            "purl" : "pkg:maven/org.apache.logging.log4j/log4j-core@2.14.1"
+          }
+        }
+      ],
+      "properties" : {
+        "regulatoryNote" : {
+          "text" : "An actively exploited vulnerability is in a component you ship. If it affects your product and the product is sold in the EU, reporting under the EU Cyber Resilience Act (Article 14) may apply. This check recorded when you were made aware. This is not legal advice.",
+          "relayVerbatim" : true,
+          "notLegalAdvice" : true
+        }
+      }
+    }
+  ]
+}
