@@ -77,3 +77,5 @@ It is SARIF 2.1.0, with one rule for each kind of finding and one result for eac
 Each rule's `helpUri` is the page that explains its kind, such as `https://docs.witnyx.dev/findings/exploited`.
 
 <Code code={sarifFailing} lang="json" title="SARIF report" />
+
+Upload a SARIF report only from a check that ran in the repository's root folder with the default `--repo-dir`. The locations of the files to fix are relative to `--repo-dir` and the SBOM's location to the working folder, and code scanning reads both from the repository root. The GitHub Action always runs this way.

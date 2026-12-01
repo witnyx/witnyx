@@ -22,13 +22,14 @@ Each release on GitHub has one native binary for each platform. A native binary 
 | macOS, Apple silicon | `witnyx-macos-arm64` |
 | Windows, x64 | `witnyx-windows-x64.exe` |
 
-On a Mac with an Intel processor, use the JAR or the Docker image. The Linux binaries need the GNU C library (glibc), which Debian, Ubuntu and most other distributions use; they do not run on Alpine Linux.
+On a Mac with an Intel processor, use the JAR or the Docker image. The Linux binaries need the GNU C library (glibc) 2.36 or later, which Debian 12, Ubuntu 24.04 and most other current distributions have; they do not run on Alpine Linux.
 
 Each release also has:
 
 - `witnyx-cli-<version>.jar`, the same tool as a JAR, which needs Java 25 or later;
 - `witnyx-sbom.cdx.json`, Witnyx's own software bill of materials (SBOM) in CycloneDX format;
-- `SHA256SUMS`, the SHA-256 checksum of every other file of the release.
+- `LICENSE` and `NOTICE`, the licence and the notices of the third-party parts the binaries include;
+- `SHA256SUMS`, the SHA-256 checksum of each of these files, and `SHA256SUMS.sigstore.json`, its keyless Sigstore signature.
 
 Check every download against `SHA256SUMS` before you run it. If a check fails, delete the file and do not run it.
 
@@ -55,6 +56,8 @@ sudo install -m 0755 witnyx-macos-arm64 /usr/local/bin/witnyx
 
 Use `shasum -a 256` here: the `sha256sum` that comes with macOS reports success even when no listed file is in the folder.
 
+The binary is not signed with an Apple certificate. A file downloaded with `curl`, as above, runs as it is. A file downloaded with a web browser is blocked the first time you open it: once it has passed the `SHA256SUMS` check, remove the browser's quarantine mark with `xattr -d com.apple.quarantine witnyx-macos-arm64`. Homebrew needs neither step.
+
 ### Windows
 
 In PowerShell:
@@ -67,6 +70,20 @@ Select-String -Path SHA256SUMS -Pattern witnyx-windows-x64.exe -SimpleMatch
 ```
 
 The hash and the first word of the matching line must be the same; PowerShell prints the hash in capital letters. Then rename the file to `witnyx.exe` and move it to a folder on your `PATH`.
+
+### Check the signature
+
+`SHA256SUMS` is signed by the release workflow of `witnyx/witnyx`, without a long-lived key ([Sigstore](https://www.sigstore.dev/)), and GitHub records the build provenance of every file. With [cosign](https://docs.sigstore.dev/cosign/system_config/installation/) and the GitHub CLI installed, check both before you trust `SHA256SUMS`, replacing `0.1.0` with the version you downloaded:
+
+```sh
+curl -fsSLO https://github.com/witnyx/witnyx/releases/download/v0.1.0/SHA256SUMS.sigstore.json
+cosign verify-blob --bundle SHA256SUMS.sigstore.json \
+  --certificate-identity https://github.com/witnyx/witnyx/.github/workflows/release.yml@refs/tags/v0.1.0 \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com SHA256SUMS
+gh attestation verify witnyx-linux-x64 --repo witnyx/witnyx
+```
+
+`cosign` prints `Verified OK`.
 
 ### The JAR
 

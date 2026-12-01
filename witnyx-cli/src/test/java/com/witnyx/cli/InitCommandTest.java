@@ -309,7 +309,7 @@ class InitCommandTest {
     }
 
     @Test
-    void theWorkflowIsTheSmallestWorkflowWithReadOnlyPermissions() {
+    void theWorkflowRunsTheActionWithAPinnedCheckoutAndTheCodeScanningPermission() {
         assertThat(InitCommand.template("release-security-check.yml")).isEqualTo("""
                 name: Release security check
                 on: [push, pull_request]
@@ -318,8 +318,13 @@ class InitCommandTest {
                 jobs:
                   check:
                     runs-on: ubuntu-latest
+                    permissions:
+                      contents: read
+                      security-events: write # code scanning; a private repository also needs GitHub Code Security
                     steps:
-                      - uses: actions/checkout@v5
+                      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+                        with:
+                          persist-credentials: false
                       - uses: witnyx/check@v1
                 """);
     }

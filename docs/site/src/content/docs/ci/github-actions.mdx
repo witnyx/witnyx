@@ -125,7 +125,54 @@ Code scanning is available for public repositories, and for private repositories
 
 <AtLaunch label="GitHub Action" />
 
-`witnyx init` writes `.github/workflows/release-security-check.yml` with Witnyx's own Action, `witnyx/check@v1`. The Action is published at launch; until then, replace the file's content with the workflow above.
+The Action [`witnyx/check`](https://github.com/witnyx/check) does what the workflow above does, in one step. It downloads the release binary for the runner and checks it against the release's signed `SHA256SUMS`, runs `witnyx check` from the workspace root, adds the Markdown report to the run's summary, uploads the SARIF report to code scanning and keeps the reports as an artifact. `witnyx init` writes a workflow that uses it.
+
+```yaml
+name: Release security check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      security-events: write # upload the SARIF report to code scanning
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Build your project and write its SBOM to bom.json here.
+
+      - uses: witnyx/check@e992e15adeba8b59d776729e04d4fb3b0a2ec7fe # v1.0.0
+        with:
+          sbom: bom.json
+```
+
+The inputs you are most likely to set:
+
+| Input | Default | What it does |
+|---|---|---|
+| `sbom` | | The SBOM's path from the workspace root. Empty: `witnyx check` looks for one. |
+| `fail-on` | `exploited` | When the job fails. The Action always passes it to `witnyx check`. |
+| `version` | `latest` | The Witnyx release to run. |
+| `upload-sarif` | `true` | Upload the SARIF report to code scanning. |
+| `args` | | More arguments for `witnyx check`, split on spaces. They must not set `--repo-dir`. |
+
+The [Action's README](https://github.com/witnyx/check#inputs) lists every input and output.
+
+Three things to know:
+
+- **An approval is only as trustworthy as its review.** A "not affected" entry in `.witnyx.yml` counts once a person has approved it in that file, and a pull request can change the file. Review every change to `.witnyx.yml` as you review code, for example with a code owner for it. The Action passes `--fail-on` itself, so the file cannot weaken when the job fails.
+- **SARIF locations.** The Action checks from the workspace root and refuses `--repo-dir` in `args`, so every location in the SARIF report is relative to the repository root, as code scanning expects. For a project in a subfolder, pass its SBOM with `sbom`.
+- **Private repositories** need GitHub Code Security for code scanning. Without it, set `upload-sarif: false`.
 
 ## Next steps
 
