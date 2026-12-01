@@ -335,7 +335,7 @@ jobs:
 
           | File | What it is |
           |---|---|
-          | \`witnyx-linux-x64\`, \`witnyx-linux-arm64\` | native binaries for Linux (glibc 2.36 or later) |
+          | \`witnyx-linux-x64\`, \`witnyx-linux-arm64\` | native binaries for Linux (glibc 2.34 or later) |
           | \`witnyx-macos-arm64\` | native binary for macOS on Apple silicon |
           | \`witnyx-windows-x64.exe\` | native binary for Windows on x64 |
           | \`witnyx-cli-$VERSION.jar\` | the same tool as a JAR (Java 25 or later) |
