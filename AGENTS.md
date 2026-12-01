@@ -206,6 +206,12 @@ mvn -o -q test -pl witnyx-core -Dtest=ClassName
 mvn -o -q install -pl witnyx-core -DskipTests && mvn -o -q test -pl witnyx-cli -Dtest=ClassName -Dsurefire.failIfNoSpecifiedTests=false
 ```
 
+The release scripts in `scripts/` (the release decision, the glibc guard and the notices) have their own tests; `ci.yml` runs them with shellcheck:
+
+```bash
+for test in scripts/*.test.sh; do bash "$test"; done
+```
+
 `-o` works once the dependencies are in the local Maven repository; on a new machine, run once without it. The CLI tests use the core test-jar, so install core first whenever core changed.
 
 - Write the failing test first (JUnit Jupiter and AssertJ), then the code.
