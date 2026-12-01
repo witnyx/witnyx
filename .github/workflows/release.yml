@@ -1,0 +1,415 @@
+# Release (spec section 7, plan M3). It builds and smoke-tests the four native binaries, the JAR, the SBOM, LICENSE,
+# NOTICE and SHA256SUMS, and the image for linux/amd64 and linux/arm64. scripts/release-plan.sh decides what else a
+# run does, and its header states the rules:
+# - a pushed plain vX.Y.Z tag publishes: it signs SHA256SUMS, attests every asset, pushes, signs and attests the
+#   image, and creates a draft release, which the owner publishes;
+# - a tag with a pre-release part (v0.1.0-rc.1) and a manual run with dry-run ticked are rehearsals: they publish
+#   nothing and keep the bundle as the workflow artifact witnyx-release for 7 days (spec D23);
+# - publishing the draft release starts this workflow again, and that run only bumps the Homebrew tap.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: Build and test everything, publish nothing
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+      build: ${{ steps.plan.outputs.build }}
+      publish: ${{ steps.plan.outputs.publish }}
+      bump: ${{ steps.plan.outputs.bump }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Decide what this run does
+        id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          DRY_RUN: ${{ inputs.dry-run }}
+          RUN_NUMBER: ${{ github.run_number }}
+          PRERELEASE: ${{ github.event.release.prerelease }}
+        run: |
+          bash scripts/release-plan.sh > plan.txt
+          cat plan.txt >> "$GITHUB_OUTPUT"
+          { echo '## Release plan'; echo '```'; cat plan.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+  native:
+    name: native (${{ matrix.asset }})
+    needs: plan
+    if: needs.plan.outputs.build == 'true'
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            binary: witnyx
+            asset: witnyx-linux-x64
+          - runner: ubuntu-24.04-arm
+            binary: witnyx
+            asset: witnyx-linux-arm64
+          - runner: macos-15
+            binary: witnyx
+            asset: witnyx-macos-arm64
+          - runner: windows-2025
+            binary: witnyx.exe
+            asset: witnyx-windows-x64.exe
+    defaults:
+      run:
+        shell: bash
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+      BINARY: witnyx-cli/target/${{ matrix.binary }}
+      ASSET: ${{ matrix.asset }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The GraalVM patch is pinned; the Dockerfile's build image must carry the same one (it checks).
+      - uses: graalvm/setup-graalvm@d6eca2595046623d69d636041513c80abf745406 # v1.6.9
+        with:
+          java-version: '25.0.2'
+          distribution: graalvm-community
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.m2/repository
+          key: maven-native-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/pom.xml') }}
+          restore-keys: maven-native-${{ runner.os }}-${{ runner.arch }}-
+      - name: Set the version from the tag
+        run: mvn -B -q org.codehaus.mojo:versions-maven-plugin:2.25.3:set "-DnewVersion=$VERSION" -DgenerateBackupPoms=false
+      - name: Build the native binary
+        run: mvn -B -Pnative -pl witnyx-cli -am package -DskipTests
+      - name: Install the core module and the parent POM for the CLI tests
+        run: mvn -B install -pl witnyx-core -am -DskipTests
+      # GITHUB_WORKSPACE, not $PWD: on Windows, Git Bash's $PWD is /d/a/witnyx/witnyx, which Java cannot open.
+      - name: Run the native smoke tests
+        run: mvn -B test -pl witnyx-cli -Dtest=NativeSmokeTest -Dsurefire.failIfNoSpecifiedTests=false "-Dwitnyx.native=$GITHUB_WORKSPACE/$BINARY"
+      - name: Check the C library the binary needs
+        if: runner.os == 'Linux'
+        run: bash scripts/check-glibc.sh "$BINARY" 2.36 | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Name the binary for its platform
+        run: |
+          mkdir -p dist
+          cp "$BINARY" "dist/$ASSET"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.asset }}
+          path: dist/${{ matrix.asset }}
+          if-no-files-found: error
+          retention-days: 7
+
+  jar:
+    needs: plan
+    if: needs.plan.outputs.build == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+      - name: Set the version from the tag
+        run: mvn -B -q org.codehaus.mojo:versions-maven-plugin:2.25.3:set "-DnewVersion=$VERSION" -DgenerateBackupPoms=false
+      - name: Build and test the JAR and the SBOM
+        run: mvn -B verify
+      - name: Bundle the JAR, LICENSE, NOTICE and the SBOM
+        run: |
+          JAR="witnyx-cli/target/witnyx-cli-$VERSION.jar"
+          test -s "$JAR"
+          bash scripts/notice.sh check "$JAR"
+          mkdir -p dist
+          cp "$JAR" LICENSE dist/
+          bash scripts/notice.sh build "$JAR" dist/NOTICE
+          # The SBOM's timestamp is the tagged commit's time, so a rebuild of the same tag gives the same file.
+          created=$(TZ=UTC0 git log -1 --format=%cd --date=format-local:%Y-%m-%dT%H:%M:%SZ)
+          jq --arg created "$created" '.metadata.timestamp = $created' target/witnyx-sbom.cdx.json > dist/witnyx-sbom.cdx.json
+          jq -e --arg v "$VERSION" '.metadata.component.name == "witnyx-cli" and .metadata.component.version == $v and (.metadata.timestamp | test("^[0-9]{4}-"))' dist/witnyx-sbom.cdx.json
+      - name: Check our own SBOM with our own tool
+        run: java -jar "dist/witnyx-cli-$VERSION.jar" check dist/witnyx-sbom.cdx.json --fail-on exploited --no-agent
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: witnyx-jar
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
+
+  image:
+    name: image (${{ matrix.platform }})
+    needs: [plan, jar]
+    if: needs.plan.outputs.build == 'true'
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            platform: linux/amd64
+            arch: amd64
+          - runner: ubuntu-24.04-arm
+            platform: linux/arm64
+            arch: arm64
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+      PUBLISH: ${{ needs.plan.outputs.publish }}
+      PLATFORM: ${{ matrix.platform }}
+      IMAGE: ghcr.io/witnyx/witnyx
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: witnyx-jar
+          path: jar-bundle
+      - name: Put the release JAR where the Dockerfile reads it
+        run: |
+          mkdir -p witnyx-cli/target
+          cp "jar-bundle/witnyx-cli-$VERSION.jar" witnyx-cli/target/
+      - name: Build the image for this runner's platform
+        run: |
+          docker buildx create --name witnyx --driver docker-container --use
+          docker buildx build --platform "$PLATFORM" --build-arg "VERSION=$VERSION" --provenance=false --sbom=false \
+            --load -t witnyx:test .
+      - name: Check the image and take its binary out
+        run: |
+          id=$(docker create witnyx:test)
+          docker cp "$id:/usr/local/bin/witnyx" witnyx-docker
+          docker cp "$id:/usr/share/doc/witnyx" image-doc
+          docker rm "$id"
+          cmp image-doc/LICENSE LICENSE
+          cmp image-doc/NOTICE jar-bundle/NOTICE
+          docker run --rm witnyx:test version | head -n 1 | grep -Fx "witnyx $VERSION"
+      - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+      - name: Set the version from the tag
+        run: mvn -B -q org.codehaus.mojo:versions-maven-plugin:2.25.3:set "-DnewVersion=$VERSION" -DgenerateBackupPoms=false
+      - name: Install the core module and the parent POM for the CLI tests
+        run: mvn -B install -pl witnyx-core -am -DskipTests
+      - name: Run the native smoke tests against the Docker-built binary
+        run: mvn -B test -pl witnyx-cli -Dtest=NativeSmokeTest -Dsurefire.failIfNoSpecifiedTests=false "-Dwitnyx.native=$GITHUB_WORKSPACE/witnyx-docker"
+      - name: Push the image by digest
+        if: env.PUBLISH == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker buildx build --platform "$PLATFORM" --build-arg "VERSION=$VERSION" --provenance=false --sbom=false \
+            --output "type=image,name=$IMAGE,push-by-digest=true,name-canonical=true,push=true" --metadata-file meta.json .
+          digest=$(jq -r '."containerimage.digest"' meta.json)
+          mkdir -p digests
+          touch "digests/${digest#sha256:}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: env.PUBLISH == 'true'
+        with:
+          name: digest-${{ matrix.arch }}
+          path: digests/*
+          if-no-files-found: error
+          retention-days: 1
+
+  bundle:
+    needs: [plan, native, jar]
+    if: needs.plan.outputs.build == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: witnyx-*
+          path: dist
+          merge-multiple: true
+      - name: Write SHA256SUMS over exactly the release assets
+        run: |
+          cd dist
+          assets="witnyx-linux-x64 witnyx-linux-arm64 witnyx-macos-arm64 witnyx-windows-x64.exe witnyx-cli-$VERSION.jar witnyx-sbom.cdx.json LICENSE NOTICE"
+          for asset in $assets; do
+            test -s "$asset" || { echo "missing release asset: $asset" >&2; exit 1; }
+          done
+          if [ "$(ls | wc -l)" -ne 8 ]; then echo "unexpected files in the bundle: $(ls)" >&2; exit 1; fi
+          # shellcheck disable=SC2086 # the list is split on purpose
+          sha256sum $assets > SHA256SUMS
+          sha256sum --check SHA256SUMS
+          { echo "## Release bundle $VERSION"; echo '```'; cat SHA256SUMS; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: witnyx-release
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: [plan, bundle, image]
+    if: needs.plan.outputs.publish == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+      TAG: v${{ needs.plan.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: witnyx-release
+          path: dist
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - name: Sign SHA256SUMS (keyless)
+        working-directory: dist
+        run: |
+          cosign sign-blob --yes --bundle SHA256SUMS.sigstore.json SHA256SUMS
+          cosign verify-blob --bundle SHA256SUMS.sigstore.json \
+            --certificate-identity "https://github.com/witnyx/witnyx/.github/workflows/release.yml@refs/tags/$TAG" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com SHA256SUMS
+      - name: Record the build provenance of every asset
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/*
+      - name: Create the draft release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cat > notes.md <<EOF
+          Witnyx $VERSION: the release security check for software sold in the EU.
+
+          | File | What it is |
+          |---|---|
+          | \`witnyx-linux-x64\`, \`witnyx-linux-arm64\` | native binaries for Linux (glibc 2.36 or later) |
+          | \`witnyx-macos-arm64\` | native binary for macOS on Apple silicon |
+          | \`witnyx-windows-x64.exe\` | native binary for Windows on x64 |
+          | \`witnyx-cli-$VERSION.jar\` | the same tool as a JAR (Java 25 or later) |
+          | \`witnyx-sbom.cdx.json\` | the software bill of materials of this release (CycloneDX) |
+          | \`LICENSE\`, \`NOTICE\` | the licence and the third-party notices |
+          | \`SHA256SUMS\`, \`SHA256SUMS.sigstore.json\` | the checksums and their keyless Sigstore signature |
+
+          Check a download (Linux shown; on macOS use \`shasum -a 256 --check --ignore-missing SHA256SUMS\`):
+
+          \`\`\`sh
+          sha256sum --check --ignore-missing SHA256SUMS
+          cosign verify-blob --bundle SHA256SUMS.sigstore.json \\
+            --certificate-identity https://github.com/witnyx/witnyx/.github/workflows/release.yml@refs/tags/$TAG \\
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com SHA256SUMS
+          gh attestation verify witnyx-linux-x64 --repo witnyx/witnyx
+          \`\`\`
+
+          Image: \`ghcr.io/witnyx/witnyx:$VERSION\` (linux/amd64 and linux/arm64), signed with cosign.
+          Homebrew: \`brew install witnyx/tap/witnyx\`. Documentation: https://docs.witnyx.dev
+          EOF
+          gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --draft --verify-tag --title "Witnyx $VERSION" --notes-file notes.md
+
+  image-manifest:
+    needs: [plan, image, bundle]
+    if: needs.plan.outputs.publish == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+      IMAGE: ghcr.io/witnyx/witnyx
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: digest-*
+          path: digests
+          merge-multiple: true
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - name: Tag the two platforms as one image
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          refs=()
+          for digest in digests/*; do refs+=("$IMAGE@sha256:${digest#digests/}"); done
+          test "${#refs[@]}" -eq 2
+          docker buildx imagetools create -t "$IMAGE:$VERSION" "${refs[@]}"
+          digest=$(docker buildx imagetools inspect "$IMAGE:$VERSION" --format '{{json .Manifest}}' | jq -r .digest)
+          echo "DIGEST=$digest" >> "$GITHUB_ENV"
+      - name: Sign the image (keyless)
+        run: |
+          cosign sign --yes --recursive "$IMAGE@$DIGEST"
+          cosign verify "$IMAGE@$DIGEST" \
+            --certificate-identity "https://github.com/witnyx/witnyx/.github/workflows/release.yml@refs/tags/v$VERSION" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com > /dev/null
+      - name: Record the image's build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ghcr.io/witnyx/witnyx
+          subject-digest: ${{ env.DIGEST }}
+          push-to-registry: true
+
+  homebrew:
+    needs: plan
+    if: needs.plan.outputs.bump == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+      TAG: v${{ needs.plan.outputs.version }}
+    steps:
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - name: Download and verify SHA256SUMS of the published release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" -p SHA256SUMS -p SHA256SUMS.sigstore.json -D release
+          cosign verify-blob --bundle release/SHA256SUMS.sigstore.json \
+            --certificate-identity "https://github.com/witnyx/witnyx/.github/workflows/release.yml@refs/tags/$TAG" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com release/SHA256SUMS
+      # The fine-grained token can write to witnyx/homebrew-tap only (spec section 3.7).
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: witnyx/homebrew-tap
+          token: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          path: tap
+      - name: Bump the formula
+        working-directory: tap
+        run: |
+          bash scripts/render-formula.sh "$VERSION" ../release/SHA256SUMS > Formula/witnyx.rb
+          git config user.name "Deya Eddin"
+          git config user.email "deya@gmx.com"
+          git add Formula/witnyx.rb
+          if git diff --cached --quiet; then echo "Formula/witnyx.rb is at $VERSION already"; exit 0; fi
+          git commit -m "build: witnyx $VERSION"
+          git push origin HEAD:main

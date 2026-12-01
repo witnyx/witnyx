@@ -18,13 +18,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * The "Get started" pages and the home page (Plan D, Task 10). Every page exists with its title, and the sidebar lists
  * them in order. The install and CI pages mark what opens at launch, name exactly the release assets that
- * release-dry-run.yml builds, and verify SHA256SUMS. Every CI recipe runs a check that keeps its data cache and its
+ * release.yml builds, and verify SHA256SUMS. Every CI recipe runs a check that keeps its data cache and its
  * report; the GitHub recipe uploads SARIF with actions pinned to a commit. Your first check runs an example. The home
  * page shows the failing example report and links to Install and Your first check.
  */
 class DocsGetStartedPagesTest {
 
-    private static final Path RELEASE_WORKFLOW = Path.of("..", ".github", "workflows", "release-dry-run.yml");
+    private static final Path RELEASE_WORKFLOW = Path.of("..", ".github", "workflows", "release.yml");
     private static final Path SIDEBAR = DocsSite.ROOT.resolve("src").resolve("sidebar").resolve("get-started.mjs");
 
     /** The pages of the group in sidebar order, each with its title. */
@@ -204,7 +204,7 @@ class DocsGetStartedPagesTest {
     @Test
     void theInstallPageNamesExactlyTheReleaseAssets() {
         List<String> assets = releaseAssets(DocsSite.read(RELEASE_WORKFLOW));
-        assertThat(assets).as("the assets of release-dry-run.yml").hasSize(4);
+        assertThat(assets).as("the assets of release.yml").hasSize(4);
 
         String install = DocsSite.read(DocsSite.page("install"));
         assertThat(install).contains(assets);

@@ -91,16 +91,16 @@ docker build -t witnyx:dev .
 docker run --rm witnyx:dev version
 ```
 
-### Release dry run
+### Releases
 
-The "Release dry run" workflow builds and smoke-tests the native binary for Linux (x64 and ARM64), macOS (ARM64) and Windows (x64). It keeps the binaries, the JAR, the SBOM and `SHA256SUMS` as workflow artifacts for 7 days. It creates no tag or release, and it signs and publishes nothing.
+`.github/workflows/release.yml` makes a release from a tag (spec section 7). For a tag `vX.Y.Z` it builds and smoke-tests the native binaries for Linux (x64 and ARM64), macOS (Apple silicon) and Windows (x64), the JAR, our SBOM, `LICENSE`, `NOTICE` and `SHA256SUMS`, and the image `ghcr.io/witnyx/witnyx:X.Y.Z` for linux/amd64 and linux/arm64. It signs `SHA256SUMS` with Sigstore (keyless), records the build provenance of every asset and of the image, and creates a draft release. Publishing the draft starts the workflow again, and that run bumps the formula in `witnyx/homebrew-tap`.
 
-GitHub can start the workflow only once it is on the default branch. Start it from the repository's Actions tab, or with the GitHub CLI:
+A tag with a pre-release part, such as `v0.1.0-rc.1`, and a run started by hand are rehearsals: they build and test everything and publish nothing. The bundle is kept as the workflow artifact `witnyx-release` for 7 days. `scripts/release-plan.sh` holds the rule and `scripts/release-plan.test.sh` tests it.
 
 ```bash
-gh workflow run release-dry-run.yml
-gh run list --workflow release-dry-run.yml
-gh run download <run-id> --name witnyx-dry-run --dir dry-run
+gh workflow run release.yml        # a rehearsal from main
+gh run list --workflow release.yml
+gh run download <run-id> --name witnyx-release --dir rehearsal
 ```
 
-The artifacts are listed at the bottom of the run's summary page. Their zip files drop the executable bit, so run `chmod +x` on a binary before you start it.
+The artifacts' zip files drop the executable bit, so run `chmod +x` on a binary before you start it.
