@@ -14,7 +14,7 @@
 
   <properties>
     <native-maven-plugin.version>1.1.18</native-maven-plugin.version>
-    <mcp-sdk.version>2.1.0</mcp-sdk.version>
+    <mcp-sdk.version>2.2.0</mcp-sdk.version>
     <!-- The slf4j-api version that mcp-core 2.1.0 depends on; slf4j-nop must match it. Dependabot does not propose
          slf4j-nop updates (.github/dependabot.yml), so check this whenever mcp-sdk.version changes. -->
     <slf4j.version>2.0.16</slf4j.version>
