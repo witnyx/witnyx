@@ -34,7 +34,7 @@ until the client closes standard input.
 
 The server's folder is the real path of `--repo-dir`, or of the folder the server starts in when `--repo-dir` is not given. The tools read and write only inside it.
 
-- **Folders it refuses.** Some clients start servers in `/` or in your home folder. `mcp` refuses the file-system root, your home folder (`HOME`, or `USERPROFILE` on Windows) and any folder that contains it, such as `/Users` or `/home`. It then prints an `WX-CONFIG` error on standard error and exits with code 2 before the server starts.
+- **Folders it refuses.** Some clients start servers in `/` or in your home folder. `mcp` refuses the file-system root, your home folder (`HOME`, or `USERPROFILE` on Windows) and any folder that contains it, such as `/Users` or `/home`. It then prints a `WX-CONFIG` error on standard error and exits with code 2 before the server starts.
 - **Paths in tool arguments.** The `sbom` and `repoDir` arguments must lie inside the server's folder once symbolic links are followed. A relative path is taken from that folder. Any other path is a tool error, such as `sbom is outside the folder this MCP server was started for.`, and nothing is read or written.
 - **One server per repository.** An agent that works in two repositories needs a server for each.
 

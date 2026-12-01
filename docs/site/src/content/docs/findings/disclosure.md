@@ -85,7 +85,7 @@ A file in the repository that is larger than 32 KiB is invalid; a fetched one th
 
 Give the URL with `--security-txt-url`, or as `securityTxtUrl` in `.witnyx.yml` (see [`securityTxtUrl`](/config#securitytxturl)). The option wins over the file.
 
-- The URL must be an absolute `https` URL. Plain `http` is accepted only for `localhost`, `127.0.0.1` and `[::1]`, for local tests. Any other URL is an `WX-CONFIG` error (see [Error codes](/reference/errors#wx-config)): the check stops with exit code 2 before any network request.
+- The URL must be an absolute `https` URL. Plain `http` is accepted only for `localhost`, `127.0.0.1` and `[::1]`, for local tests. Any other URL is a `WX-CONFIG` error (see [Error codes](/reference/errors#wx-config)): the check stops with exit code 2 before any network request.
 - The request is a plain GET that sends nothing about you, the SBOM or the repository. Redirects are not followed: a redirect counts as a failed fetch.
 - A URL given with `--security-txt-url` is your own input, and is fetched.
 - A URL from `.witnyx.yml` is repository content that a pull request can change. It is fetched only when every address its host resolves to is public and no proxy stands in the way, since a proxy resolves the host itself. Otherwise it is not fetched, and a note says why. For the same reason, a plain `http` URL in the file is never fetched.

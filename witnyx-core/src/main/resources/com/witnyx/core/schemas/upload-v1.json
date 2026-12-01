@@ -94,7 +94,7 @@
           "enum": ["no_key", "bad_input", "sbom", "network", "timeout", "rate_limited", "rejected", "http_status", "internal"]
         },
         "code": {
-          "description": "The error code: WX-CONFIG for no_key and bad_input, WX-CONFIG or an WX-SBOM code for sbom, WX-UPLOAD for what the network or the service did, and WX-INTERNAL for internal.",
+          "description": "The error code: WX-CONFIG for no_key and bad_input, WX-CONFIG or a WX-SBOM code for sbom, WX-UPLOAD for what the network or the service did, and WX-INTERNAL for internal.",
           "enum": ["WX-CONFIG", "WX-SBOM-NOT-FOUND", "WX-SBOM-PARSE", "WX-SBOM-UNSUPPORTED", "WX-SBOM-EMPTY", "WX-UPLOAD", "WX-INTERNAL"]
         },
         "message": { "type": "string", "minLength": 1 },

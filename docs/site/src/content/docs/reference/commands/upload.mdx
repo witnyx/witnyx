@@ -64,7 +64,7 @@ note: The deploy is not blocked. <memory sentence> Pass --require-upload to fail
 ```
 
 With `--require-upload`, the first line starts with `error` instead, and the `note:` line holds only the memory sentence, which says whether and where the failure is remembered.
-The code is `WX-UPLOAD` for what the network or the service did; `WX-CONFIG` for a missing key, a value that `upload` refused, no `--sbom`, or an SBOM that is not a regular file or is larger than 50 MiB; an `WX-SBOM` code for an SBOM file that does not exist or cannot be read as an SBOM; and `WX-INTERNAL` for a fault in `witnyx`.
+The code is `WX-UPLOAD` for what the network or the service did; `WX-CONFIG` for a missing key, a value that `upload` refused, no `--sbom`, or an SBOM that is not a regular file or is larger than 50 MiB; a `WX-SBOM` code for an SBOM file that does not exist or cannot be read as an SBOM; and `WX-INTERNAL` for a fault in `witnyx`.
 [Error codes](/reference/errors#wx-upload) explains each.
 In agent mode, standard output carries the [upload document](/reference/schemas/upload) instead, and every line on standard error starts with `witnyx: `.
 

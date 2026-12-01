@@ -28,7 +28,7 @@ import java.util.concurrent.Callable;
 /**
  * {@code witnyx cache update} (spec §9, Plan 3B ruling 14). It downloads the three cached sources whatever the
  * age of their cached copies, and validates each body as {@code check} would. A source that fails keeps its old copy
- * and gets an WX-NET error line on standard error. All three are tried; the exit code is 2 when any failed. The
+ * and gets a WX-NET error line on standard error. All three are tried; the exit code is 2 when any failed. The
  * output is the same in every mode (ruling 5).
  */
 @Command(name = "update", mixinStandardHelpOptions = true,

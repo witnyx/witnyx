@@ -9,7 +9,7 @@ import java.util.Map;
  * One tool of {@code witnyx mcp} (Plan 5, interface 2).
  *
  * <p>The server's schema validator accepts every value (ruling 3), so a tool checks each argument itself. It reports
- * a bad one by throwing an WX-CONFIG {@link com.witnyx.core.error.WitnyxException}, and the server turns
+ * a bad one by throwing a WX-CONFIG {@link com.witnyx.core.error.WitnyxException}, and the server turns
  * that into a tool error with the v1 error document (ruling 8).
  */
 interface McpTool {
