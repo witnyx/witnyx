@@ -95,7 +95,7 @@ docker run --rm witnyx:dev version
 
 `.github/workflows/release.yml` makes a release from a tag (spec section 7). For a tag `vX.Y.Z` it builds and smoke-tests the native binaries for Linux (x64 and ARM64), macOS (Apple silicon) and Windows (x64), the JAR, our SBOM, `LICENSE`, `NOTICE` and `SHA256SUMS`, and the image `ghcr.io/witnyx/witnyx:X.Y.Z` for linux/amd64 and linux/arm64. It signs `SHA256SUMS` with Sigstore (keyless), records the build provenance of every asset and of the image, and creates a draft release. Publishing the draft starts the workflow again, and that run bumps the formula in `witnyx/homebrew-tap`.
 
-A tag with a pre-release part, such as `v0.1.0-rc.1`, and a run started by hand are rehearsals: they build and test everything and publish nothing. The bundle is kept as the workflow artifact `witnyx-release` for 7 days. `scripts/release-plan.sh` holds the rule and `scripts/release-plan.test.sh` tests it.
+A tag with a pre-release part, such as `v0.1.0-rc.1`, and a run started by hand with dry-run ticked (the default) are rehearsals: they build and test everything and publish nothing. A run started by hand on a plain version tag with dry-run unticked publishes like a pushed tag. The bundle is kept as the workflow artifact `witnyx-release` for 7 days. `scripts/release-plan.sh` holds the rule and `scripts/release-plan.test.sh` tests it.
 
 ```bash
 gh workflow run release.yml        # a rehearsal from main
