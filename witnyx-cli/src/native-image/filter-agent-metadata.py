@@ -17,7 +17,8 @@ Dropped: test classes and test libraries (JUnit, AssertJ, Byte Buddy, Surefire, 
 JDK's HTTP server behind StubHttpServer), hidden classes, and every class-path resource the agent saw. The
 class-path resources are replaced by RESOURCE_GLOBS, one per kind of bundled file, so a new file of a known kind
 is included without running the agent again. The script fails when a bundled file matches none of them, and when
-a class that Jackson reads or writes is missing.
+a class that Jackson reads or writes is missing. Also dropped: what only the machine running the agent needed
+(MACHINE_SPECIFIC_*).
 """
 
 import json
@@ -130,6 +131,12 @@ KEPT_PREFIXES = ("com.fasterxml.jackson.", "org.yaml.snakeyaml.", "picocli.",
                  "java.", "javax.", "jdk.", "sun.", "com.sun.")
 TEST_ONLY_PREFIXES = ("com.sun.net.httpserver.", "sun.net.httpserver.")
 TEST_ONLY_MODULES = ("jdk.httpserver",)
+# What only the machine that ran the agent needed (plan M3, plan-1-followups P1-246): Flight Recorder and JVM
+# management, which the agent's own JVM loads, and the logging bundle of that machine's country (logging_en_JO).
+# ReachabilityMetadataTest holds the committed file to the same three rules.
+MACHINE_SPECIFIC_PREFIXES = ("jdk.jfr.", "jdk.internal.event.", "sun.management.", "com.sun.management.")
+MACHINE_SPECIFIC_MODULES = ("jdk.jfr",)
+MACHINE_SPECIFIC_RESOURCE = re.compile(r"sun/util/logging/resources/logging_[a-z]+_[A-Z]+\.properties")
 PRIMITIVES = {"boolean", "byte", "char", "short", "int", "long", "float", "double", "void"}
 
 
@@ -154,6 +161,8 @@ def element_type(name):
 
 def kept_type(name, mains):
     base = element_type(name)
+    if base.startswith(MACHINE_SPECIFIC_PREFIXES):
+        return False
     if base in PRIMITIVES:
         return True
     if "$$Lambda" in base or "/0x" in base:
@@ -180,6 +189,8 @@ def resource_path(entry):
 
 
 def kept_resource(entry):
+    if entry.get("module") in MACHINE_SPECIFIC_MODULES or MACHINE_SPECIFIC_RESOURCE.fullmatch(resource_path(entry)):
+        return False
     if "module" in entry:
         return entry["module"] not in TEST_ONLY_MODULES
     path = resource_path(entry).replace("/", ".")
