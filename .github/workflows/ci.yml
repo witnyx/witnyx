@@ -46,6 +46,10 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+      # The Maven Central JARs (plan M8), unsigned: a broken Javadoc tag fails here, not in the release.
+      - name: Build the Maven Central JARs (unsigned)
+        run: mvn -B -q -Pcentral -DskipTests -Dgpg.skip verify
+
   native-linux:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
