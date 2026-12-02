@@ -28,24 +28,9 @@ public final class MarkdownText {
         if (outside == null || outside.isEmpty()) {
             return "";
         }
-        String text = TerminalText.safe(outside);
-        boolean cut = text.length() > MAX_SPAN;
-        if (cut) {
-            // The cut never splits a surrogate pair, nor a six-character escape of TerminalText.safe (a backslash, "u" and
-            // four hex digits): an escape that would cross the cut is dropped whole. TerminalText leaves a literal
-            // backslash as it is, so a backslash near the cut may be literal text; backing off to it only shortens the span.
-            int end = MAX_SPAN;
-            for (int p = MAX_SPAN - 5; p < MAX_SPAN; p++) {
-                if (text.charAt(p) == '\\' && (p + 1 == MAX_SPAN || text.charAt(p + 1) == 'u')) {
-                    end = p;
-                    break;
-                }
-            }
-            if (Character.isHighSurrogate(text.charAt(end - 1))) {
-                end--;
-            }
-            text = text.substring(0, end);
-        }
+        String safe = TerminalText.safe(outside);
+        boolean cut = safe.length() > MAX_SPAN;
+        String text = cut ? cutAtMaxSpan(safe) : safe;
         int longest = 0;
         int run = 0;
         for (int i = 0; i < text.length(); i++) {
@@ -63,6 +48,27 @@ public final class MarkdownText {
         boolean spacesAtBothEdges = first == ' ' && last == ' ' && !text.isBlank();
         String span = backtickAtEdge || spacesAtBothEdges ? fence + " " + text + " " + fence : fence + text + fence;
         return cut ? span + SHORTENED : span;
+    }
+
+    /**
+     * {@code safe}, text that already passed through {@link TerminalText#safe} and is longer than {@link #MAX_SPAN},
+     * cut to at most that many characters. The cut never splits a surrogate pair, nor a six-character escape of
+     * TerminalText.safe (a backslash, "u" and four hex digits): an escape that would cross the cut is dropped whole.
+     * TerminalText leaves a literal backslash as it is, so a backslash near the cut may be literal text; backing off to
+     * it only shortens the text. Shared with {@link HtmlText}, so both formats cut outside text at the same place.
+     */
+    static String cutAtMaxSpan(String safe) {
+        int end = MAX_SPAN;
+        for (int p = MAX_SPAN - 5; p < MAX_SPAN; p++) {
+            if (safe.charAt(p) == '\\' && (p + 1 == MAX_SPAN || safe.charAt(p + 1) == 'u')) {
+                end = p;
+                break;
+            }
+        }
+        if (Character.isHighSurrogate(safe.charAt(end - 1))) {
+            end--;
+        }
+        return safe.substring(0, end);
     }
 
     /**

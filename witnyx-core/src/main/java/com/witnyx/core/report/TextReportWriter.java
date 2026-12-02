@@ -148,17 +148,18 @@ public final class TextReportWriter {
         return finish(b);
     }
 
-    private static final String VULNERABILITY_DOCS = DocsUrls.finding(FindingKind.VULNERABILITY);
+    static final String VULNERABILITY_DOCS = DocsUrls.finding(FindingKind.VULNERABILITY);
 
-    private static final String FORMAT_BELOW_BASELINE = "Format version is below the BSI TR-03183-2 baseline "
+    // The quality wording the HTML writer shares.
+    static final String FORMAT_BELOW_BASELINE = "Format version is below the BSI TR-03183-2 baseline "
             + "(CycloneDX 1.6 or SPDX 3.0.1); SBOMs delivered before 2026-02-20 may still meet TR 2.0.0";
-    private static final String VULNERABILITY_DATA =
+    static final String VULNERABILITY_DATA =
             "The SBOM contains vulnerability data; BSI TR-03183-2 says an SBOM must not";
 
     private static final Pattern QUALITY_RULE = Pattern.compile("quality:([0-9]{1,3})");
 
     /** The minimum of the quality rule that failed the build, e.g. 80 for "quality:80"; null when none did. */
-    private static Integer qualityMinimum(Result result) {
+    static Integer qualityMinimum(Result result) {
         for (String id : result.triggeredBy()) {
             Matcher m = QUALITY_RULE.matcher(id);
             if (m.matches()) {
@@ -228,69 +229,14 @@ public final class TextReportWriter {
         if (d == null) {
             return;
         }
-        b.append("\nDisclosure: ").append(securityMdSummary(d)).append(" · ").append(securityTxtSummary(d)).append('\n');
+        b.append("\nDisclosure: ").append(DisclosureText.securityMdSummary(d, TerminalText::safe)).append(" · ")
+                .append(DisclosureText.securityTxtSummary(d, TerminalText::safe)).append('\n');
         for (Finding f : report.findings()) {
             if (f.kind() == FindingKind.DISCLOSURE && FailOnPolicy.isUnresolved(f)) {
                 b.append("  ").append(f.severity() == Severity.INFO ? TAG_INFO : TAG_WARN).append(' ')
-                        .append(disclosureLine(f, d)).append('\n');
+                        .append(DisclosureText.line(f, d, TerminalText::safe, "->")).append('\n');
             }
         }
-    }
-
-    private static String securityMdSummary(DisclosureResult d) {
-        String path = safe(String.valueOf(d.securityMdPath()));
-        return switch (d.securityMd()) {
-            case "found" -> "SECURITY.md found (" + path + ")";
-            case "no-contact" -> "SECURITY.md has no contact (" + path + ")";
-            case "unreadable" -> "SECURITY.md could not be read (" + path + ")";
-            default -> "SECURITY.md missing";
-        };
-    }
-
-    private static String securityTxtSummary(DisclosureResult d) {
-        String source = safe(String.valueOf(d.securityTxtSource()));
-        return switch (d.securityTxt()) {
-            case "valid" -> "security.txt valid until " + day(d.securityTxtExpires()) + " (" + source + ")";
-            case "expiring" -> "security.txt expires on " + day(d.securityTxtExpires()) + " (" + source + ")";
-            case "expired" -> "security.txt expired on " + day(d.securityTxtExpires()) + " (" + source + ")";
-            case "invalid" -> "security.txt invalid (" + source + ")";
-            case "unreachable" -> "security.txt not checked (" + source + " could not be fetched)";
-            case "not-checked" -> "security.txt not checked (" + source + ")"; // the data-source note says why
-            default -> "security.txt missing";
-        };
-    }
-
-    private static String disclosureLine(Finding f, DisclosureResult d) {
-        String status = String.valueOf(f.details().get("status"));
-        if (f.id().equals("disclosure:security-md")) {
-            return "missing".equals(status)
-                    ? "SECURITY.md missing -> add one with a security contact (email address or URL)"
-                    : "SECURITY.md (" + safe(String.valueOf(d.securityMdPath()))
-                            + ") has no email address or URL -> add a security contact";
-        }
-        String source = safe(String.valueOf(d.securityTxtSource()));
-        return switch (status) {
-            case "missing" -> "security.txt missing -> publish .well-known/security.txt with Contact and Expires (RFC 9116)";
-            case "invalid" -> "security.txt (" + source + "): " + problems(f) + " -> fix it (RFC 9116)";
-            case "expired" -> "security.txt (" + source + ") expired on " + day(d.securityTxtExpires())
-                    + " -> set a new Expires date";
-            default -> "security.txt (" + source + ") expires on " + day(d.securityTxtExpires())
-                    + " -> renew Expires before then";
-        };
-    }
-
-    /** The date part of an ISO instant such as "2027-05-20T00:00:00Z". */
-    private static String day(String instant) {
-        if (instant == null) {
-            return "an unknown date";
-        }
-        return safe(instant.length() >= 10 ? instant.substring(0, 10) : instant);
-    }
-
-    private static String problems(Finding f) {
-        return f.details().get("problems") instanceof List<?> list && !list.isEmpty()
-                ? list.stream().map(p -> safe(String.valueOf(p))).collect(Collectors.joining("; "))
-                : "not valid";
     }
 
     /** "Assessed as not affected" and "Pending human review" (spec §8.3): the assessments are evidence. */

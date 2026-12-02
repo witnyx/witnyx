@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Release security check — my-app 2.4.1 · Witnyx</title>
+<style>
+:root { color-scheme: light; }
+* { box-sizing: border-box; }
+html, body { background: #fff; }
+body { margin: 0; color: #1b1b1f; font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+main { max-width: 60rem; margin: 0 auto; padding: 2.5rem 1.5rem 3rem; }
+h1 { font-size: 1.75rem; line-height: 1.25; margin: .25rem 0 1rem; overflow-wrap: anywhere; }
+h2 { font-size: 1.2rem; margin: 2.25rem 0 .75rem; padding-bottom: .35rem; border-bottom: 1px solid #d0d0d7; }
+h3 { font-size: 1rem; margin: 1.25rem 0 .5rem; }
+p, ul, ol, dl, table { margin: 0 0 .75rem; }
+ul, ol { padding-left: 1.4rem; }
+li { margin: .3rem 0; }
+code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; font-size: .88em; overflow-wrap: anywhere; }
+a { color: #0b57d0; }
+.kicker { margin: 0; color: #5a5a66; font-size: .8rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+.headlines, .lines { list-style: none; padding: 0; }
+.headlines li { margin: .4rem 0; padding: .55rem .8rem; border: 1px solid #d0d0d7; border-left-width: 5px; border-radius: 4px; font-weight: 600; }
+.tag { display: inline-block; min-width: 7.4em; margin-right: .4rem; padding: 0 .4em; border: 1px solid currentColor; border-radius: 3px; font-size: .75rem; font-weight: 700; letter-spacing: .05em; text-align: center; vertical-align: .1em; }
+.status-fail { border-left-color: #b3261e; } .status-fail > .tag { color: #b3261e; }
+.status-warn, .status-incomplete { border-left-color: #8a5a00; } .status-warn > .tag, .status-incomplete > .tag { color: #8a5a00; }
+.status-pass { border-left-color: #1e7b34; } .status-pass > .tag { color: #1e7b34; }
+.status-info { border-left-color: #3a5a8c; } .status-info > .tag { color: #3a5a8c; }
+.facts { display: grid; grid-template-columns: max-content 1fr; gap: .25rem 1.25rem; }
+.facts div { display: contents; }
+.facts dt { color: #5a5a66; }
+.facts dd { margin: 0; overflow-wrap: anywhere; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: .4rem .6rem; border-bottom: 1px solid #e2e2e8; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+thead th { border-bottom-color: #b8b8c2; color: #5a5a66; font-size: .85rem; font-weight: 600; }
+tbody th { width: 15rem; font-weight: 600; }
+.fields td:nth-child(n+2) { white-space: nowrap; }
+.gap td:last-child { color: #b3261e; font-weight: 600; }
+.word-pass { color: #1e7b34; }
+.word-fail { color: #b3261e; }
+.regulatory { padding: .75rem 1rem; border: 1px solid #b3261e; border-radius: 4px; }
+.aside, .more, .legal { color: #5a5a66; font-size: .9rem; }
+footer { margin-top: 2.5rem; padding-top: .75rem; border-top: 1px solid #d0d0d7; color: #5a5a66; font-size: .85rem; }
+@page { size: A4; margin: 16mm 14mm 18mm; }
+@media print {
+  body { font-size: 10pt; }
+  main { max-width: none; padding: 0; }
+  a { color: inherit; text-decoration: none; }
+  h2, h3 { break-after: avoid; }
+  li, tr, .regulatory { break-inside: avoid; }
+  thead { display: table-header-group; }
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+<p class="kicker">Witnyx release security check</p>
+<h1>my-app 2.4.1</h1>
+<ul class="headlines">
+<li class="status-fail"><span class="tag">FAIL</span> Build failed: --fail-on quality:80</li>
+</ul>
+<dl class="facts">
+<div><dt>Checked</dt><dd>2026-11-14 09:12 UTC</dd></div>
+<div><dt>SBOM</dt><dd><code>bom.json</code>, CycloneDX 1.6, 4 components, 1 not checked (no package ID or version)</dd></div>
+<div><dt>SBOM SHA-256</dt><dd><code>abababababababababababababababababababababababababababababababab</code></dd></div>
+<div><dt>Failure rule</dt><dd><code>--fail-on quality:80</code></dd></div>
+<div><dt>Exit code</dt><dd>1 (the failure rule triggered)</dd></div>
+<div><dt>Checked with</dt><dd>witnyx 0.1.0-test</dd></div>
+</dl>
+</header>
+<section id="summary">
+<h2>Summary</h2>
+<table class="summary">
+<thead><tr><th scope="col">Check</th><th scope="col">Result</th></tr></thead>
+<tbody>
+<tr><th scope="row">Actively exploited</th><td>0</td></tr>
+<tr><th scope="row">End of life</th><td>not checked</td></tr>
+<tr><th scope="row">SBOM quality</th><td>EU legal minimum <strong class="word-fail">fail</strong> · Completeness 50%</td></tr>
+<tr><th scope="row">Disclosure</th><td>not checked</td></tr>
+<tr><th scope="row">Other known vulnerabilities</th><td>0</td></tr>
+<tr><th scope="row">Assessed as not affected</th><td>0</td></tr>
+</tbody>
+</table>
+</section>
+<section id="sbom-quality">
+<h2>SBOM quality</h2>
+<dl class="facts">
+<div><dt>EU legal minimum</dt><dd><strong class="word-fail">fail</strong> (Cannot confirm top-level dependencies: the SBOM does not name its product (CycloneDX metadata.component, SPDX described package).)</dd></div>
+<div><dt>Completeness</dt><dd>50% against bsi-tr-03183-2@2.1.0 (1 of 2 required values filled)</dd></div>
+<div><dt>SBOM creator</dt><dd>present</dd></div>
+<div><dt>Timestamp</dt><dd>missing</dd></div>
+</dl>
+<ul class="lines">
+<li class="status-fail"><span class="tag">FAIL</span> EU legal minimum not met</li>
+<li class="status-info"><span class="tag">INFO</span> Format version is below the BSI TR-03183-2 baseline (CycloneDX 1.6 or SPDX 3.0.1); SBOMs delivered before 2026-02-20 may still meet TR 2.0.0</li>
+<li class="status-warn"><span class="tag">WARN</span> The SBOM contains vulnerability data; BSI TR-03183-2 says an SBOM must not</li>
+</ul>
+<table class="fields">
+<thead><tr><th scope="col">Field</th><th scope="col">Level</th><th scope="col">Filled</th></tr></thead>
+<tbody>
+<tr><td>SBOM creator</td><td>required</td><td>1 of 1</td></tr>
+<tr class="gap"><td>Timestamp</td><td>required</td><td>0 of 1</td></tr>
+</tbody>
+</table>
+<p class="legal">Our reading of the EU Cyber Resilience Act; not legal advice.</p>
+</section>
+<section id="data-sources">
+<h2>Data sources</h2>
+<table>
+<thead><tr><th scope="col">Source</th><th scope="col">Needed for a complete check</th><th scope="col">Status</th><th scope="col">Message</th></tr></thead>
+<tbody>
+<tr><td><code>osv</code></td><td>yes</td><td>answered</td><td></td></tr>
+<tr><td><code>cisa-kev</code></td><td>yes</td><td>answered</td><td></td></tr>
+</tbody>
+</table>
+</section>
+<footer>
+<p>Checked 2026-11-14 09:12 UTC. The JSON report (<code>--output json=FILE</code>) is the full record, schema <code>https://witnyx.dev/schemas/report/v1.json</code>.</p>
+<p>Witnyx records evidence and points to gaps. This report is not legal advice.</p>
+</footer>
+</main>
+</body>
+</html>

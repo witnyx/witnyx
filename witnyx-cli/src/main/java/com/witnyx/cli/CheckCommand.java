@@ -3,6 +3,7 @@ package com.witnyx.cli;
 import com.witnyx.core.error.ErrorCode;
 import com.witnyx.core.error.WitnyxException;
 import com.witnyx.core.report.Caller;
+import com.witnyx.core.report.HtmlReportWriter;
 import com.witnyx.core.report.JsonReportWriter;
 import com.witnyx.core.report.MarkdownReportWriter;
 import com.witnyx.core.report.Report;
@@ -76,8 +77,8 @@ final class CheckCommand implements Callable<Integer> {
     URI securityTxtUrl;
 
     @Option(names = "--output", paramLabel = "FORMAT=PATH",
-            description = "Also write the report to a file. FORMAT is text, markdown, sarif or json, for example "
-                    + "--output sarif=witnyx.sarif. Repeatable; a format may name several files. When the "
+            description = "Also write the report to a file. FORMAT is text, markdown, html, sarif or json, for "
+                    + "example --output sarif=witnyx.sarif or --output html=report.html. Repeatable; a format may name several files. When the "
                     + "check cannot run, json files get the error document instead.")
     List<String> outputs = new ArrayList<>();
 
@@ -219,6 +220,7 @@ final class CheckCommand implements Callable<Integer> {
             String content = switch (format) {
                 case TEXT -> new TextReportWriter().write(report);
                 case MARKDOWN -> new MarkdownReportWriter().write(report);
+                case HTML -> new HtmlReportWriter().write(report);
                 case SARIF -> new SarifReportWriter().write(report);
                 case JSON -> new JsonReportWriter().write(report);
             };
