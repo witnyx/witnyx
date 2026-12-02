@@ -99,7 +99,7 @@ docker run --rm witnyx:dev version
 
 A tag with a pre-release part, such as `v0.1.0-rc.1`, and a run started by hand with dry-run ticked (the default) are rehearsals: they build and test everything and publish nothing. A run started by hand on a plain version tag with dry-run unticked publishes like a pushed tag. The bundle is kept as the workflow artifact `witnyx-release` for 7 days. `scripts/release-plan.sh` holds the rule and `scripts/release-plan.test.sh` tests it.
 
-A publishing run also puts `com.witnyx:witnyx-parent`, `witnyx-core` and `witnyx-cli` on Maven Central (the `central` job, plan M8). The job builds them from the tagged commit at the commit's time, refuses a CLI JAR that is not byte for byte the release JAR, signs every file with the release key and uploads the bundle to the Central Portal, where it waits until the owner presses Publish. Rehearsals keep the signed bundle as the workflow artifact `witnyx-central-bundle` and upload nothing. `mvn -Pcentral -DskipTests -Dgpg.skip verify` builds the sources and Javadoc JARs locally.
+A publishing run also puts `com.witnyx:witnyx-parent`, `witnyx-core` and `witnyx-cli` on Maven Central (the `central` job, plan M8). The job builds them from the tagged commit at the commit's time, refuses a CLI JAR that is not byte for byte the release JAR, signs every file with the release key and uploads the bundle to the Central Portal, where it waits until the owner presses Publish. Rehearsals keep the signed bundle as the workflow artifact `central-bundle` and upload nothing. `mvn -Pcentral -DskipTests -Dgpg.skip verify` builds the sources and Javadoc JARs locally.
 
 ```bash
 gh workflow run release.yml        # a rehearsal from main

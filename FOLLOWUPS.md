@@ -101,3 +101,4 @@ Each line ends with its id in the December 2026 triage record, which names the o
 
 - The image's standard output is not UTF-8. ASCII punctuation only. (P1-372)
 - Move `MAVEN_GPG_KEY`, `MAVEN_GPG_PASSPHRASE`, `CENTRAL_TOKEN_USERNAME` and `CENTRAL_TOKEN_PASSWORD` into an environment `maven-central` with the owner as required reviewer, limited to `v*` tags, and give the `central` job `environment: maven-central`. The repository is public, so the free plan allows it. (M8)
+- The CLI JAR is reproducible only within one calendar year: the shade NOTICE transformer writes "Copyright 2026-<year>" from the build machine's clock. The `jar` and `central` jobs of one run agree unless they straddle 1 January (UTC); a rebuild in a later year differs. Pin the year or drop the range. (M8)
