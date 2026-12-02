@@ -539,7 +539,9 @@ jobs:
           persist-credentials: false
       - name: Bump the formula
         working-directory: tap
+        # The tap has no Formula/ folder until the first release writes one.
         run: |
+          mkdir -p Formula
           bash scripts/render-formula.sh "$VERSION" ../release/SHA256SUMS > Formula/witnyx.rb
           git config user.name "Deya Eddin"
           git config user.email "deya@gmx.com"
