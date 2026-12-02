@@ -23,7 +23,7 @@ export default defineConfig({
       },
       favicon: '/favicon.svg',
       head: launch ? [] : [{ tag: 'meta', attrs: { name: 'robots', content: 'noindex' } }],
-      customCss: ['./src/styles/brand.css'],
+      customCss: ['./src/styles/brand.css', './src/styles/site.css'],
       components: { Footer: './src/components/Footer.astro' },
       plugins: [starlightLinksValidator()],
       sidebar,
