@@ -5,8 +5,9 @@
 #   image, and creates a draft release, which the owner publishes; it also uploads the Maven Central bundle, which
 #   waits in the Central Portal until the owner presses Publish (plan M8);
 # - a tag with a pre-release part (v0.1.0-rc.1) and a manual run with dry-run ticked are rehearsals: they publish
-#   nothing and keep the bundle as the workflow artifact witnyx-release, and the signed Maven Central bundle as
-#   central-bundle, for 7 days (spec D23);
+#   nothing and keep the bundle as the workflow artifact witnyx-release for 7 days (spec D23); a rehearsal tag also
+#   keeps the signed Maven Central bundle as central-bundle, and a manual run from a branch builds none, because
+#   the environment maven-central, which holds the signing key and the Portal token, admits only v* tags;
 # - publishing the draft release starts this workflow again, and that run only bumps the Homebrew tap.
 # Release jobs restore no cache (no actions/cache, no cache: on setup-java): a tag run can restore caches that main's
 # workflows wrote, and a poisoned ~/.m2 entry would run inside the build whose output is signed and attested.
@@ -178,10 +179,13 @@ jobs:
   # tagged commit with the commit's time as the build time, so its CLI JAR comes out byte for byte the jar job's. It
   # checks that, and the bundle's file list, before anything leaves the runner. A publishing run then uploads that
   # same bundle as a user-managed deployment, which waits, validated, in the Central Portal until the owner presses
-  # Publish. A rehearsal signs and keeps the bundle and uploads nothing. No cache, as in every release job.
+  # Publish. A rehearsal tag signs and keeps the bundle and uploads nothing. The four secrets belong to the
+  # environment maven-central, which admits only v* tags (spec §12), so the job runs on tag runs only. No cache, as
+  # in every release job.
   central:
     needs: [plan, jar]
-    if: needs.plan.outputs.build == 'true'
+    if: needs.plan.outputs.build == 'true' && startsWith(github.ref, 'refs/tags/v')
+    environment: maven-central
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     defaults:
@@ -213,7 +217,7 @@ jobs:
           MAVEN_GPG_PASSPHRASE: ${{ secrets.MAVEN_GPG_PASSPHRASE }}
         run: |
           if [ -z "$MAVEN_GPG_KEY" ] || [ -z "$MAVEN_GPG_PASSPHRASE" ]; then
-            echo "MAVEN_GPG_KEY or MAVEN_GPG_PASSPHRASE is not set on this repository (plan M8, Task 5)" >&2
+            echo "MAVEN_GPG_KEY or MAVEN_GPG_PASSPHRASE is not set in the environment maven-central (plan M8, Task 5)" >&2
             exit 1
           fi
           mvn -B -Pcentral deploy -DskipTests "-Dproject.build.outputTimestamp=$BUILD_TIME"
@@ -250,7 +254,7 @@ jobs:
           CENTRAL_TOKEN_PASSWORD: ${{ secrets.CENTRAL_TOKEN_PASSWORD }}
         run: |
           if [ -z "$CENTRAL_TOKEN_USERNAME" ] || [ -z "$CENTRAL_TOKEN_PASSWORD" ]; then
-            echo "CENTRAL_TOKEN_USERNAME or CENTRAL_TOKEN_PASSWORD is not set on this repository (plan M8, Task 5)" >&2
+            echo "CENTRAL_TOKEN_USERNAME or CENTRAL_TOKEN_PASSWORD is not set in the environment maven-central (plan M8, Task 5)" >&2
             exit 1
           fi
           token=$(printf '%s:%s' "$CENTRAL_TOKEN_USERNAME" "$CENTRAL_TOKEN_PASSWORD" | base64 -w0)
