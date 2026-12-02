@@ -276,7 +276,9 @@ public final class UploadClient implements AutoCloseable {
         String message = host + " answered HTTP " + status + error.describe() + ".";
         if (status == 429) {
             return Attempt.failed(failure(Reason.RATE_LIMITED, message,
-                    "Each key may upload 60 times an hour; upload again later.", true, status, error),
+                    "The service limits uploads: 60 an hour for each key, and only a few at a time. Upload again"
+                            + " later; if the service names an unknown or revoked key, check WITNYX_API_KEY.", true,
+                    status, error),
                     rateLimitWait(headers));
         }
         if (status >= 400 && status < 500) {
@@ -352,8 +354,9 @@ public final class UploadClient implements AutoCloseable {
                         + ": check WITNYX_API_KEY, and whether the key was revoked.";
             }
             case 404, 405 -> "Check the service's address: " + host + " has no upload endpoint at " + PATH + ".";
-            case 413 -> "The upload is over the service's size limits: the SBOM may hold at most 50 MiB and the report"
-                    + " 8 MiB.";
+            case 413 -> "The upload is over one of the service's limits: at most 50 MiB for the SBOM, 8 MiB for the"
+                    + " report and 64 KiB for the metadata, and a cap on the values each may hold. The service's"
+                    + " message says which.";
             default -> "The service refused what this version of witnyx sent; upgrade witnyx if a newer"
                     + " version exists.";
         };

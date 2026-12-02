@@ -270,7 +270,7 @@ In agent mode, `failure.reason` in the upload document says which case it was.
 
 - `network`: no connection could be made, or the connection failed.
 - `timeout`: the `--timeout` budget ran out.
-- `rate_limited`: the service answered 429, because the key used up its uploads for the hour.
+- `rate_limited`: the service answered 429: the key used up its uploads for the hour, too many unknown or revoked keys came from this address, or the service was busy with other uploads.
 - `rejected`: the service answered another 4xx status, for example 401 for a key it refused, 404 for a wrong address, or 413 for an upload over its size limits.
 - `http_status`: any other answer but 201, such as a 5xx status, or a redirect, which `upload` never follows because it would carry the key.
 

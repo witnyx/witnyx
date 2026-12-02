@@ -24,7 +24,7 @@ Quote every value, as these examples do. An unset variable then becomes an empty
 | `sbom` | yes | The SBOM file's bytes: CycloneDX JSON or XML, or SPDX 2.2 / 2.3 JSON | 50 MiB |
 | `report` | no | The report v1 JSON that `witnyx check` wrote for this SBOM | 8 MiB |
 
-`sbom` and `report` are file parts: their `Content-Disposition` carries a `filename` (any value; the server ignores it), as `curl -F sbom=@bom.json` sends it. Without one, the servlet container treats the part as a form field, and form fields together may not exceed 2 MB, so a larger SBOM would get `413 too_large`. Part content types are ignored. Any other part name, or a part sent twice, is refused.
+`sbom` and `report` are file parts: their `Content-Disposition` carries a `filename` (any value; the server ignores it), as `curl -F sbom=@bom.json` sends it. Without one, the servlet container treats the part as a form field, and form fields together may not exceed 72 KiB, so a larger SBOM would get `413 too_large`. Part content types are ignored. Any other part name, or a part sent twice, is refused.
 
 ### Metadata
 
@@ -73,15 +73,27 @@ One JSON object. Duplicate members, unknown members and wrong types are refused.
 | 400 | `metadata_invalid` | Metadata breaks a rule above |
 | 400 | `sbom_not_parsed`, `sbom_unsupported`, `sbom_empty` | Witnyx's SBOM parser could not read the SBOM (`WX-SBOM-PARSE`, `WX-SBOM-UNSUPPORTED`, `WX-SBOM-EMPTY`) |
 | 400 | `report_not_json`, `report_not_v1`, `report_sbom_mismatch` | The report check (below) |
-| 413 | `too_large` | A part over its cap; the message names the part |
-| 429 | `rate_limited` | Over the key's hourly uploads; `Retry-After` gives whole seconds |
+| 413 | `too_large` | One of these messages, always with `field` null: "the `<part>` part is larger than its cap of `<n>` bytes" (a part over its cap, named); "the upload is over the server's limits on its size or on its number of parts" (the servlet container's own limits, which name no part); "the metadata holds more values than the service accepts", "the SBOM holds more values than the service accepts" or "the report holds more values than the service accepts" (a value cap) |
+| 429 | `rate_limited` | One of these messages, each with `Retry-After` in whole seconds: "this API key has reached its uploads for the last hour" (the key's 60 uploads in a rolling hour; `Retry-After` until the oldest leaves the hour); "too many uploads from this address had an unknown or revoked API key in the last hour" (20 refused keys from one address in an hour, unless a key from it was accepted in that hour; `Retry-After` until the address's hour ends); "the server is busy with other uploads; try again in a few seconds" (too many uploads at once, in all or for the workspace, or while the SBOM waits up to 30 seconds to be read; `Retry-After` 5 to 15 seconds) |
 | 500 | `internal` | Anything else; nothing is recorded |
 
-Nothing is recorded unless the answer is 201. The checks run in this order: the key (401), the hourly limit (429), the content type (415), then the parts, so a request without a valid key is answered before its body is read. Every upload the limit lets through counts against the hour, even if it is then refused.
+Nothing is recorded unless the answer is 201. The checks run in this order, so a request without a valid key is answered before its body is read:
+
+1. the address's refused keys (429);
+2. the key (401);
+3. how many uploads the service is receiving (429, busy);
+4. the key's hourly limit (429);
+5. the content type (415);
+6. reading the parts (413 over the container's limits), then the part names (400);
+7. each part against its cap, in the order `metadata`, `sbom`, `report` (413);
+8. a turn to read the SBOM, waited for up to 30 seconds (429, busy);
+9. the metadata, the SBOM and the report (400, or 413 for a value cap), then 201.
+
+Every upload the key's hourly limit lets through counts against the hour, even if it is then refused.
 
 Two notes on the service as built:
 
-- A body over the servlet container's own limits gets `413 too_large` with the message "the upload is over the server's limits on its size or on its number of parts", which names no part.
+- The container's limits are 51 MiB for one part, 60 MiB for the whole body and 72 KiB for the form fields (parts without a file name) together.
 - After an early 401, 429 or 415, the container reads at most 2 MiB of the unread body and closes the connection. A client sending a larger SBOM may then see the connection close instead of the JSON answer.
 
 ### What the service does with an upload
