@@ -186,4 +186,32 @@ class NotAffectedPolicyTest {
         assertThat(f.status()).isEqualTo(FindingStatus.ACTIVE);
         assertThat(f.details()).containsEntry("assessmentExpired", "2026-11-13").doesNotContainKey("assessmentProblem");
     }
+
+    @Test
+    void anEntryThatExpiresWithinThirtyDaysSaysSo() {
+        Finding f = apply(LOG4SHELL, approved("CVE-2021-44228", LOG4J_ANY, "2026-12-14")); // 30 days after TODAY
+
+        assertThat(f.status()).isEqualTo(FindingStatus.NOT_AFFECTED);
+        assertThat(f.details()).containsEntry("assessmentExpiring", "2026-12-14");
+    }
+
+    @Test
+    void anEntryThatExpiresOnTheRunDayIsStillValidAndExpiring() {
+        Finding f = apply(LOG4SHELL, approved("CVE-2021-44228", LOG4J_ANY, "2026-11-14"));
+
+        assertThat(f.status()).isEqualTo(FindingStatus.NOT_AFFECTED);
+        assertThat(f.details()).containsEntry("assessmentExpiring", "2026-11-14");
+    }
+
+    @Test
+    void anEntryWithThirtyOneDaysLeftHasNoWarning() {
+        assertThat(apply(LOG4SHELL, approved("CVE-2021-44228", LOG4J_ANY, "2026-12-15")).details())
+                .doesNotContainKey("assessmentExpiring");
+    }
+
+    @Test
+    void anExpiredEntryIsNotAlsoExpiring() {
+        assertThat(apply(LOG4SHELL, approved("CVE-2021-44228", LOG4J_ANY, "2026-11-13")).details())
+                .doesNotContainKey("assessmentExpiring");
+    }
 }

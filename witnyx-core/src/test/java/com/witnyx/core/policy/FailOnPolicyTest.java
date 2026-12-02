@@ -3,6 +3,7 @@ package com.witnyx.core.policy;
 import com.witnyx.core.report.Finding;
 import com.witnyx.core.report.FindingKind;
 import com.witnyx.core.report.FindingStatus;
+import com.witnyx.core.report.Fix;
 import com.witnyx.core.report.ReportFindings;
 import com.witnyx.core.report.Severity;
 import org.junit.jupiter.api.Test;
@@ -10,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import static com.witnyx.core.testing.TestFindings.finding;
@@ -110,5 +112,28 @@ class FailOnPolicyTest {
 
         assertThat(ReportFindings.forReport(findings)).hasSize(5).doesNotContain(HIGH_VULN);
         assertThat(FailOnPolicy.evaluate(Set.of(FailOnRule.HIGH), findings)).containsExactly("high");
+    }
+
+    private static final Finding MALICIOUS = new Finding("MAL-2025-20690", FindingKind.VULNERABILITY, Severity.CRITICAL,
+            FindingStatus.ACTIVE, null, Map.of("malicious", true), Fix.investigate(),
+            "https://docs.witnyx.dev/findings/vulnerability");
+
+    @Test
+    void exploitedAlsoTriggersOnAKnownMaliciousPackage() {
+        assertThat(FailOnPolicy.evaluate(Set.of(FailOnRule.EXPLOITED), List.of(MALICIOUS))).containsExactly("exploited");
+    }
+
+    @Test
+    void aMaliciousPackageAssessedAsNotAffectedDoesNotTrigger() {
+        Finding assessed = new Finding(MALICIOUS.id(), MALICIOUS.kind(), MALICIOUS.severity(), FindingStatus.NOT_AFFECTED,
+                MALICIOUS.component(), MALICIOUS.details(), MALICIOUS.fix(), MALICIOUS.docsUrl());
+        assertThat(FailOnPolicy.evaluate(Set.of(FailOnRule.EXPLOITED), List.of(assessed))).isEmpty();
+    }
+
+    @Test
+    void aMarkerOnAnotherKindDoesNotTrigger() {
+        Finding eol = new Finding("x", FindingKind.EOL, Severity.INFO, FindingStatus.ACTIVE, null,
+                Map.of("malicious", true), Fix.investigate(), "https://docs.witnyx.dev/x");
+        assertThat(FailOnPolicy.evaluate(Set.of(FailOnRule.EXPLOITED), List.of(eol))).isEmpty();
     }
 }

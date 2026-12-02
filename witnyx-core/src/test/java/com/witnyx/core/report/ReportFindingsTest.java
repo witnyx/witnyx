@@ -188,4 +188,33 @@ class ReportFindingsTest {
         // No OSV answer, no counts.
         assertThat(ReportFindings.activeVulnerabilityCounts(SampleReports.incomplete())).isNull();
     }
+
+    @Test
+    void neverTrimsAKnownMaliciousPackageAndDoesNotCountItAmongTheFive() {
+        List<Finding> all = new ArrayList<>();
+        all.add(SampleReports.maliciousFinding());
+        for (int i = 1; i <= 6; i++) {
+            all.add(new Finding("CVE-2099-000" + i, FindingKind.VULNERABILITY, Severity.HIGH, FindingStatus.ACTIVE,
+                    null, Map.of(), Fix.investigate(), "https://docs.witnyx.dev/findings/vulnerability"));
+        }
+
+        List<Finding> kept = ReportFindings.forReport(all);
+
+        assertThat(kept).hasSize(1 + ReportFindings.VULNERABILITIES_SHOWN);
+        assertThat(kept.getFirst().id()).isEqualTo("MAL-2025-20690");
+        assertThat(ReportFindings.isMalicious(kept.getFirst())).isTrue();
+        assertThat(ReportFindings.isMalicious(kept.get(1))).isFalse();
+    }
+
+    @Test
+    void anAssessmentThatExpiresSoonSaysSoInItsSuffix() {
+        Map<String, Object> details = Map.of("assessmentExpiring", "2026-12-01", "assessment",
+                Map.of("justification", "component_not_present", "approvedBy", "Jane", "approvedOn", "2026-11-01",
+                        "expires", "2026-12-01"));
+        Finding f = new Finding("CVE-2021-44228", FindingKind.EXPLOITED, Severity.CRITICAL, FindingStatus.NOT_AFFECTED,
+                null, details, Fix.investigate(), "https://docs.witnyx.dev/findings/exploited");
+
+        assertThat(ReportFindings.assessmentSuffix(f, s -> s, false))
+                .isEqualTo(": component_not_present (approved by Jane on 2026-11-01; expires 2026-12-01, within 30 days)");
+    }
 }

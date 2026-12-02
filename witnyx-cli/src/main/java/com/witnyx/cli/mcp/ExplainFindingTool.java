@@ -105,7 +105,7 @@ final class ExplainFindingTool implements McpTool {
         for (Finding finding : matches) {
             Map<String, Object> item = new LinkedHashMap<>();
             item.put("finding", finding);
-            item.put("explanation", FindingExplanations.of(finding.kind()));
+            item.put("explanation", FindingExplanations.of(finding));
             item.put("fix", finding.fix());
             item.put("docsUrl", finding.docsUrl());
             item.put("nextActions", actionsNaming(finding, report.nextActions()));

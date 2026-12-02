@@ -285,4 +285,20 @@ class MarkdownReportWriterTest {
         assertThat(writer.write(SampleReports.withActiveAndPendingVulnerability()))
                 .contains("| Other known vulnerabilities | 1 high |\n");
     }
+
+    @Test
+    void namesAKnownMaliciousPackageInTheHeadlineAndTable() {
+        String md = writer.write(SampleReports.malicious());
+
+        assertThat(md).contains("❌ **1 known malicious package** — build failed");
+        assertThat(md).contains("| Known malicious packages | 1 (`MAL-2025-20690` in `flatmap-stream 0.1.1`) |");
+        assertThat(md).contains("`Remove flatmap-stream 0.1.1, a known malicious package (MAL-2025-20690), and check "
+                + "the machines that installed it`");
+    }
+
+    @Test
+    void leavesOutTheMaliciousRowWhenThereIsNone() {
+        assertThat(writer.write(SampleReports.failing()))
+                .doesNotContain("Known malicious packages");
+    }
 }

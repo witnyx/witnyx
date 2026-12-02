@@ -49,7 +49,8 @@ public final class FailOnPolicy {
     static boolean triggers(FailOnRule rule, Finding f) {
         boolean vulnerability = f.kind() == FindingKind.EXPLOITED || f.kind() == FindingKind.VULNERABILITY;
         return switch (rule.kind()) {
-            case EXPLOITED -> f.kind() == FindingKind.EXPLOITED;
+            // A known malicious package fails the same rule (Plan N1): no rule value of its own, so no schema change.
+            case EXPLOITED -> f.kind() == FindingKind.EXPLOITED || ReportFindings.isMalicious(f);
             case CRITICAL -> vulnerability && f.severity() == Severity.CRITICAL;
             case HIGH -> vulnerability && (f.severity() == Severity.CRITICAL || f.severity() == Severity.HIGH);
             case EOL -> ReportFindings.isPastEndOfLife(f);

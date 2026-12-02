@@ -192,7 +192,9 @@ public final class SarifReportWriter {
         Map<String, Object> d = f.details();
         String text = switch (f.kind()) {
             case EXPLOITED -> f.id() + " in " + subject + " is actively exploited (listed in CISA KEV).";
-            case VULNERABILITY -> f.id() + " (" + f.severity().id() + ") in " + subject + ".";
+            case VULNERABILITY -> ReportFindings.isMalicious(f)
+                    ? f.id() + " in " + subject + " is a known malicious package (OpenSSF malicious-packages)."
+                    : f.id() + " (" + f.severity().id() + ") in " + subject + ".";
             case EOL -> {
                 String what = d.containsKey("product") && d.containsKey("cycle")
                         ? d.get("product") + " " + d.get("cycle") + " (" + subject + ")"

@@ -201,6 +201,7 @@ public final class ReleaseCheck {
         // the next actions below see the same exploited findings, with their files.
         List<Finding> reported = withManifestFiles(ReportFindings.forReport(findings), options.repoDir());
         List<Finding> activeExploited = ReportFindings.unresolved(reported, FindingKind.EXPLOITED);
+        List<Finding> malicious = ReportFindings.unresolvedMalicious(reported); // never trimmed by forReport
         int pastEndOfLife = (int) findings.stream()
                 .filter(f -> ReportFindings.isPastEndOfLife(f) && FailOnPolicy.isUnresolved(f))
                 .count();
@@ -227,8 +228,8 @@ public final class ReleaseCheck {
                 disclosureResult,
                 reported,
                 coverage.sources,
-                appendDisclosureActions(nextActions(activeExploited, quality,
-                        failedQualityRule(options.failOn(), triggered)), disclosureResult),
+                appendAssessmentActions(appendDisclosureActions(nextActions(malicious, activeExploited, quality,
+                        failedQualityRule(options.failOn(), triggered)), disclosureResult), findings, options.config()),
                 activeExploited.isEmpty() ? null : RegulatoryNote.standard(),
                 // The four fixed notes in every report for an agent, none otherwise (spec §12.3, ruling 6).
                 options.caller().isAgent() ? AgentNotes.STANDARD : List.of());
@@ -373,9 +374,16 @@ public final class ReleaseCheck {
      * @param failedQuality the quality rule that failed the build; null when none did. A failed EU legal minimum
      *                      already has its own step, so the completeness step is added only when that passed.
      */
-    private static List<String> nextActions(List<Finding> activeExploited, QualityResult quality,
-                                            FailOnRule failedQuality) {
-        List<String> actions = new ArrayList<>(activeExploited.stream()
+    private static List<String> nextActions(List<Finding> malicious, List<Finding> activeExploited,
+                                            QualityResult quality, FailOnRule failedQuality) {
+        // Known malicious packages first: removing them comes before any upgrade (Plan N1).
+        List<String> actions = new ArrayList<>(malicious.stream()
+                .map(f -> "Remove " + f.component().name()
+                        + (f.component().version() == null ? "" : " " + f.component().version())
+                        + ", a known malicious package (" + f.id() + "), and check the machines that installed it")
+                .distinct()
+                .toList());
+        actions.addAll(activeExploited.stream()
                 .map(f -> f.fix() != null && f.fix().to() != null
                         ? "Upgrade " + f.component().name() + " to " + f.fix().to() + inFiles(f.fix()) + " (" + f.id() + ")"
                         : "Find a fixed version of " + f.component().name() + " for " + f.id())
@@ -546,6 +554,24 @@ public final class ReleaseCheck {
         } catch (IOException e) {
             return null;
         }
+    }
+
+    /**
+     * One step per "not affected" assessment that expires within {@link NotAffectedPolicy#EXPIRY_WARNING_DAYS} days
+     * (Plan N1): once it expires, the finding counts again and can fail the build. Names the config file the
+     * assessment came from.
+     */
+    private static List<String> appendAssessmentActions(List<String> actions, List<Finding> findings,
+                                                        WitnyxConfig config) {
+        String file = config.source() != null ? config.source() : ConfigLoader.DEFAULT_FILE;
+        List<String> out = new ArrayList<>(actions);
+        findings.stream()
+                .filter(f -> f.details().get(NotAffectedPolicy.EXPIRING) != null && f.component() != null)
+                .map(f -> "Review the not-affected assessment of " + f.id() + " for " + f.component().name() + " in "
+                        + file + ": it expires on " + f.details().get(NotAffectedPolicy.EXPIRING))
+                .distinct()
+                .forEach(out::add);
+        return out;
     }
 
     private static List<String> appendDisclosureActions(List<String> actions, DisclosureResult r) {

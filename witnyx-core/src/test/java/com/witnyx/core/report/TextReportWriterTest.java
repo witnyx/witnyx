@@ -538,4 +538,12 @@ class TextReportWriterTest {
                         + "spring-aop/pom.xml, pom.xml, spring-beans/pom.xml, spring-context/pom.xml, "
                         + "spring-core/pom.xml (org.springframework:spring-aop 6.0.23, ");
     }
+
+    @Test
+    void labelsAKnownMaliciousPackage() {
+        String text = writer.write(SampleReports.malicious());
+
+        assertThat(text).contains("[FAIL] 1 known malicious package — build failed");
+        assertThat(text).contains("MAL-2025-20690  flatmap-stream 0.1.1 (critical, known malicious package) -> remove it");
+    }
 }

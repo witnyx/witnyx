@@ -336,4 +336,13 @@ class SarifReportWriterTest {
                 base.result(), base.summary(), base.quality(), base.disclosure(), base.findings(),
                 base.dataSources(), base.nextActions(), base.regulatoryNote(), base.agentNotes());
     }
+
+    @Test
+    void saysAKnownMaliciousPackageIsMalicious() throws Exception {
+        JsonNode result = results(SampleReports.malicious()).getFirst();
+
+        assertThat(result.path("message").path("text").asText()).isEqualTo(
+                "MAL-2025-20690 in flatmap-stream 0.1.1 is a known malicious package (OpenSSF malicious-packages).");
+        assertThat(result.path("level").asText()).isEqualTo("error");
+    }
 }

@@ -327,8 +327,9 @@ public final class TextReportWriter {
         if (f.component().version() != null) {
             s.append(' ').append(safe(f.component().version()));
         }
-        s.append(" (").append(f.severity().id()).append(')');
-        s.append(upgrade(f.fix(), " -> no fixed version known yet"));
+        boolean malicious = ReportFindings.isMalicious(f);
+        s.append(" (").append(f.severity().id()).append(malicious ? ", known malicious package)" : ")");
+        s.append(malicious ? " -> remove it" : upgrade(f.fix(), " -> no fixed version known yet"));
         List<String> notes = ReportFindings.statusNotes(f, TerminalText::safe);
         if (!notes.isEmpty()) {
             s.append(" (").append(String.join("; ", notes)).append(')');

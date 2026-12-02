@@ -1,7 +1,13 @@
 package com.witnyx.cli.mcp;
 
+import com.witnyx.core.report.Finding;
 import com.witnyx.core.report.FindingKind;
+import com.witnyx.core.report.FindingStatus;
+import com.witnyx.core.report.Fix;
+import com.witnyx.core.report.Severity;
 import org.junit.jupiter.api.Test;
+
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -42,5 +48,23 @@ class FindingExplanationsTest {
         assertThat(FindingExplanations.of(FindingKind.DISCLOSURE)).contains("SECURITY.md").contains("RFC 9116");
         assertThat(FindingExplanations.of(FindingKind.VULNERABILITY)).contains("OSV")
                 .contains("does not replace a full vulnerability scanner");
+    }
+
+    @Test
+    void aKnownMaliciousPackageHasItsOwnExplanation() {
+        Finding malicious = new Finding("MAL-2025-20690", FindingKind.VULNERABILITY, Severity.CRITICAL,
+                FindingStatus.ACTIVE, null, Map.of("malicious", true), Fix.investigate(),
+                "https://docs.witnyx.dev/findings/vulnerability");
+        Finding ordinary = new Finding("CVE-2099-0001", FindingKind.VULNERABILITY, Severity.HIGH,
+                FindingStatus.ACTIVE, null, Map.of(), Fix.investigate(), "https://docs.witnyx.dev/findings/vulnerability");
+
+        String text = FindingExplanations.of(malicious);
+
+        assertThat(text).isEqualTo(FindingExplanations.MALICIOUS).contains("OpenSSF").contains("Remove it");
+        assertThat(text.split("(?<=\\.)\\s+")).hasSizeBetween(2, 4);
+        assertThat(text.chars()).allMatch(c -> c >= 0x20 && c < 0x7F);
+        assertThat(text).doesNotContainIgnoringCase("complian").doesNotContainPattern(BARE_ABBREVIATION)
+                .doesNotContainIgnoringCase("Cyber Resilience").doesNotContainIgnoringCase("legal advice");
+        assertThat(FindingExplanations.of(ordinary)).isEqualTo(FindingExplanations.of(FindingKind.VULNERABILITY));
     }
 }

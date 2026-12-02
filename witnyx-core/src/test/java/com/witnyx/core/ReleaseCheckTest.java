@@ -1371,4 +1371,54 @@ class ReleaseCheckTest {
             assertThat(report.agentNotes()).as("agent notes for %s", caller).isEmpty();
         }
     }
+
+    @Test
+    void failsOnAKnownMaliciousPackageAndSaysToRemoveIt() {
+        // @angular/core stands in for a malicious package: OSV answers with an OpenSSF MAL- record for it.
+        server.on("POST", "/v1/querybatch", 200, "{\"results\":[{},{\"vulns\":[{\"id\":\"MAL-2025-20690\"}]}]}");
+        server.on("GET", "/v1/vulns/MAL-2025-20690", 200, """
+                {"id": "MAL-2025-20690", "summary": "Malicious code in @angular/core (npm)",
+                 "affected": [{"package": {"ecosystem": "npm", "name": "@angular/core"},
+                               "ranges": [{"type": "SEMVER", "events": [{"introduced": "0"}]}]}]}
+                """);
+        server.on("GET", "/kev.json", 200, TestResources.text("/kev/kev-sample.json"));
+
+        Report report = check.run(sbom, options(FailOnRule.EXPLOITED, false, false));
+
+        assertThat(withoutQuality(report)).singleElement().satisfies(f -> {
+            assertThat(f.id()).isEqualTo("MAL-2025-20690");
+            assertThat(f.severity()).isEqualTo(Severity.CRITICAL);
+            assertThat(f.details()).containsEntry("malicious", true);
+        });
+        assertThat(report.result().triggeredBy()).containsExactly("exploited");
+        assertThat(report.result().exitCode()).isEqualTo(1);
+        assertThat(report.summary().exploited()).isZero();
+        assertThat(report.regulatoryNote()).isNull();
+        assertThat(report.nextActions()).containsExactly(
+                "Remove @angular/core 17.0.0, a known malicious package (MAL-2025-20690), and check the machines "
+                        + "that installed it");
+    }
+
+    @Test
+    void saysToReviewAnAssessmentThatExpiresWithinThirtyDays() {
+        stubFeeds();
+
+        Report report = check.run(sbom, withConfig(new WitnyxConfig(null, null, null, List.of(
+                log4Shell("CVE-2021-44228", "Jane Doe <jane@example.com>", "2026-11-01", "2026-12-01")),
+                "config/witnyx.yml")));
+
+        assertThat(report.result().exitCode()).isZero();
+        assertThat(report.nextActions()).contains("Review the not-affected assessment of CVE-2021-44228 for "
+                + "org.apache.logging.log4j:log4j-core in config/witnyx.yml: it expires on 2026-12-01");
+    }
+
+    @Test
+    void anAssessmentWithMoreThanThirtyDaysLeftNeedsNoStep() {
+        stubFeeds();
+
+        Report report = check.run(sbom, withConfig(notAffected(
+                log4Shell("CVE-2021-44228", "Jane Doe <jane@example.com>", "2026-11-01", "2027-05-01"))));
+
+        assertThat(report.nextActions()).noneMatch(action -> action.startsWith("Review the not-affected"));
+    }
 }

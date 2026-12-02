@@ -121,4 +121,28 @@ class ReportHeadlineTest {
         assertThat(ReportHeadline.notCheckedText(1)).isEqualTo("1 component not checked");
         assertThat(ReportHeadline.notCheckedText(3)).isEqualTo("3 components not checked");
     }
+
+    @Test
+    void aMaliciousPackageFailureNamesIt() {
+        assertThat(ReportHeadline.of(SampleReports.malicious()))
+                .containsExactly(line(FAIL, "1 known malicious package — build failed"));
+    }
+
+    @Test
+    void namesMaliciousPackagesBeforeExploitedVulnerabilities() {
+        Report base = SampleReports.failing();
+        Report both = SampleReports.withFindings(base,
+                List.of(base.findings().getFirst(), SampleReports.maliciousFinding(), SampleReports.maliciousFinding()));
+
+        assertThat(ReportHeadline.of(both)).containsExactly(
+                line(FAIL, "2 known malicious packages and 1 actively exploited vulnerability — build failed"));
+    }
+
+    @Test
+    void warnsAboutAMaliciousPackageWhenNoRuleTriggered() {
+        Report report = SampleReports.withResult(SampleReports.malicious(),
+                new Result(Result.PASS, true, List.of("none"), List.of(), 0));
+
+        assertThat(ReportHeadline.of(report)).containsExactly(line(WARN, "1 known malicious package"));
+    }
 }

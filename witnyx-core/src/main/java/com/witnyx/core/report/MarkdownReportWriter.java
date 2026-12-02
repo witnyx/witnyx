@@ -97,8 +97,9 @@ public final class MarkdownReportWriter {
         return switch (h.kind()) {
             // ReportHeadline decides the FAIL wording by triggeredBy too: the exploited count, or the rules.
             case FAIL -> report.result().triggeredBy().contains("exploited")
-                    ? "❌ **" + ReportHeadline.exploitedText(
-                            ReportFindings.unresolved(report.findings(), FindingKind.EXPLOITED).size()) + "**"
+                    ? "❌ **" + ReportHeadline.exploitedAndMaliciousText(
+                            ReportFindings.unresolved(report.findings(), FindingKind.EXPLOITED).size(),
+                            ReportFindings.unresolvedMalicious(report.findings()).size()) + "**"
                             + BUILD_FAILED
                     : "❌ **Build failed:** " + code("--fail-on " + String.join(",", report.result().triggeredBy()));
             case WARN -> "⚠️ **" + h.text() + "**";
@@ -116,6 +117,11 @@ public final class MarkdownReportWriter {
     private static void appendTable(StringBuilder b, Report report, List<Finding> exploited) {
         b.append("\n| Check | Result |\n|---|---|\n");
         row(b, "Actively exploited", exploitedCell(report, exploited));
+        List<Finding> malicious = ReportFindings.unresolvedMalicious(report.findings());
+        if (!malicious.isEmpty()) {
+            // Only when there is one, so a report without them keeps its table (Plan N1).
+            row(b, "Known malicious packages", maliciousCell(malicious));
+        }
         row(b, "End of life", endOfLifeCell(report));
         row(b, "SBOM quality", qualityCell(report.quality()));
         row(b, "Disclosure", disclosureCell(report.disclosure()));
@@ -126,6 +132,17 @@ public final class MarkdownReportWriter {
     /** {@code result} may hold outside text in code spans, so its {@code |} are escaped (Plan 3B ruling 11). */
     private static void row(StringBuilder b, String check, String result) {
         b.append("| ").append(check).append(" | ").append(MarkdownText.cell(result)).append(" |\n");
+    }
+
+    private static String maliciousCell(List<Finding> malicious) {
+        StringBuilder s = new StringBuilder().append(malicious.size()).append(" (").append(malicious.stream()
+                .limit(NAMED)
+                .map(f -> code(f.id()) + " in " + component(f))
+                .collect(Collectors.joining("; ")));
+        if (malicious.size() > NAMED) {
+            s.append("; …and ").append(malicious.size() - NAMED).append(" more");
+        }
+        return s.append(')').toString();
     }
 
     private static String exploitedCell(Report report, List<Finding> exploited) {
