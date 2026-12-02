@@ -88,3 +88,7 @@ The cache folder is `--cache-dir`, or without it:
 Reports go only to the files you name with `--output`. Delete the cache folder at any time: the next run downloads the lists again, and only the remembered upload failures are lost.
 
 **See also:** [Connect the MCP server](/guides/mcp), whose tools make the requests of `check`; [Hosted service](/cloud); and [Work offline](/guides/offline).
+
+## This site
+
+This documentation is a static site, served by Cloudflare Pages. It sets no cookies, runs no analytics and loads nothing from another host: the fonts and the search index come from the site itself. Your browser keeps two settings on your device and sends them nowhere: the colour theme you choose (in `localStorage`) and which sidebar groups are open (in `sessionStorage`). To deliver each page, Cloudflare processes the request, including your IP address, as the website's [privacy notice](https://witnyx.dev/privacy) describes.
