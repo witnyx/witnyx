@@ -105,6 +105,25 @@ docker run --rm --volume "$PWD:/work" ghcr.io/witnyx/witnyx:0.1.0 check bom.json
 
 [Docker](/ci/docker) shows how to keep the data cache and the report files of a run.
 
+## Maven Central
+
+The JAR is also on Maven Central as `com.witnyx:witnyx-cli`. It is the release's `witnyx-cli-<version>.jar`, byte for byte, and needs Java 25 or later:
+
+```sh
+mvn dependency:copy -Dartifact=com.witnyx:witnyx-cli:0.1.0 -DoutputDirectory=.
+java -jar witnyx-cli-0.1.0.jar version
+```
+
+Every file on Maven Central is signed with the Witnyx release key, `C0B2C589CE7A32BABE881CF19A1C37F0AF9464A4` (`Witnyx releases <hello@witnyx.dev>`). To check the JAR:
+
+```sh
+curl -fLO https://repo1.maven.org/maven2/com/witnyx/witnyx-cli/0.1.0/witnyx-cli-0.1.0.jar.asc
+gpg --keyserver keyserver.ubuntu.com --recv-keys C0B2C589CE7A32BABE881CF19A1C37F0AF9464A4
+gpg --verify witnyx-cli-0.1.0.jar.asc witnyx-cli-0.1.0.jar
+```
+
+The JAR is a whole application with its dependencies inside: run it as a tool rather than adding it to a project. `com.witnyx:witnyx-core` is the check on its own.
+
 ## Check that it works
 
 `witnyx version` prints the version, then the cache folder and the age of each public list in it. Before the first check, nothing is cached:
