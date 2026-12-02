@@ -428,7 +428,7 @@ Triggered by a version tag (SemVer):
 | Action | New `witnyx/check` release with updated checksums; moving `v1` tag |
 | Trust | Checksums, Sigstore signatures, provenance attestations, our SBOM |
 
-`witnyx-core` is published to Maven Central (`com.witnyx`, namespace verified through the witnyx.com domain) only when the Maven/Gradle plugin needs it.
+Maven Central (`com.witnyx`, namespace verified through the witnyx.com domain): every release publishes `witnyx-parent`, `witnyx-core` and `witnyx-cli`, signed with the Witnyx release key; the CLI JAR is the release JAR, byte for byte (clean-slate spec D28, plan M8). The Maven/Gradle plugin comes later.
 
 ## 18. Schedule
 
