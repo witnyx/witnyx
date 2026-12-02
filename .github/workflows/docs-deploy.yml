@@ -35,11 +35,11 @@ jobs:
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           package_json_file: docs/site/package.json
+      # No cache: a release-triggered job restores none, because a store entry saved by a main run could alter the
+      # production docs, and write-headers would hash an injected inline script.
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: docs/site/.nvmrc
-          cache: pnpm
-          cache-dependency-path: docs/site/pnpm-lock.yaml
       - name: Install from the lockfile
         run: pnpm install --frozen-lockfile
       - name: Test the check scripts
