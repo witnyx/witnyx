@@ -52,7 +52,7 @@ Register the server with the absolute path of the repository. Its tools read and
 
 - Exit code 0: the check ran and the failure rule did not trigger. Exit code 1: the check ran and the rule triggered; the tool did not fail. Exit code 2: the check could not run, or it was incomplete with `--strict`.
 - If `schema` is `https://witnyx.dev/schemas/error/v1.json`, the check could not run. Tell the user `error.message` and `error.hint`.
-- `result.status` is `pass`, `fail` or `incomplete`. If `result.complete` is false, say that the check is incomplete and which sources in `dataSources` failed.
+- `result.status` is `pass`, `fail` or `incomplete`. If `result.complete` is false, say that the check is incomplete and which sources in `dataSources` failed. If `sbom.notChecked` is above 0, say how many components were not checked: they have no package URL with a version.
 - Each finding has a `fix` and a `docsUrl`. `nextActions` lists the steps in order.
 - A finding with `details.malicious: true` is a known malicious package: tell the user to remove it and to check the machines that installed it. `details.assessmentExpiring` means a "not affected" assessment expires within 30 days: tell the user, and don't renew it yourself.
 - Follow every note in `agentNotes`.

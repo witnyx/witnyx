@@ -74,10 +74,13 @@
       "required": ["status", "complete", "failOn", "triggeredBy", "exitCode"],
       "properties": {
         "status": {
-          "description": "fail when a --fail-on rule triggered, else incomplete when not every component was checked, else pass. A --fail-on rule whose optional data source was unavailable (for example eol without end-of-life data) is not evaluated, so the run can still pass; dataSources then shows the failed source, with a note.",
+          "description": "fail when a --fail-on rule triggered, else incomplete when complete is false, else pass. A --fail-on rule whose optional data source was unavailable (for example eol without end-of-life data) is not evaluated, so the run can still pass; dataSources then shows the failed source, with a note.",
           "enum": ["pass", "fail", "incomplete"]
         },
-        "complete": { "type": "boolean" },
+        "complete": {
+          "description": "false when a required data source, OSV or CISA KEV, was not checked: it failed, --offline skipped OSV, or no component has a package URL with a version. No component then counts as checked, and sbom.notChecked equals componentCount. Components without a package URL with a version are counted in sbom.notChecked, but on their own they leave the check complete.",
+          "type": "boolean"
+        },
         "failOn": { "type": "array", "items": { "$ref": "#/$defs/rule" } },
         "triggeredBy": { "type": "array", "items": { "$ref": "#/$defs/rule" } },
         "exitCode": {
