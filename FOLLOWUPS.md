@@ -92,6 +92,7 @@ Each line ends with its id in the December 2026 triage record, which names the o
 
 - The CLI spec's sections 2, 3, 9 and 15 predate `upload`. Spec wording. (P1-332)
 - One sentence: the examples use fixed sample data. Docs wording. (P1-375)
+- axe `landmark-unique` (best practice, not WCAG) on pages with two or more code blocks wider than the page. Expressive Code 0.44.3's script gives each one `role="region"` without a name. Check again after an Expressive Code or Starlight update. (M4b-F1)
 - Docs checks: protocol-relative own-host URLs, `robots.txt`. Two small decisions. (P1-378)
 - The link validator and generated fragment anchors. Allow them if wanted. (P1-379)
 - `docs.yml` uploads the built site after a failure too. Debugging aid. (P1-380)
