@@ -134,6 +134,20 @@ class ReleaseCheckTest {
     }
 
     @Test
+    void aComponentWithoutAVersionedPurlIsNotCheckedButLeavesTheCheckComplete() {
+        // The contract in AGENTS.md and report-v1.json: only a required source that was not checked makes the check
+        // incomplete. nested-lib has no package URL, so it is counted in notChecked, and --strict still exits 0.
+        stubFeeds();
+
+        Report report = check.run(sbom, options(FailOnRule.NONE, true, false));
+
+        assertThat(report.sbom().notChecked()).isEqualTo(1);
+        assertThat(report.result().complete()).isTrue();
+        assertThat(report.result().status()).isEqualTo("pass");
+        assertThat(report.result().exitCode()).isZero();
+    }
+
+    @Test
     void failOnNoneReportsButDoesNotFail() {
         stubFeeds();
 

@@ -68,7 +68,7 @@ public final class SarifReportWriter {
                     .filter(h -> h.kind() == ReportHeadline.Kind.INCOMPLETE)
                     .map(ReportHeadline::text)
                     .findFirst()
-                    .orElse("not every component was checked");
+                    .orElse("a required data source was not checked");
             ObjectNode notification = invocation.putArray("toolExecutionNotifications").addObject();
             notification.put("level", "warning");
             notification.putObject("message").put("text", safe(escapeLinks("Incomplete: " + text)));

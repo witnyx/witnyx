@@ -6,8 +6,10 @@ import java.util.List;
 
 /**
  * The outcome of a run (spec §8.2, §10.3). {@code status} is "fail" when a --fail-on rule triggered, else "incomplete"
- * when some components could not be checked, else "pass" (Plan 3A ruling 2). {@code complete} and {@code exitCode}
- * keep their own meaning: a failed run can also be incomplete.
+ * when the run is not complete, else "pass" (Plan 3A ruling 2). {@code complete} is false when a required data source
+ * (OSV or CISA KEV) was not checked, so no component was; components without a versioned package URL count only in
+ * {@link SbomInfo#notChecked()} and leave it true. {@code complete} and {@code exitCode} keep their own meaning: a failed
+ * run can also be incomplete.
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record Result(String status, boolean complete, List<String> failOn, List<String> triggeredBy, int exitCode) {
