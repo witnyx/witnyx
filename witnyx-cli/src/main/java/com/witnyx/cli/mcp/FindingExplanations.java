@@ -1,6 +1,8 @@
 package com.witnyx.cli.mcp;
 
+import com.witnyx.core.report.Finding;
 import com.witnyx.core.report.FindingKind;
+import com.witnyx.core.report.ReportFindings;
 
 /**
  * A fixed explanation of each kind of finding, for {@code explain_finding} (Plan 5 ruling 8), drawn from spec §7.
@@ -9,7 +11,19 @@ import com.witnyx.core.report.FindingKind;
  */
 final class FindingExplanations {
 
+    /** A known malicious package: a vulnerability finding with OpenSSF's MAL- record in OSV (Plan N1). */
+    static final String MALICIOUS = "OSV lists this package version in OpenSSF's malicious-packages feed: it was "
+            + "published to do harm, for example to steal secrets or to run code when it is installed. Remove it from "
+            + "the product and its build. When only some versions of a genuine package were compromised, move to a "
+            + "version the feed does not list. Check the machines that installed it, such as developer laptops and "
+            + "CI runners.";
+
     private FindingExplanations() {
+    }
+
+    /** The explanation of one finding: {@link #MALICIOUS} for a known malicious package, else its kind's. */
+    static String of(Finding finding) {
+        return ReportFindings.isMalicious(finding) ? MALICIOUS : of(finding.kind());
     }
 
     static String of(FindingKind kind) {

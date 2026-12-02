@@ -243,6 +243,25 @@ public final class SampleReports {
                 List.of(), null);
     }
 
+    /** A known malicious package (OpenSSF's MAL- record in OSV), which fails the exploited rule (Plan N1). */
+    public static Finding maliciousFinding() {
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("osvId", "MAL-2025-20690");
+        details.put("malicious", true);
+        return new Finding("MAL-2025-20690", FindingKind.VULNERABILITY, Severity.CRITICAL, FindingStatus.ACTIVE,
+                new ComponentRef("pkg:npm/flatmap-stream@0.1.1", "flatmap-stream", "0.1.1"), details,
+                Fix.investigate(), "https://docs.witnyx.dev/findings/vulnerability");
+    }
+
+    public static Report malicious() {
+        return report(new Result("fail", true, List.of("exploited"), List.of("exploited"), 1), 0,
+                List.of(maliciousFinding()),
+                List.of(DataSourceStatus.required("osv", "ok", null, null), DataSourceStatus.required("cisa-kev", "ok", null, null)),
+                List.of("Remove flatmap-stream 0.1.1, a known malicious package (MAL-2025-20690), and check the machines "
+                        + "that installed it"),
+                null);
+    }
+
     public static Report withVulnerabilities() {
         return vulnerabilityReport(new Result("pass", true, List.of("exploited"), List.of(), 0));
     }

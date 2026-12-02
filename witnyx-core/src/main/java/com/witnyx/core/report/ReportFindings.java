@@ -15,6 +15,9 @@ public final class ReportFindings {
 
     public static final int VULNERABILITIES_SHOWN = 5;
 
+    /** The details key that marks a known malicious package; its value is {@code true} (Plan N1). */
+    public static final String MALICIOUS = "malicious";
+
     /**
      * The one finding order (spec §12.2, Plan 3A ruling 5): kind in {@link FindingKind} order, then severity in
      * {@link Severity} order (critical first, unknown last), then ID, then package URL with no package URL first.
@@ -38,13 +41,13 @@ public final class ReportFindings {
     /**
      * Every finding, in order, except that only the first five active vulnerability findings are kept. The
      * vulnerability check sorts most severe first. Assessed findings (not affected or pending human review) are
-     * always kept as evidence.
+     * always kept as evidence, and known malicious packages are always kept and not counted among the five.
      */
     public static List<Finding> forReport(List<Finding> all) {
         List<Finding> out = new ArrayList<>();
         int shown = 0;
         for (Finding f : all) {
-            if (f.kind() != FindingKind.VULNERABILITY || f.status() != FindingStatus.ACTIVE) {
+            if (f.kind() != FindingKind.VULNERABILITY || f.status() != FindingStatus.ACTIVE || isMalicious(f)) {
                 out.add(f);
             } else if (shown < VULNERABILITIES_SHOWN) {
                 out.add(f);
@@ -52,6 +55,16 @@ public final class ReportFindings {
             }
         }
         return out;
+    }
+
+    /** The known malicious packages that still count: every status but not affected, in the list's order. */
+    public static List<Finding> unresolvedMalicious(List<Finding> findings) {
+        return findings.stream().filter(f -> isMalicious(f) && f.status() != FindingStatus.NOT_AFFECTED).toList();
+    }
+
+    /** A vulnerability finding for a known malicious package: its details carry {@code malicious: true}. */
+    public static boolean isMalicious(Finding f) {
+        return f.kind() == FindingKind.VULNERABILITY && Boolean.TRUE.equals(f.details().get(MALICIOUS));
     }
 
     /** An end-of-life finding for a release cycle already past its end of life (not one that ends within 90 days). */
@@ -131,7 +144,9 @@ public final class ReportFindings {
             }
             parts.add(approval);
             if (a.get("expires") != null) {
-                parts.add("expires " + escape.apply(String.valueOf(a.get("expires"))));
+                // NotAffectedPolicy marks an assessment that expires within 30 days (Plan N1).
+                parts.add("expires " + escape.apply(String.valueOf(a.get("expires")))
+                        + (f.details().get("assessmentExpiring") != null ? ", within 30 days" : ""));
             }
         } else {
             if (labelPending) {

@@ -21,10 +21,19 @@ import java.util.Optional;
  *       without a version covers every version. The first matching entry wins.</li>
  *   <li>Approved and not expired → not affected. No approvedBy → pending human review, which still counts for
  *       --fail-on. Past its expiry day → active again, with "assessmentExpired".</li>
+ *   <li>Not expired, but expiring within {@link #EXPIRY_WARNING_DAYS} days (the expiry day counts as valid) →
+ *       "assessmentExpiring" with the expiry date, so the report can say to review it before the build changes
+ *       (Plan N1). The window is the one security.txt's Expires gets.</li>
  * </ul>
  * Every matched finding keeps its details and gains the assessment as evidence.
  */
 public final class NotAffectedPolicy {
+
+    /** How many days before its expiry an assessment is reported as expiring: the security.txt window. */
+    public static final int EXPIRY_WARNING_DAYS = 30;
+
+    /** The details key that holds the expiry date of an assessment that expires within the window. */
+    public static final String EXPIRING = "assessmentExpiring";
 
     private NotAffectedPolicy() {
     }
@@ -95,6 +104,10 @@ public final class NotAffectedPolicy {
             details.put("assessmentProblem", "approvedOn " + entry.approvedOn() + " is in the future");
         } else {
             status = entry.approved() ? FindingStatus.NOT_AFFECTED : FindingStatus.PENDING_REVIEW;
+        }
+        // Only an expired entry leaves the finding active; any other is still valid through its expiry day.
+        if (status != FindingStatus.ACTIVE && !entry.expires().isAfter(today.plusDays(EXPIRY_WARNING_DAYS))) {
+            details.put(EXPIRING, entry.expires().toString());
         }
         return new Finding(f.id(), f.kind(), f.severity(), status, f.component(), details, f.fix(), f.docsUrl());
     }

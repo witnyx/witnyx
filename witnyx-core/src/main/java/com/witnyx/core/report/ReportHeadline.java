@@ -29,15 +29,16 @@ public record ReportHeadline(Kind kind, String text) {
     public static List<ReportHeadline> of(Report report) {
         Result result = report.result();
         int exploited = ReportFindings.unresolved(report.findings(), FindingKind.EXPLOITED).size();
+        int malicious = ReportFindings.unresolvedMalicious(report.findings()).size();
         boolean exploitedTriggered = result.triggeredBy().contains("exploited");
         List<ReportHeadline> lines = new ArrayList<>();
         if (Result.FAIL.equals(result.status())) {
             lines.add(new ReportHeadline(Kind.FAIL, exploitedTriggered
-                    ? exploitedText(exploited) + " — build failed"
+                    ? exploitedAndMaliciousText(exploited, malicious) + " — build failed"
                     : "Build failed: --fail-on " + String.join(",", result.triggeredBy())));
         }
-        if (exploited > 0 && !exploitedTriggered) {
-            lines.add(new ReportHeadline(Kind.WARN, exploitedText(exploited)));
+        if ((exploited > 0 || malicious > 0) && !exploitedTriggered) {
+            lines.add(new ReportHeadline(Kind.WARN, exploitedAndMaliciousText(exploited, malicious)));
         }
         if (!result.complete()) {
             List<String> reasons = incompleteReasons(report);
@@ -72,6 +73,18 @@ public record ReportHeadline(Kind kind, String text) {
     }
 
     /** "1 actively exploited vulnerability" or "N actively exploited vulnerabilities"; the Markdown writer bolds it. */
+    /**
+     * What the exploited rule found: known malicious packages first (Plan N1), then actively exploited
+     * vulnerabilities. With neither, the exploited count alone, as before.
+     */
+    static String exploitedAndMaliciousText(long exploited, long malicious) {
+        if (malicious == 0) {
+            return exploitedText(exploited);
+        }
+        String packages = malicious == 1 ? "1 known malicious package" : malicious + " known malicious packages";
+        return exploited == 0 ? packages : packages + " and " + exploitedText(exploited);
+    }
+
     static String exploitedText(long count) {
         return count == 1
                 ? "1 actively exploited vulnerability"
