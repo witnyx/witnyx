@@ -1,0 +1,14 @@
+/*
+  Changes to Starlight's own components that are not colours (colours live in brand.css).
+
+  The search button's name is "Search" (aria-label), but on wide screens Starlight also shows the shortcut, Ctrl K
+  or ⌘ K, inside the button. A visible text that is not part of the name fails WCAG 2.5.3, Label in Name (axe's
+  label-content-name-mismatch). The hint is hidden, and the shortcut still works and is still announced through
+  the button's aria-keyshortcuts.
+*/
+
+@layer witnyx {
+  site-search button[data-open-modal] > kbd {
+    display: none;
+  }
+}
