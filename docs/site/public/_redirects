@@ -1,0 +1,3 @@
+# Moved permanent URLs (docs spec section 13, step 9). A line removed from permanent-urls.txt needs a rule here,
+# in the same commit, for example:  /findings/old-kind /findings/new-kind 301
+# Pages applies these rules before it serves a file.

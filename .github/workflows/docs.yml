@@ -1,6 +1,6 @@
 # The docs site in docs/site (spec section 8): install from the lockfile, test the check scripts, build the site
 # (a broken internal link or anchor fails the build), check the build, and keep it as the artifact docs-site for
-# 7 days. Deploys nothing: the site is deployed from release tags at launch (spec section 13).
+# 7 days. It also holds the permanent URLs in place: a line removed from permanent-urls.txt needs a redirect in public/_redirects (spec section 13, step 9). Deploys nothing: docs-deploy.yml deploys from release tags. Linux only (spec D23).
 name: Docs
 
 on:
@@ -30,6 +30,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # The whole history, so that the frozen-URL check can read permanent-urls.txt as it was before.
+          fetch-depth: 0
       # The pnpm version comes from the packageManager field of docs/site/package.json.
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
@@ -47,6 +49,16 @@ jobs:
         run: pnpm build
       - name: Check the permanent URLs, third-party resources and colour contrast
         run: pnpm check
+      - name: Check that no permanent URL was removed without a redirect
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ -z "$BASE" ] || ! git cat-file -e "$BASE:docs/site/permanent-urls.txt" 2>/dev/null; then
+            echo "No earlier permanent-urls.txt to compare with."
+            exit 0
+          fi
+          git show "$BASE:docs/site/permanent-urls.txt" > "$RUNNER_TEMP/permanent-urls-before.txt"
+          node scripts/check-frozen-urls.mjs "$RUNNER_TEMP/permanent-urls-before.txt"
       - name: Keep the site
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
