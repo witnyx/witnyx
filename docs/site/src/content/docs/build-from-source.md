@@ -3,7 +3,7 @@ title: Build from source
 description: Build the witnyx JAR with Java 25 and Maven, run it, and build the native binary with GraalVM or the Docker image.
 ---
 
-Building from source works today, before the first release. You need a copy of the Witnyx repository, Java 25 or later and Maven 3.9 or later. The build checks both versions and stops when one is older.
+Building from source works on any machine with Java 25, including those that no release binary covers. You need a copy of the Witnyx repository, Java 25 or later and Maven 3.9 or later. The build checks both versions and stops when one is older.
 
 ## Build the JAR
 

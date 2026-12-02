@@ -3,10 +3,6 @@ title: GitLab CI
 description: Run the release security check in a GitLab CI job, with a data cache and the reports kept as job artifacts.
 ---
 
-import AtLaunch from '../../../components/AtLaunch.astro';
-
-<AtLaunch label="release binaries" />
-
 This job runs `witnyx check` in GitLab CI. It downloads the Linux release binary and checks it against `SHA256SUMS`, keeps the public data in GitLab's cache between pipelines, and keeps the reports as job artifacts.
 
 ## The job

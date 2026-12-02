@@ -3,10 +3,6 @@ title: GitHub Actions
 description: Run the release security check in a GitHub Actions workflow, with a data cache, the reports kept as an artifact and the findings in code scanning.
 ---
 
-import AtLaunch from '../../../components/AtLaunch.astro';
-
-<AtLaunch label="release binaries" />
-
 This workflow runs `witnyx check` on every push to `main` and on every pull request. It downloads the Linux release binary and checks it against `SHA256SUMS`. It keeps the public data in a cache between runs, keeps the reports as an artifact, adds the Markdown report to the run's summary, and uploads the findings to GitHub code scanning.
 
 ## The workflow
@@ -122,8 +118,6 @@ The SARIF report turns each finding into a code scanning alert on the SBOM file,
 Code scanning is available for public repositories, and for private repositories of organizations that have GitHub Code Security. Without it, remove the last step and the `security-events` and `actions` permissions.
 
 ## Witnyx's own Action
-
-<AtLaunch label="GitHub Action" />
 
 The Action [`witnyx/check`](https://github.com/witnyx/check) does what the workflow above does, in one step. It downloads the release binary for the runner and checks it against the release's signed `SHA256SUMS`, runs `witnyx check` from the workspace root, adds the Markdown report to the run's summary, uploads the SARIF report to code scanning and keeps the reports as an artifact. `witnyx init` writes a workflow that uses it.
 

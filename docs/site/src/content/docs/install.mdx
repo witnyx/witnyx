@@ -3,15 +3,11 @@ title: Install
 description: Install witnyx from a release binary, Homebrew or the Docker image, or build it from source.
 ---
 
-import AtLaunch from '../../components/AtLaunch.astro';
-
 `witnyx` is one command-line program. It runs on your machine or in CI, and it needs no account.
 
-The release binaries, Homebrew and the Docker image are available from Witnyx's first release. Until then, [build it from source](/build-from-source).
+You can also [build it from source](/build-from-source).
 
 ## Release binaries
-
-<AtLaunch label="release binaries" />
 
 Each release on GitHub has one native binary for each platform. A native binary needs no Java.
 
@@ -95,15 +91,11 @@ java -jar witnyx-cli-0.1.0.jar version
 
 ## Homebrew
 
-<AtLaunch label="Homebrew" />
-
 ```sh
 brew install witnyx/tap/witnyx
 ```
 
 ## Docker image
-
-<AtLaunch label="Docker image" />
 
 The image `ghcr.io/witnyx/witnyx` holds the native binary on a minimal base, without a shell. It runs as a user without root rights, in the folder `/work`. Mount your project there and pass the command and its options after the image:
 

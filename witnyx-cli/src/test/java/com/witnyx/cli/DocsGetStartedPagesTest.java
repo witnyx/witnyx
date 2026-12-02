@@ -2,6 +2,8 @@ package com.witnyx.cli;
 
 import org.junit.jupiter.api.Test;
 
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -12,12 +14,13 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * The "Get started" pages and the home page (Plan D, Task 10). Every page exists with its title, and the sidebar lists
- * them in order. The install and CI pages mark what opens at launch, name exactly the release assets that
+ * them in order. The install and CI pages name exactly the release assets that
  * release.yml builds, and verify SHA256SUMS. Every CI recipe runs a check that keeps its data cache and its
  * report; the GitHub recipe uploads SARIF with actions pinned to a commit. Your first check runs an example. The home
  * page shows the failing example report and links to Install and Your first check.
@@ -193,12 +196,15 @@ class DocsGetStartedPagesTest {
     }
 
     @Test
-    void theInstallAndCiPagesMarkWhatOpensAtLaunch() {
-        for (String slug : concat(List.of("install"), CI_PAGES)) {
-            Path page = DocsSite.page(slug);
-            assertThat(DocsSite.read(page)).as(slug).contains("import AtLaunch from '");
-            assertThat(prose(page)).as(slug).anyMatch(line -> line.startsWith("<AtLaunch"));
+    void noPageMarksAChannelAsComingAtLaunch() throws IOException {
+        try (Stream<Path> files = Files.walk(DocsSite.ROOT.resolve("src").resolve("content").resolve("docs"))) {
+            List<String> marked = files.filter(Files::isRegularFile)
+                    .filter(file -> DocsSite.read(file).contains("AtLaunch"))
+                    .map(Path::toString)
+                    .toList();
+            assertThat(marked).as("pages that still import or use AtLaunch").isEmpty();
         }
+        assertThat(DocsSite.ROOT.resolve("src").resolve("components").resolve("AtLaunch.astro")).doesNotExist();
     }
 
     @Test

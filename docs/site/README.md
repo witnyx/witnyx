@@ -23,7 +23,6 @@ When Astro detects an AI coding agent, `pnpm dev` and `pnpm preview` start their
 | `src/generated/` | Files written by the Java tests: the command reference fragments, the configuration field table, the JSON schemas and example reports. Never edit them by hand. |
 | `src/sidebar/` | One module per sidebar group. `index.mjs` puts the groups in order and leaves out a group with no items. |
 | `src/components/Footer.astro` | Starlight's footer followed by the disclaimer that every page carries. |
-| `src/components/AtLaunch.astro` | The "Available at launch" marker for channels that work only from launch. |
 | `src/styles/brand.css` | The brand's fonts and colours on Starlight's variables. |
 | `src/styles/contrast-pairs.json` | Every text and background colour pair the site uses, with the contrast ratio each needs. |
 | `src/pages/schemas/[kind]/v1.json.ts` | Serves the six JSON Schemas at `/schemas/<kind>/v1.json`, as `src/generated/schemas/` holds them. Their `$id` is `https://witnyx.dev/schemas/<kind>/v1.json`; the website redirects there to here. |
@@ -80,7 +79,7 @@ pnpm check          # check-permanent-urls, check-no-third-party, check-contrast
 | `check-schemas.mjs` | A schema in `dist/schemas/` is missing, differs from its generated file, or has an `$id` other than `https://witnyx.dev/schemas/<kind>/v1.json`. |
 | `check-disclaimer.mjs` | A page in `dist/` does not carry the footer disclaimer exactly once, with exactly its text. Outside launch mode it also fails on a page without `<meta name="robots" content="noindex">` and on a `robots.txt` that is missing or does not disallow the whole site. `pnpm check:launch` runs it with `--launch`, which checks only the disclaimer. |
 | `write-headers.mjs` | Not a check: it fills `dist/_headers` for a launch build. It fails when a placeholder is missing, when the build has no inline script, or when a header grows past the 2,000 characters Pages accepts. |
-| `check-launch.mjs` | A launch-mode build still has an `AtLaunch` marker, a `noindex` tag, a `robots.txt` that disallows the whole site, no `dist/404.html`, or a `dist/_headers` with a placeholder left. Run it before a deployment: `pnpm build:launch && pnpm check:launch`, which first checks the disclaimer. Until every channel works, it fails on the markers. |
+| `check-launch.mjs` | A launch-mode build still has an `AtLaunch` marker, a `noindex` tag, a `robots.txt` that disallows the whole site, no `dist/404.html`, or a `dist/_headers` with a placeholder left. Run it before a deployment: `pnpm build:launch && pnpm check:launch`, which first checks the disclaimer. A marker (`data-at-launch`) would fail it; none is left. |
 
 Each script prints one line when it passes. When it fails, it prints each problem and their number, and exits with 1. The `docs.yml` workflow runs `pnpm install --frozen-lockfile`, `pnpm test:scripts`, `pnpm build` and `pnpm check` on every push to `main` and every pull request that changes `docs/site/`, and keeps `dist/` as the artifact `docs-site` for 7 days. It deploys nothing.
 

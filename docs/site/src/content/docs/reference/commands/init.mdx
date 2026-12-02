@@ -4,7 +4,6 @@ description: Set up a repository for the release security check with a config fi
 ---
 
 import { Content as InitReference } from '../../../../generated/commands/init.md';
-import AtLaunch from '../../../../components/AtLaunch.astro';
 
 `witnyx init` sets up a repository for the release security check.
 It creates three files in `--repo-dir`, the current folder by default:
@@ -19,9 +18,7 @@ Run it once, when you start using Witnyx in a repository.
 It never changes a file that exists: a path that exists in any form, a symbolic link included, is kept, and so is a path below a folder that is a symbolic link.
 Running it again creates only the files that are missing.
 
-The workflow runs the Witnyx GitHub Action, `witnyx/check@v1`, which is published with the first release.
-
-<AtLaunch label="GitHub Action" />
+The workflow runs the Witnyx GitHub Action, [`witnyx/check@v1`](/ci/github-actions#witnyxs-own-action).
 
 ## Examples
 

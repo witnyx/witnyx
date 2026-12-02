@@ -3,10 +3,6 @@ title: Jenkins
 description: Run the release security check in a Jenkins pipeline, with a data cache on the agent and the reports archived with the build.
 ---
 
-import AtLaunch from '../../../components/AtLaunch.astro';
-
-<AtLaunch label="release binaries" />
-
 This stage runs `witnyx check` in a declarative Jenkins pipeline. It downloads the Linux release binary and checks it against `SHA256SUMS`, keeps the public data in a folder on the agent between builds, and archives the reports with the build.
 
 ## The pipeline

@@ -3,8 +3,6 @@ title: Configure .witnyx.yml
 description: Create the settings file with witnyx init, set the fields most projects need, and see which file a check reads.
 ---
 
-import AtLaunch from '../../../components/AtLaunch.astro';
-
 `witnyx check` reads a software bill of materials (SBOM) and checks it.
 `.witnyx.yml` holds the settings of that check for one repository: when the build fails, the product name and version in the report, where your `security.txt` is published, and the vulnerabilities assessed as not affecting your product.
 The file is optional. Without it, the check fails the build only on actively exploited vulnerabilities.
@@ -28,8 +26,6 @@ next: Add a security contact (email address or URL) to SECURITY.md
 - `.witnyx.yml`, the settings file. It sets `version` and `failOn`, and explains every other field in comments.
 - `SECURITY.md`, a security policy template. It names no contact. Add an email address or a web address where people can report a vulnerability privately; until you do, the check reports that the policy has no contact.
 - `.github/workflows/release-security-check.yml`, a GitHub workflow that runs the check on every push and pull request with the Witnyx GitHub Action.
-
-<AtLaunch label="GitHub Action" />
 
 `init` never changes a file that exists. A path that already exists, in any form, is kept, and `init` never writes through a symbolic link.
 Run it again and it creates only the files that are missing; each file it keeps gets a line that starts with `kept` and says why.
