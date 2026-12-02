@@ -59,7 +59,7 @@ A normal build is for previews. Every page carries `<meta name="robots" content=
 DOCS_LAUNCH=1 pnpm build
 ```
 
-It leaves out the `noindex` tag, and its `/robots.txt` allows crawling and names the sitemap. Launch mode is for the deployed build only, and no deployment exists yet.
+It leaves out the `noindex` tag, and its `/robots.txt` allows crawling and names the sitemap. Launch mode is for the deployed build only. `pnpm build:launch` runs it and then `scripts/write-headers.mjs`, which writes the hashes of the build's inline scripts and style elements into `dist/_headers`; `docs-deploy.yml` deploys that build to Cloudflare Pages from release tags.
 
 ## Checks
 
@@ -77,7 +77,8 @@ pnpm check          # check-permanent-urls, check-no-third-party, check-contrast
 | `check-no-third-party.mjs` | A page or stylesheet in `dist/` loads anything from another host: a script, image, stylesheet or other `<link>`, frame, media file, object, CSS `@import` or `url()`. Links (`<a href>`), `<meta>` tags and the canonical, alternate and sitemap `<link>`s are allowed. |
 | `check-contrast.mjs` | A pair of `src/styles/contrast-pairs.json` is below its `min` contrast ratio (WCAG 2.2), or names a variable that its theme's block in `brand.css` does not set as a `#RRGGBB` colour. It reads the sources, so it needs no build. |
 | `check-disclaimer.mjs` | A page in `dist/` does not carry the footer disclaimer exactly once, with exactly its text. Outside launch mode it also fails on a page without `<meta name="robots" content="noindex">` and on a `robots.txt` that is missing or does not disallow the whole site. `pnpm check:launch` runs it with `--launch`, which checks only the disclaimer. |
-| `check-launch.mjs` | A launch-mode build still has an `AtLaunch` marker, a `noindex` tag or a `robots.txt` that disallows the whole site. Run it before a deployment: `DOCS_LAUNCH=1 pnpm build && pnpm check:launch`, which first checks the disclaimer. Until every channel works, it fails on the markers. |
+| `write-headers.mjs` | Not a check: it fills `dist/_headers` for a launch build. It fails when a placeholder is missing, when the build has no inline script, or when a header grows past the 2,000 characters Pages accepts. |
+| `check-launch.mjs` | A launch-mode build still has an `AtLaunch` marker, a `noindex` tag, a `robots.txt` that disallows the whole site, no `dist/404.html`, or a `dist/_headers` with a placeholder left. Run it before a deployment: `pnpm build:launch && pnpm check:launch`, which first checks the disclaimer. Until every channel works, it fails on the markers. |
 
 Each script prints one line when it passes. When it fails, it prints each problem and their number, and exits with 1. The `docs.yml` workflow runs `pnpm install --frozen-lockfile`, `pnpm test:scripts`, `pnpm build` and `pnpm check` on every push to `main` and every pull request that changes `docs/site/`, and keeps `dist/` as the artifact `docs-site` for 7 days. It deploys nothing.
 
@@ -85,6 +86,7 @@ Each script prints one line when it passes. When it fails, it prints each proble
 
 - Astro's anonymous telemetry is off: every script in `package.json` runs `astro` with `ASTRO_TELEMETRY_DISABLED=1`. Run Astro through those scripts, or set the variable yourself.
 - The site loads nothing from another host. The fonts are served from `/fonts/`, search is Pagefind's local index, and there are no analytics, cookies, embeds, or external images or scripts.
+- The deployed site sends the headers in `public/_headers`: HSTS, `nosniff`, `Referrer-Policy: no-referrer`, a `Permissions-Policy`, cross-origin isolation of windows and resources, and a Content Security Policy that allows the inline scripts and style elements only by their hashes. Preview addresses on `pages.dev` are never indexed.
 - The three dependencies in `package.json` have exact versions, and `pnpm-lock.yaml` is committed. `pnpm install --frozen-lockfile` installs exactly the locked versions and fails when the lockfile is out of date.
 - `pnpm-workspace.yaml` makes pnpm install only versions published at least 7 days ago, and lets no package run install scripts.
 - Dependabot proposes updates once a week (`.github/dependabot.yml`). `astro`, the `@astrojs/` packages and the `starlight-` packages come as one pull request, because they are released to work together.

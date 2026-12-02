@@ -1,6 +1,7 @@
 // Checks that a launch-mode build is ready to deploy (spec section 13, Plan D ruling 5). It fails on any element
 // with the data-at-launch attribute (the AtLaunch marker of a channel that does not work yet), any robots meta tag
-// that blocks indexing, and a robots.txt rule that disallows the whole site. A preview build has all three; a
+// that blocks indexing, and a robots.txt rule that disallows the whole site, and it needs dist/404.html and a
+// dist/_headers whose hash placeholders write-headers.mjs has filled. A preview build has all three; a
 // launch-mode build (DOCS_LAUNCH=1) has only the markers, until each channel works and its marker is removed.
 //
 // Run it after `DOCS_LAUNCH=1 pnpm build`: `pnpm check:launch`.
@@ -32,6 +33,14 @@ export function robotsProblems(text) {
   });
 }
 
+/** What is wrong with dist/_headers: missing, or a hash placeholder that write-headers.mjs has not replaced. */
+export function headersProblems(text) {
+  if (text === undefined) return ['not found: public/_headers must be in the build'];
+  return ['__SCRIPT_HASHES__', '__STYLE_HASHES__']
+    .filter((placeholder) => text.includes(placeholder))
+    .map((placeholder) => `still has ${placeholder}: run node scripts/write-headers.mjs`);
+}
+
 /** Checks the build in `root/dist`. */
 export function check(root) {
   const dist = join(root, 'dist');
@@ -45,9 +54,15 @@ export function check(root) {
   if (existsSync(robots)) {
     problems.push(...robotsProblems(readFileSync(robots, 'utf8')).map((problem) => `dist/robots.txt: ${problem}`));
   }
+  if (!existsSync(join(dist, '404.html'))) {
+    problems.push('dist/404.html not found: without it, Pages answers an unknown address with the home page');
+  }
+  const headers = join(dist, '_headers');
+  problems.push(...headersProblems(existsSync(headers) ? readFileSync(headers, 'utf8') : undefined)
+    .map((problem) => `dist/_headers: ${problem}`));
   return {
     problems,
-    passed: `dist/ is ready for launch: no AtLaunch marker, no noindex tag and no robots.txt rule that blocks the site (${pages.length} HTML ${pages.length === 1 ? 'file' : 'files'}).`,
+    passed: `dist/ is ready for launch: no AtLaunch marker, no noindex tag, no robots.txt rule that blocks the site, a 404 page and complete headers (${pages.length} HTML ${pages.length === 1 ? 'file' : 'files'}).`,
   };
 }
 

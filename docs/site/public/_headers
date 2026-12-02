@@ -1,0 +1,26 @@
+# The docs site's response headers on Cloudflare Pages (spec section 6.1). The build copies this file to
+# dist/_headers. In a launch build, scripts/write-headers.mjs replaces the two hash placeholders in the policy with
+# the SHA-256 hash of every inline script and style element in dist/, so the policy needs no 'unsafe-inline' for
+# them. Style attributes stay allowed (style-src-attr): Starlight and Expressive Code write thousands of them.
+# Rules apply in file order. A narrower rule comes after the broader one and detaches (!) what it replaces.
+/*
+  Strict-Transport-Security: max-age=31536000
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Permissions-Policy: camera=(), geolocation=(), microphone=(), payment=(), usb=()
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Resource-Policy: same-origin
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval' __SCRIPT_HASHES__; style-src 'self' __STYLE_HASHES__; style-src-attr 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'
+
+# The JSON Schemas: any site or tool may fetch them.
+/schemas/*
+  ! Cross-Origin-Resource-Policy
+  Cross-Origin-Resource-Policy: cross-origin
+  Access-Control-Allow-Origin: *
+
+# Preview addresses are never indexed (spec section 3.5).
+https://:project.pages.dev/*
+  X-Robots-Tag: noindex
+
+https://:version.:project.pages.dev/*
+  X-Robots-Tag: noindex

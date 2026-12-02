@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { check, htmlProblems, main, robotsProblems } from './check-launch.mjs';
+import { check, headersProblems, htmlProblems, main, robotsProblems } from './check-launch.mjs';
 
 function folder(t, tree) {
   const root = mkdtempSync(join(tmpdir(), 'rl-docs-'));
@@ -17,6 +17,7 @@ function folder(t, tree) {
 
 const LAUNCH_ROBOTS = 'User-agent: *\nAllow: /\n\nSitemap: https://docs.witnyx.dev/sitemap-index.xml\n';
 const PREVIEW_ROBOTS = 'User-agent: *\nDisallow: /\n';
+const HEADERS = "/*\n  Content-Security-Policy: script-src 'self' 'sha256-a'; style-src 'self' 'sha256-b'\n";
 
 test('htmlProblems reports each AtLaunch marker with its text', () => {
   const html = '<p class="rl-at-launch" data-at-launch>Available at launch: Homebrew</p><p data-at-launch="">Available at launch</p>';
@@ -58,15 +59,26 @@ test('robotsProblems reports a rule that disallows the whole site', () => {
   assert.deepEqual(robotsProblems('User-agent: *\nDisallow: /drafts/\nDisallow:\n# Disallow: /\n'), []);
 });
 
+test('headersProblems reports a missing file and each placeholder left in it', () => {
+  assert.deepEqual(headersProblems(HEADERS), []);
+  assert.deepEqual(headersProblems(undefined), ['not found: public/_headers must be in the build']);
+  assert.deepEqual(headersProblems('script-src __SCRIPT_HASHES__; style-src __STYLE_HASHES__'), [
+    'still has __SCRIPT_HASHES__: run node scripts/write-headers.mjs',
+    'still has __STYLE_HASHES__: run node scripts/write-headers.mjs',
+  ]);
+});
+
 test('check passes a launch build and reports what a preview build still has', (t) => {
   const launch = folder(t, {
     'dist/index.html': '<meta name="description" content="Docs"><h1>Witnyx</h1>',
     'dist/install/index.html': '<h1>Install</h1>',
     'dist/robots.txt': LAUNCH_ROBOTS,
+    'dist/_headers': HEADERS,
+    'dist/404.html': '<h1>404</h1>',
   });
   assert.deepEqual(check(launch), {
     problems: [],
-    passed: 'dist/ is ready for launch: no AtLaunch marker, no noindex tag and no robots.txt rule that blocks the site (2 HTML files).',
+    passed: 'dist/ is ready for launch: no AtLaunch marker, no noindex tag, no robots.txt rule that blocks the site, a 404 page and complete headers (3 HTML files).',
   });
   const preview = folder(t, {
     'dist/index.html': '<meta name="robots" content="noindex"/><h1>Witnyx</h1>',
@@ -78,6 +90,8 @@ test('check passes a launch build and reports what a preview build still has', (
     'dist/install/index.html: robots meta tag with content "noindex"',
     'dist/install/index.html: AtLaunch marker "Available at launch: Homebrew"',
     'dist/robots.txt: line 2 disallows the whole site: "Disallow: /"',
+    'dist/404.html not found: without it, Pages answers an unknown address with the home page',
+    'dist/_headers: not found: public/_headers must be in the build',
   ]);
 });
 
@@ -88,10 +102,12 @@ test('check needs the build', (t) => {
 test('main returns 0 for a launch build and 1 for one AtLaunch marker', (t) => {
   t.mock.method(console, 'log', () => {});
   const err = t.mock.method(console, 'error', () => {});
-  assert.equal(main(folder(t, { 'dist/index.html': '<h1>Witnyx</h1>', 'dist/robots.txt': LAUNCH_ROBOTS })), 0);
+  assert.equal(main(folder(t, { 'dist/index.html': '<h1>Witnyx</h1>', 'dist/robots.txt': LAUNCH_ROBOTS, 'dist/_headers': HEADERS, 'dist/404.html': '<h1>404</h1>' })), 0);
   const marked = folder(t, {
     'dist/install/index.html': '<p class="rl-at-launch" data-at-launch>Available at launch: Docker image</p>',
     'dist/robots.txt': LAUNCH_ROBOTS,
+    'dist/_headers': HEADERS,
+    'dist/404.html': '<h1>404</h1>',
   });
   assert.equal(main(marked), 1);
   assert.deepEqual(

@@ -8,7 +8,8 @@
     "build": "ASTRO_TELEMETRY_DISABLED=1 astro build",
     "preview": "ASTRO_TELEMETRY_DISABLED=1 astro preview",
     "check": "node scripts/check-permanent-urls.mjs && node scripts/check-no-third-party.mjs && node scripts/check-contrast.mjs && node scripts/check-disclaimer.mjs",
-    "check:launch": "node scripts/check-disclaimer.mjs --launch && node scripts/check-launch.mjs",
+    "build:launch": "DOCS_LAUNCH=1 ASTRO_TELEMETRY_DISABLED=1 astro build && node scripts/write-headers.mjs",
+    "check:launch": "node scripts/check-permanent-urls.mjs && node scripts/check-no-third-party.mjs && node scripts/check-disclaimer.mjs --launch && node scripts/check-launch.mjs",
     "test:scripts": "node --test 'scripts/*.test.mjs'"
   },
   "dependencies": {
