@@ -9,7 +9,7 @@ failures=0
 # bundle NAME VERSION [DROP] [ADD]: zips the 60 files of VERSION into NAME.zip, without DROP and with ADD.
 bundle() {
   local name=$1 version=$2 drop=${3:-} add=${4:-} file suffix
-  rm -rf "$work/$name" && mkdir -p "$work/$name"
+  rm -rf "${work:?}/${name:?}" && mkdir -p "$work/$name"
   for file in \
     "witnyx-parent/$version/witnyx-parent-$version.pom" \
     "witnyx-core/$version/witnyx-core-$version.pom" \
