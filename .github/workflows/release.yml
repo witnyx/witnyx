@@ -32,6 +32,21 @@ concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
 
+# With no cache, every job downloads all of its dependencies from Maven Central at the same time, and Central answers
+# HTTP 429 when there are too many requests: in Launch A's first run (46836056166) the jar job failed after about 95 s
+# of 429s on two BOMs. Maven's default retries wait 5, 10 and 15 s and then give up. These settings make it retry six
+# times, 10 s x n apart (about 3.5 min in all), or as long as a Retry-After header asks. The runners ship two Maven
+# lines, and each reads its own keys and ignores the other's: Ubuntu x64 and macOS have Maven 3.10 (Resolver 2,
+# aether.transport.http.*), Windows has Maven 3.9 (Resolver 1.9, aether.connector.http.*, where 502 and 504 are added
+# so both retry the same codes). MAVEN_OPTS, not MAVEN_ARGS, because every Maven version reads it.
+env:
+  MAVEN_OPTS: >-
+    -Daether.transport.http.retryHandler.count=6
+    -Daether.transport.http.retryHandler.interval=10000
+    -Daether.connector.http.retryHandler.count=6
+    -Daether.connector.http.retryHandler.interval=10000
+    -Daether.connector.http.retryHandler.serviceUnavailable=429,502,503,504
+
 jobs:
   plan:
     runs-on: ubuntu-24.04
