@@ -15,7 +15,7 @@
       "properties": {
         "code": {
           "enum": ["WX-SBOM-NOT-FOUND", "WX-SBOM-AMBIGUOUS", "WX-SBOM-PARSE", "WX-SBOM-UNSUPPORTED", "WX-SBOM-EMPTY",
-            "WX-CONFIG", "WX-NET-OSV", "WX-NET-KEV", "WX-NET-EUVD", "WX-NET-EOL", "WX-TIMEOUT", "WX-UPLOAD",
+            "WX-CONFIG", "WX-NET-KEV", "WX-NET-EUVD", "WX-NET-EOL", "WX-TIMEOUT", "WX-UPLOAD",
             "WX-INTERNAL"]
         },
         "message": { "type": "string", "minLength": 1 },

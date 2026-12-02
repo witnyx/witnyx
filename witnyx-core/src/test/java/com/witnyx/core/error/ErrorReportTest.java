@@ -34,13 +34,13 @@ class ErrorReportTest {
     @Test
     void writesTheSpecShapeAndLeavesOutAMissingHint() throws Exception {
         String json = new JsonReportWriter().write(
-                ErrorReport.of(new WitnyxException(ErrorCode.NET_OSV, "OSV is unreachable.", null, true)));
+                ErrorReport.of(new WitnyxException(ErrorCode.NET_KEV, "cisa-kev was not updated: the host is unreachable.", null, true)));
         JsonNode error = new ObjectMapper().readTree(json).path("error");
 
         assertThat(json.indexOf("\"schema\"")).isLessThan(json.indexOf("\"error\""));
         assertThat(json.indexOf("\"code\"")).isLessThan(json.indexOf("\"message\""));
-        assertThat(error.path("code").asText()).isEqualTo("WX-NET-OSV");
-        assertThat(error.path("message").asText()).isEqualTo("OSV is unreachable.");
+        assertThat(error.path("code").asText()).isEqualTo("WX-NET-KEV");
+        assertThat(error.path("message").asText()).isEqualTo("cisa-kev was not updated: the host is unreachable.");
         assertThat(error.path("retryable").asBoolean()).isTrue();
         assertThat(error.has("hint")).isFalse();
     }
