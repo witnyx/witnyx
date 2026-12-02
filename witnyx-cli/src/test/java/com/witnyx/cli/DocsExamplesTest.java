@@ -185,7 +185,7 @@ class DocsExamplesTest {
                 "error WX-SBOM-NOT-FOUND: No SBOM found in .. Looked for bom.json, bom.xml, *.cdx.json, *.cdx.xml, "
                         + "*.spdx.json, target/bom.json, build/reports/bom.json.",
                 "hint: Pass the SBOM's path, or - to read it from standard input. Generate one after building, for "
-                        + "example: syft dir:. -o cyclonedx-json=bom.json");
+                        + "example: syft dir:. -o cyclonedx-json@1.6=bom.json");
 
         assertThat(DocsExampleRunner.run(fence, run)).isEmpty();
     }

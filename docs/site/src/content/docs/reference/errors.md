@@ -9,7 +9,7 @@ Here `check` gets the path of a software bill of materials (SBOM) that does not 
 ```console run exit="2" stream="err"
 $ witnyx check missing.json
 error WX-SBOM-NOT-FOUND: SBOM file not found: missing.json
-hint: Generate one after building, for example: syft dir:. -o cyclonedx-json=bom.json
+hint: Generate one after building, for example: syft dir:. -o cyclonedx-json@1.6=bom.json
 ```
 
 In agent mode, and in every file that `check --output json=PATH` names, the same error is a JSON document, described by the [error document schema](/reference/schemas/error).
@@ -22,7 +22,7 @@ $ witnyx check missing.json --agent
   "error" : {
     "code" : "WX-SBOM-NOT-FOUND",
     "message" : "SBOM file not found: missing.json",
-    "hint" : "Generate one after building, for example: syft dir:. -o cyclonedx-json=bom.json",
+    "hint" : "Generate one after building, for example: syft dir:. -o cyclonedx-json@1.6=bom.json",
     "retryable" : false
   }
 }

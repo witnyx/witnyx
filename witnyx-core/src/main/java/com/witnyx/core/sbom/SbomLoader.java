@@ -24,7 +24,7 @@ import java.util.Set;
 public final class SbomLoader {
 
     /** How to make an SBOM. SbomDiscovery's not-found hint ends with it too. */
-    public static final String GENERATE_HINT = "Generate one after building, for example: syft dir:. -o cyclonedx-json=bom.json";
+    public static final String GENERATE_HINT = "Generate one after building, for example: syft dir:. -o cyclonedx-json@1.6=bom.json";
     private static final String BYTE_ORDER_MARK = "\uFEFF";
 
     private final ObjectMapper mapper = new ObjectMapper();
