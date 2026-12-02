@@ -20,7 +20,7 @@ witnyx: no SBOM given, using bom.json
 5. **Ask the data sources.** OSV, CISA KEV, ENISA and endoflife.date, described under [Data sources](#data-sources), load at the same time, within one `--timeout` budget (120 seconds by default).
 6. **Run the five checks** in the table below. Then the [`notAffected`](/config#notaffected) entries of your config file mark the findings they cover as "Assessed as not affected".
 7. **Apply the rules.** A finding that matches a `--fail-on` rule fails the build, and the [exit code](/reference/exit-codes) says so: 0 when no rule triggered, 1 when one did, 2 when the check could not run or was incomplete with `--strict`.
-8. **Write the report.** The terminal gets the text report, or one JSON document in agent mode. `--output` also writes the report to files, in any of the [four formats](/reference/report-formats):
+8. **Write the report.** The terminal gets the text report, or one JSON document in agent mode. `--output` also writes the report to files, in any of the [five formats](/reference/report-formats):
 
 ```sh
 witnyx check bom.json --output json=witnyx-report.json --output sarif=witnyx.sarif

@@ -38,7 +38,7 @@ It is Witnyx's developer-acquisition tool. It runs entirely in the developer's C
 
 - Read CycloneDX 1.4–1.6 (JSON, XML) and SPDX 2.3 (JSON).
 - The five checks (§7), the "not affected" file (§8.3) and `--fail-on` (§8.1).
-- Outputs: terminal text, Markdown, SARIF 2.1.0, JSON (§10).
+- Outputs: terminal text, Markdown, HTML, SARIF 2.1.0, JSON (§10).
 - Commands `check`, `init`, `cache update`, `schema`, `version` (§9).
 - Agent detection, agent mode and guardrails (§12.1–12.4).
 - GitHub Action `witnyx/check@v1` (§11); Docker image; Homebrew tap; GitLab and Jenkins snippets.
@@ -77,7 +77,7 @@ It is Witnyx's developer-acquisition tool. It runs entirely in the developer's C
 | `com.witnyx.core.feeds` | Clients for OSV, CISA KEV, ENISA EUVD, endoflife.date; on-disk cache; retry and time budget |
 | `com.witnyx.core.checks` | One class per check, all implementing `Check` |
 | `com.witnyx.core.policy` | `--fail-on` evaluation; `.witnyx.yml` loading and validation; "not affected" matching |
-| `com.witnyx.core.report` | Report model; renderers for text, Markdown, SARIF, JSON; JSON Schemas |
+| `com.witnyx.core.report` | Report model; renderers for text, Markdown, HTML, SARIF, JSON; JSON Schemas |
 | `com.witnyx.core.agent` | Caller detection; agent notes; regulatory note text |
 
 The single entry point is `ReleaseCheck.run(Sbom sbom, CheckOptions options) → Report`. It holds no static state, and feed clients are injected, so the web checker, the Maven/Gradle plugin and the MCP server can call it in-process.
@@ -207,7 +207,7 @@ notAffected:
 | `witnyx schema [report\|error\|config\|init\|help]` | Print the JSON Schema |
 | `witnyx version` | Version and cache age |
 
-`check` flags: `--fail-on`, `--output <format>=<path>` (repeatable; formats `text`, `markdown`, `sarif`, `json`; text to the terminal by default), `--repo-dir` (default `.`), `--security-txt-url`, `--config` (default `.witnyx.yml` in `--repo-dir`), `--product-name`, `--product-version`, `--offline`, `--strict`, `--timeout`, `--cache-dir`, `--agent` / `--no-agent`, `--no-color`.
+`check` flags: `--fail-on`, `--output <format>=<path>` (repeatable; formats `text`, `markdown`, `html`, `sarif`, `json`; text to the terminal by default), `--repo-dir` (default `.`), `--security-txt-url`, `--config` (default `.witnyx.yml` in `--repo-dir`), `--product-name`, `--product-version`, `--offline`, `--strict`, `--timeout`, `--cache-dir`, `--agent` / `--no-agent`, `--no-color`.
 
 `--help --format json` prints a machine-readable command reference. The name `upload` is reserved. (Plan U implements it; [`docs/upload-contract-v1.md`](../upload-contract-v1.md) documents what it sends.)
 
@@ -280,6 +280,17 @@ Errors (exit code 2) are also JSON in agent mode or with `--output json`:
 Error codes: `WX-SBOM-NOT-FOUND`, `WX-SBOM-AMBIGUOUS`, `WX-SBOM-PARSE`, `WX-SBOM-UNSUPPORTED`, `WX-SBOM-EMPTY`, `WX-CONFIG`, `WX-NET-OSV`, `WX-NET-KEV`, `WX-NET-EUVD`, `WX-NET-EOL`, `WX-TIMEOUT`, `WX-UPLOAD`, `WX-INTERNAL`.
 
 `WX-UPLOAD` (`witnyx upload` only): the hosted service did not record the upload, because of the network or the service's answer. It appears in the upload document's `failure.code`, not in an error document ([`docs/upload-contract-v1.md`](../upload-contract-v1.md)).
+
+### 10.4 HTML report
+
+Added 2026-12-02 (tools roadmap, item N3). `--output html=PATH` writes one page for a person who reads the report away from the terminal: the customer a release is handed to, or an auditor or a buyer who asks what was checked.
+
+- **Whole report, no new data.** Every finding the report keeps, the SBOM quality field by field, the disclosure files, the assessments with who approved them and until when, every data source with its status, and the next steps. The JSON report stays the contract.
+- **Self-contained.** One `<style>` element; no script, image, font or other file to load. A Content-Security-Policy meta tag (`default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'`) keeps it so.
+- **Outside text** enters only through `HtmlText.text`: `TerminalText.safe` first, cut at 1,000 characters like a Markdown code span, then `&`, `<`, `>`, `"` and `'` as entities. Links go only to a finding's `docsUrl` on docs.witnyx.dev and to `https://osv.dev/vulnerability/ID` when the ID is letters, digits, `.`, `_`, `:` and `-` only.
+- **One light layout** with A4 print rules and system fonts. Statuses are words (FAIL, WARN, INCOMPLETE, PASS, INFO), not emoji. Lists are not capped; the report itself keeps only the five most severe other vulnerabilities (§7.5), and the page says so.
+- **Shared wording** with the text and Markdown reports: the headline, the notes, the end-of-life sentences, the assessments and the disclosure lines.
+- **No PDF writer** in the CLI: a browser prints the page to PDF.
 
 ## 11. GitHub Action — `witnyx/check@v1`
 
@@ -412,7 +423,7 @@ The result is recorded in the report's `caller` field (`type`: `human`, `ci`, `a
 - **SBOM corpus** in `testdata/sboms/`: real outputs from syft, cdxgen, CycloneDX Maven/Gradle/npm plugins and GitHub's SPDX export, plus hand-made broken files.
 - **Feed clients** against recorded responses (WireMock); no live network in unit tests.
 - **Quality rules:** one passing and one failing fixture per rule.
-- **Renderers:** snapshot (golden-file) tests for text, Markdown, SARIF and JSON; SARIF validated against the 2.1.0 schema; JSON validated against our published schemas.
+- **Renderers:** snapshot (golden-file) tests for text, Markdown, HTML, SARIF and JSON; SARIF validated against the 2.1.0 schema; JSON validated against our published schemas.
 - **Agent mode:** tests for detection order, stdout purity (exactly one JSON document), deterministic ordering and `init` without `--write`.
 - **Native binary:** smoke suite run against the native build on Linux, macOS and Windows in CI.
 - **Nightly live run:** the Action on sample Java, Node and Python repositories and on a deliberately vulnerable fixture repository containing Log4j 2.14.1 (CVE-2021-44228, in CISA KEV) to prove the failing path; alerts on API changes at OSV, CISA, ENISA or endoflife.date.

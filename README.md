@@ -19,6 +19,8 @@ mvn -q verify
 java -jar witnyx-cli/target/witnyx-cli-0.1.0-SNAPSHOT.jar check path/to/bom.json --output json=report.json
 ```
 
+`--output html=report.html` also writes a one-page HTML report to hand to a customer or an auditor; print it from a browser to get a PDF. The other formats are text, Markdown and SARIF ([report formats](docs/site/src/content/docs/reference/report-formats.mdx)).
+
 Exit codes: `0` the failure rule did not trigger (the report says when the check was incomplete), `1` a `--fail-on` rule triggered (by default: an actively exploited vulnerability or a known malicious package), `2` the check could not run, or was incomplete with `--strict`.
 
 `check` sends only package IDs (package URLs) and versions to [OSV](https://osv.dev). The SBOM file leaves your machine only when you run `witnyx upload` (below), and there is no telemetry.
