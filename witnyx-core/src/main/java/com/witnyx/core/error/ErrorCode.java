@@ -8,7 +8,6 @@ public enum ErrorCode {
     SBOM_UNSUPPORTED("WX-SBOM-UNSUPPORTED"),
     SBOM_EMPTY("WX-SBOM-EMPTY"),
     CONFIG("WX-CONFIG"),
-    NET_OSV("WX-NET-OSV"),
     NET_KEV("WX-NET-KEV"),
     NET_EUVD("WX-NET-EUVD"),
     NET_EOL("WX-NET-EOL"),

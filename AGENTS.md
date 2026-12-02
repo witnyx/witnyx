@@ -227,7 +227,7 @@ for test in scripts/*.test.sh; do bash "$test"; done
 
 - A change to a command, an option, an exit code, an error code, a schema or a golden report changes the docs too. `DocsGeneratedTest` fails until you regenerate `docs/site/src/generated/` with `-Dwitnyx.docs.update=true`; then read the diff.
 - Code blocks marked `run` on the site's pages run in `DocsExamplesTest`. When a command's output changes, fix the page.
-- `docs/site/permanent-urls.txt` lists the URLs that every report links to. `DocsCoverageTest` holds them; a page or anchor there never moves.
+- `docs/site/permanent-urls.txt` lists the URLs that every report links to. `DocsCoverageTest` holds them; from the launch on (the first `vX.Y.Z` tag), a page or anchor there never moves.
 - Write option names in page text as code (`` `--fail-on` ``): as plain text, the site turns `--` into a dash.
 - Build and check the site: `cd docs/site && pnpm install --frozen-lockfile && pnpm test:scripts && pnpm build && pnpm check`.
 

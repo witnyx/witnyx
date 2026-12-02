@@ -41,7 +41,6 @@ Not every command prints every code:
 | `WX-SBOM-AMBIGUOUS` | `check` and the MCP server's tools, when they look for the SBOM themselves |
 | `WX-SBOM-PARSE`, `WX-SBOM-UNSUPPORTED`, `WX-SBOM-EMPTY` | `check`, `upload` and the MCP server's tools |
 | `WX-CONFIG` | `check`, `init`, `cache update`, `schema`, `mcp`, `upload` and the MCP server's tools |
-| `WX-NET-OSV` | No command |
 | `WX-NET-KEV`, `WX-NET-EUVD`, `WX-NET-EOL` | `cache update` only |
 | `WX-TIMEOUT` | `check` and the MCP server's `check_sbom` tool, while they read the SBOM |
 | `WX-UPLOAD` | `upload` only |
@@ -170,25 +169,6 @@ hint: Supported values: exploited, critical, high, eol, quality:<min %>, none.
 Read the message and the hint: they name the value and what it may be.
 Fix the option or the file, then run the command again.
 Running the command again unchanged does not help: `retryable` is `false`.
-
-## WX-NET-OSV
-
-### What it means
-
-The code is kept for a failure to reach OSV, the database of known vulnerabilities that `check` queries live.
-No command prints it today.
-
-### Likely causes
-
-When OSV cannot be reached or its answer cannot be used, `check` does not stop with an error: it reports the failed source in the report.
-The check goes on and is incomplete: the text report shows an `[INCOMPLETE]` line, and in the JSON report `result.complete` is `false` and `dataSources` names `osv` with the reason.
-The exit code is 0, or 2 with `--strict`, as [Exit codes](/reference/exit-codes#exit-code-2) explains.
-`cache update` does not download OSV at all, because OSV has no cached copy.
-
-### How to fix it
-
-For an incomplete check, make sure that this machine can reach `api.osv.dev`, directly or through the proxy that the JVM's settings name.
-No `retryable` value belongs to this code, because nothing prints it; an incomplete check run again unchanged can be complete once OSV answers.
 
 ## WX-NET-KEV
 

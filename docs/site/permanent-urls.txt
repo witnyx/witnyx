@@ -11,7 +11,6 @@ https://docs.witnyx.dev/reference/errors#wx-sbom-parse
 https://docs.witnyx.dev/reference/errors#wx-sbom-unsupported
 https://docs.witnyx.dev/reference/errors#wx-sbom-empty
 https://docs.witnyx.dev/reference/errors#wx-config
-https://docs.witnyx.dev/reference/errors#wx-net-osv
 https://docs.witnyx.dev/reference/errors#wx-net-kev
 https://docs.witnyx.dev/reference/errors#wx-net-euvd
 https://docs.witnyx.dev/reference/errors#wx-net-eol
