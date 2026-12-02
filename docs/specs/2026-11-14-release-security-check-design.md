@@ -156,12 +156,13 @@ Two results:
 ### 7.5 Other known vulnerabilities (`kind: vulnerability`)
 
 - Counts by severity, plus the five most severe with the version to upgrade to. A docs link explains that Witnyx does not replace a full scanner.
+- Known malicious packages (added in v0.2.0, plan N1): a flaw with an OSV record from OpenSSF's malicious-packages feed (an ID or alias starting `MAL-`) is rated critical, carries `details.malicious: true`, is always shown (not counted among the five), and its next action is to remove the package. It stays `kind: vulnerability`, so report v1 does not change.
 
 ## 8. Policy
 
 ### 8.1 `--fail-on`
 
-Comma-separated; default `exploited`. Values: `exploited`, `critical`, `high`, `eol`, `quality:<min %>`, `none`. Findings marked "not affected" (approved) never trigger it.
+Comma-separated; default `exploited`. Values: `exploited`, `critical`, `high`, `eol`, `quality:<min %>`, `none`. Findings marked "not affected" (approved) never trigger it. Since v0.2.0, `exploited` also triggers on a known malicious package (§7.5): no new value, so report v1 and config v1 keep their rule lists and the Action keeps its default.
 
 ### 8.2 Exit codes
 
@@ -193,6 +194,7 @@ notAffected:
 - `justification` uses the OpenVEX values: `component_not_present`, `vulnerable_code_not_present`, `vulnerable_code_not_in_execute_path`, `vulnerable_code_cannot_be_controlled_by_adversary`, `inline_mitigations_already_exist`.
 - Entry without `approvedBy` → finding shown as **pending human review**; it still counts for `--fail-on`.
 - Entry past `expires` → finding active again, with "assessment expired on <date>".
+- Entry that expires within 30 days, the expiry day included (v0.2.0) → `details.assessmentExpiring: <date>`, "expires <date>, within 30 days" in the text report, and a next action to review the entry.
 - Approved entries show in the report under "Assessed as not affected", because the assessment is evidence.
 
 ## 9. CLI

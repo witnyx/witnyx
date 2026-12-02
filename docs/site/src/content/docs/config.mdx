@@ -36,7 +36,7 @@ Its JSON Schema is `https://witnyx.dev/schemas/config/v1.json`.
 
 ## Where the file is looked for
 
-- `check` reads `.witnyx.yml` at the root of `--repo-dir`, which is the current folder by default. Without the file, the defaults apply, and the build fails only on an actively exploited vulnerability.
+- `check` reads `.witnyx.yml` at the root of `--repo-dir`, which is the current folder by default. Without the file, the defaults apply, and the build fails only on an actively exploited vulnerability or a known malicious package.
 - `--config` names another file. `check` then reads that file, and not the one in the repository.
 - The repository's file is read only when it is a regular file inside the repository. A symbolic link that stays inside the repository is followed. A link that leads outside, a link to a missing file, or a folder with that name is an error, not a missing file, so a pull request cannot make the check read a file elsewhere on the build machine. A file that `--config` names is your own choice, so its links are followed.
 - The file may hold at most 256 KiB.
@@ -69,7 +69,7 @@ version: 1
 
 When `check` fails the build, with exit code 1.
 The values are those of `--fail-on`, and `--fail-on` wins over this field.
-Without either, the build fails only on an actively exploited vulnerability, as with `failOn: [exploited]`.
+Without either, the build fails only on an actively exploited vulnerability or a [known malicious package](/findings/vulnerability#known-malicious-packages), as with `failOn: [exploited]`.
 
 | Value | The build fails when |
 |---|---|

@@ -5,7 +5,7 @@ description: Run the Witnyx release security check on the project's SBOM and rep
 
 # Witnyx release security check
 
-Witnyx checks an SBOM for actively exploited vulnerabilities, end-of-life components, SBOM quality and vulnerability-disclosure readiness. It records evidence and points to gaps. It does not make a product compliant with the EU Cyber Resilience Act or any other law.
+Witnyx checks an SBOM for actively exploited vulnerabilities, known malicious packages, end-of-life components, SBOM quality and vulnerability-disclosure readiness. It records evidence and points to gaps. It does not make a product compliant with the EU Cyber Resilience Act or any other law.
 
 ## When to run it
 
@@ -54,6 +54,7 @@ Register the server with the absolute path of the repository. Its tools read and
 - If `schema` is `https://witnyx.dev/schemas/error/v1.json`, the check could not run. Tell the user `error.message` and `error.hint`.
 - `result.status` is `pass`, `fail` or `incomplete`. If `result.complete` is false, say that the check is incomplete and which sources in `dataSources` failed.
 - Each finding has a `fix` and a `docsUrl`. `nextActions` lists the steps in order.
+- A finding with `details.malicious: true` is a known malicious package: tell the user to remove it and to check the machines that installed it. `details.assessmentExpiring` means a "not affected" assessment expires within 30 days: tell the user, and don't renew it yourself.
 - Follow every note in `agentNotes`.
 - If `regulatoryNote` is present, give the user `regulatoryNote.text` word for word. It is not legal advice.
 

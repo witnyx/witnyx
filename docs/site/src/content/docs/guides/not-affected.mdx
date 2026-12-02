@@ -87,6 +87,8 @@ To approve it, a person reads the assessment and the note, fills in `approvedBy`
 ## When an entry expires
 
 From the day after `expires`, the finding is active again: it counts for `failOn`, and the report notes that the assessment expired.
+
+The report warns 30 days before, the same warning that the `Expires` date of security.txt gets. In the JSON report, the finding's `details` carry `assessmentExpiring` with the date; the text report says `expires <date>, within 30 days`; and the next steps say to review the assessment in `.witnyx.yml` (or the file that `--config` names).
 The day is the date of the check in UTC.
 Review the assessment again. If it still holds, a person approves it with a new `approvedOn` and `expires`; if it no longer holds, remove the entry and fix the finding.
 

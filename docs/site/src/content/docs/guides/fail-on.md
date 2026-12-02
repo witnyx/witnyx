@@ -5,13 +5,13 @@ description: Pick the failure rules of the release security check, combine them,
 
 `witnyx check` reads a software bill of materials (SBOM) and exits with code 1 when one of its failure rules triggers, so your pipeline can stop the release.
 You choose the rules with `--fail-on` on the command line or with `failOn` in `.witnyx.yml`.
-Without either, the only rule is `exploited`: the build fails on actively exploited vulnerabilities and on nothing else.
+Without either, the only rule is `exploited`: the build fails on actively exploited vulnerabilities and known malicious packages, and on nothing else.
 
 ## The rules
 
 | Rule | The build fails when the check finds |
 |---|---|
-| `exploited` | An [actively exploited vulnerability](/findings/exploited) in a component: one that CISA's Known Exploited Vulnerabilities catalogue lists. This is the default. |
+| `exploited` | An [actively exploited vulnerability](/findings/exploited) in a component: one that CISA's Known Exploited Vulnerabilities catalogue lists. Or a [known malicious package](/findings/vulnerability#known-malicious-packages): one that OpenSSF's malicious-packages feed lists. This is the default. |
 | `critical` | A [known vulnerability](/findings/vulnerability) rated critical. Actively exploited vulnerabilities are always rated critical, so they count too. |
 | `high` | A known vulnerability rated high or critical, actively exploited ones included. |
 | `eol` | A component [past its end of life](/findings/eol). A component that reaches its end of life within 90 days is reported, but it does not fail the build. |
