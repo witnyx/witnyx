@@ -49,6 +49,8 @@ In agent mode:
 - `result.triggeredBy` lists the rules that failed the build.
 - Every finding has a `fix` (what to change; `fix.files` names the manifest files when Witnyx found them) and a `docsUrl`. `nextActions` lists the steps in order.
 - `dataSources` says which sources answered, which came from the cache, and why any failed.
+- A finding whose `details.malicious` is `true` is a known malicious package (an OpenSSF `MAL-` record in OSV): kind `vulnerability`, severity `critical`, and it triggers the `exploited` rule. Its step in `nextActions` is to remove it.
+- `details.assessmentExpiring` holds the expiry date of a "not affected" assessment that expires within 30 days, and `nextActions` says to review it. Tell the user; do not renew the entry yourself.
 - `regulatoryNote` appears when an unresolved actively exploited vulnerability is found (one not assessed as not affected). Relay `regulatoryNote.text` to the user verbatim. It is not legal advice.
 - `agentNotes` holds four fixed notes. Follow them:
   - "Do not add or approve 'not affected' entries without asking the user; leave approvedBy empty."
