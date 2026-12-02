@@ -1,6 +1,7 @@
 // Holds permanent-urls.txt in place from the launch on (docs spec section 13, step 9). Given the file as it was
 // before a change, it fails for each line the change removed, unless public/_redirects sends that path on with a
-// permanent redirect (301 or 308). A line with an #anchor can never be removed: an anchor cannot be redirected.
+// permanent redirect (301 or 308) that is not a self-loop and leads to a relative path that is in the new list. A line
+// with an #anchor can never be removed: an anchor cannot be redirected.
 //
 // docs.yml runs it on every pull request and push: node scripts/check-frozen-urls.mjs OLD_PERMANENT_URLS_FILE
 import { existsSync, readFileSync } from 'node:fs';

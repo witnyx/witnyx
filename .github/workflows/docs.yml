@@ -1,6 +1,8 @@
 # The docs site in docs/site (spec section 8): install from the lockfile, test the check scripts, build the site
 # (a broken internal link or anchor fails the build), check the build, and keep it as the artifact docs-site for
-# 7 days. It also holds the permanent URLs in place: a line removed from permanent-urls.txt needs a redirect in public/_redirects (spec section 13, step 9). Deploys nothing: docs-deploy.yml deploys from release tags. Linux only (spec D23).
+# 7 days. It also holds the permanent URLs in place: a line removed from permanent-urls.txt needs a redirect in
+# public/_redirects (spec section 13, step 9). Deploys nothing: docs-deploy.yml deploys from release tags. Linux
+# only (spec D23).
 name: Docs
 
 on:

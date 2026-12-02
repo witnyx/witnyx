@@ -1,6 +1,6 @@
 # Witnyx docs site
 
-The source of `https://docs.witnyx.dev`, the documentation of the `witnyx` command-line tool. It is an [Astro Starlight](https://starlight.astro.build/) site. Nothing is deployed yet: the site is published at launch, and until then it is previewed locally.
+The source of `https://docs.witnyx.dev`, the documentation of the `witnyx` command-line tool. It is an [Astro Starlight](https://starlight.astro.build/) site. `docs-deploy.yml` deploys it to Cloudflare Pages from release tags: a published release goes to `docs.witnyx.dev`, and a manual run from a branch goes to the preview `preview.witnyx-docs.pages.dev`.
 
 ## Run it
 
@@ -80,10 +80,10 @@ pnpm check          # check-permanent-urls, check-no-third-party, check-contrast
 | `check-disclaimer.mjs` | A page in `dist/` does not carry the footer disclaimer exactly once, with exactly its text. Outside launch mode it also fails on a page without `<meta name="robots" content="noindex">` and on a `robots.txt` that is missing or does not disallow the whole site. `pnpm check:launch` runs it with `--launch`, which checks only the disclaimer. |
 | `write-headers.mjs` | Not a check: it fills `dist/_headers` for a launch build. It fails when a placeholder is missing, when the build has no inline script, or when a header grows past the 2,000 characters Pages accepts. |
 | `check-launch.mjs` | A launch-mode build still has an `AtLaunch` marker, a `noindex` tag, a `robots.txt` that disallows the whole site, no `dist/404.html`, or a `dist/_headers` with a placeholder left. Run it before a deployment: `pnpm build:launch && pnpm check:launch`, which first runs check-permanent-urls, check-no-third-party, check-schemas and check-disclaimer (`--launch`). A marker (`data-at-launch`) would fail it; none is left. |
-| `check-frozen-urls.mjs` | Given the old `permanent-urls.txt`, a line was removed and `public/_redirects` has no 301 or 308 rule for its path, or a line with an `#anchor` was removed at all. `docs.yml` runs it against the list before each change. |
+| `check-frozen-urls.mjs` | Given the old `permanent-urls.txt`, a line was removed and `public/_redirects` has no 301 or 308 rule for its path, or a line with an `#anchor` was removed at all. `docs.yml` runs it against the list before each change. A rule counts only if it is permanent, is not a self-loop, and leads to a relative path that is in the new list. |
 | `fetch-permanent-urls.mjs` | Run by hand after a deployment; it uses the network. A line of `permanent-urls.txt` does not answer 200, or one 301 or 308 to its trailing-slash form that answers 200, or its page lacks the `#anchor`. `--base` fetches the same paths from another host, such as the preview. |
 
-Each script prints one line when it passes. When it fails, it prints each problem and their number, and exits with 1. The `docs.yml` workflow runs `pnpm install --frozen-lockfile`, `pnpm test:scripts`, `pnpm build` and `pnpm check` on every push to `main` and every pull request that changes `docs/site/`, and keeps `dist/` as the artifact `docs-site` for 7 days. It deploys nothing.
+Each script prints one line when it passes. When it fails, it prints each problem and their number, and exits with 1. The `docs.yml` workflow runs `pnpm install --frozen-lockfile`, `pnpm test:scripts`, `pnpm build` and `pnpm check`, and the freeze check `check-frozen-urls.mjs` against the list before the change, on every push to `main` and every pull request that changes `docs/site/`, and keeps `dist/` as the artifact `docs-site` for 7 days. It deploys nothing. A moved URL's old address is checked by hand after the deploy with `curl -sI https://docs.witnyx.dev/<old path>` (expect one 301 or 308 to the new listed page); `fetch-permanent-urls.mjs` checks only the current list.
 
 ## Privacy and supply chain
 

@@ -1,10 +1,10 @@
 // Checks that a launch-mode build is ready to deploy (spec section 13, Plan D ruling 5). It fails on any element
 // with the data-at-launch attribute (the AtLaunch marker of a channel that does not work yet), any robots meta tag
-// that blocks indexing, and a robots.txt rule that disallows the whole site, it refuses a _worker.js or _routes.json, and it needs dist/404.html and a
-// dist/_headers whose hash placeholders write-headers.mjs has filled. A preview build has all three; a
-// launch-mode build (DOCS_LAUNCH=1) has only the markers, until each channel works and its marker is removed.
+// that blocks indexing, a robots.txt rule that disallows the whole site, and a _worker.js or _routes.json in the
+// build, and it needs dist/404.html and a dist/_headers whose hash placeholders write-headers.mjs has filled. A
+// preview build fails the robots checks and has no filled headers; a launch build has none of these problems.
 //
-// Run it after `DOCS_LAUNCH=1 pnpm build`: `pnpm check:launch`.
+// Run it after `pnpm build:launch`: `pnpm check:launch`.
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { SITE_DIR, decodeEntities, files, isMain, report, tags } from './shared.mjs';
@@ -44,7 +44,7 @@ export function headersProblems(text) {
 /** Checks the build in `root/dist`. */
 export function check(root) {
   const dist = join(root, 'dist');
-  if (!existsSync(dist)) return { problems: ['dist/ not found: run DOCS_LAUNCH=1 pnpm build first'] };
+  if (!existsSync(dist)) return { problems: ['dist/ not found: run pnpm build:launch first'] };
   const pages = files(dist, ['.html']);
   const problems = [];
   for (const file of pages) {

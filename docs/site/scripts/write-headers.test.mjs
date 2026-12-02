@@ -76,6 +76,6 @@ test('write fills dist/_headers from every page and refuses a second run', (t) =
 
 test('write needs the build, and main returns 1 without it', (t) => {
   t.mock.method(console, 'error', () => {});
-  assert.deepEqual(write(folder(t, {})).problems, ['dist/_headers not found: run DOCS_LAUNCH=1 pnpm build first']);
+  assert.deepEqual(write(folder(t, {})).problems, ['dist/_headers not found: run pnpm build:launch first']);
   assert.equal(main(folder(t, {})), 1);
 });

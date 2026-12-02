@@ -57,7 +57,7 @@ export function render(template, { scripts, styles }) {
 export function write(root) {
   const dist = join(root, 'dist');
   const target = join(dist, '_headers');
-  if (!existsSync(target)) return { problems: ['dist/_headers not found: run DOCS_LAUNCH=1 pnpm build first'] };
+  if (!existsSync(target)) return { problems: ['dist/_headers not found: run pnpm build:launch first'] };
   const pages = files(dist, ['.html']);
   const hashes = { scripts: new Set(), styles: new Set() };
   for (const page of pages) collect(readFileSync(join(dist, page), 'utf8'), hashes.scripts, hashes.styles);

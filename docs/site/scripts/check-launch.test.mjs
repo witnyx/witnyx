@@ -107,7 +107,7 @@ test('check refuses an advanced-mode worker or routes file in the build', (t) =>
 });
 
 test('check needs the build', (t) => {
-  assert.deepEqual(check(folder(t, {})).problems, ['dist/ not found: run DOCS_LAUNCH=1 pnpm build first']);
+  assert.deepEqual(check(folder(t, {})).problems, ['dist/ not found: run pnpm build:launch first']);
 });
 
 test('main returns 0 for a launch build and 1 for one AtLaunch marker', (t) => {
