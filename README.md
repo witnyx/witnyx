@@ -25,6 +25,8 @@ Exit codes: `0` the failure rule did not trigger (the report says when the check
 
 ## Uploading to the hosted service
 
+The hosted service is in development: it is not online yet, and its address may change before it is.
+
 `witnyx upload` sends an SBOM, and optionally the report that `check` wrote for it, to the hosted Witnyx service, which records the deploy. It needs a key in `WITNYX_API_KEY`; without one, nothing is sent. By default it never blocks a deploy: an upload that is not recorded prints a warning and exits 0, and once the key and the options were accepted, the failure is remembered and reported with the next upload that succeeds. `--require-upload` makes it exit 2 instead.
 
 ```bash
