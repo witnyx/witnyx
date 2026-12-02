@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0"
+         child.project.url.inherit.append.path="false"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
@@ -18,6 +19,28 @@
       <url>https://www.apache.org/licenses/LICENSE-2.0</url>
     </license>
   </licenses>
+
+  <developers>
+    <developer>
+      <id>deyaeddin</id>
+      <name>Deya Eddin</name>
+      <email>hello@witnyx.dev</email>
+      <url>https://witnyx.dev</url>
+    </developer>
+  </developers>
+
+  <!-- The append.path attributes stop Maven adding /witnyx-core and /witnyx-cli to the inherited addresses. -->
+  <scm child.scm.connection.inherit.append.path="false" child.scm.developerConnection.inherit.append.path="false"
+       child.scm.url.inherit.append.path="false">
+    <connection>scm:git:https://github.com/witnyx/witnyx.git</connection>
+    <developerConnection>scm:git:ssh://git@github.com/witnyx/witnyx.git</developerConnection>
+    <url>https://github.com/witnyx/witnyx</url>
+  </scm>
+
+  <issueManagement>
+    <system>GitHub</system>
+    <url>https://github.com/witnyx/witnyx/issues</url>
+  </issueManagement>
 
   <modules>
     <module>witnyx-core</module>
@@ -132,4 +155,80 @@
       </plugin>
     </plugins>
   </build>
+
+  <profiles>
+    <profile>
+      <!-- Maven Central (plan M8). Adds the sources and Javadoc JARs, signs every file with the release key from
+           MAVEN_GPG_KEY and MAVEN_GPG_PASSPHRASE (BouncyCastle: no gpg program, no keyring) and writes the bundle
+           target/central-publishing/central-bundle.zip. It never uploads: release.yml checks the bundle and then
+           uploads that file, and the deployment waits in the Central Portal until the owner presses Publish. -->
+      <id>central</id>
+      <properties>
+        <!-- The SBOM is a release asset already. Attached, it would be signed from outside the module's target
+             folder, which the signing plugin cannot do. -->
+        <cyclonedx.skipAttach>true</cyclonedx.skipAttach>
+      </properties>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-source-plugin</artifactId>
+            <version>3.4.0</version>
+            <executions>
+              <execution>
+                <id>attach-sources</id>
+                <goals>
+                  <goal>jar-no-fork</goal>
+                </goals>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-javadoc-plugin</artifactId>
+            <version>3.12.0</version>
+            <executions>
+              <execution>
+                <id>attach-javadocs</id>
+                <goals>
+                  <goal>jar</goal>
+                </goals>
+              </execution>
+            </executions>
+            <configuration>
+              <!-- Fail on a broken tag or bad HTML; don't list the hundred records without @param lines. -->
+              <doclint>all,-missing</doclint>
+              <quiet>true</quiet>
+            </configuration>
+          </plugin>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-gpg-plugin</artifactId>
+            <version>3.2.8</version>
+            <executions>
+              <execution>
+                <id>sign-artifacts</id>
+                <phase>verify</phase>
+                <goals>
+                  <goal>sign</goal>
+                </goals>
+                <configuration>
+                  <signer>bc</signer>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>org.sonatype.central</groupId>
+            <artifactId>central-publishing-maven-plugin</artifactId>
+            <version>0.12.0</version>
+            <extensions>true</extensions>
+            <configuration>
+              <skipUpload>true</skipUpload>
+            </configuration>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
 </project>

@@ -112,7 +112,7 @@ public final class ReportFindings {
     /**
      * What follows an assessed finding's ID and component, for the text and Markdown writers: ": justification",
      * then a parenthesis. An approved (not-affected) finding gets "approved by A on D; expires E". Any other
-     * finding is pending: "proposed by P; needs approvedBy from a person; <problem>", led by "pending human review"
+     * finding is pending: "proposed by P; needs approvedBy from a person; &lt;problem&gt;", led by "pending human review"
      * when {@code labelPending} is true (Markdown has no heading that says so). Our words are plain; each outside
      * value passes through {@code escape}, the writer's own.
      */
