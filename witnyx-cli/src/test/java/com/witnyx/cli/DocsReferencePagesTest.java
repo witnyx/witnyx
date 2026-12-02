@@ -222,9 +222,9 @@ class DocsReferencePagesTest {
         Map<String, List<String>> sections = new LinkedHashMap<>();
         DocsCoverageTest.sections(page).forEach((heading, lines) -> sections.put(DocsSite.anchor(heading), lines));
         Map<String, String> examples = Map.of("text", "text-failing.txt", "markdown", "markdown-failing.md",
-                "json", "json-failing.json", "sarif", "sarif-failing.sarif.json");
+                "html", "html-failing.html", "json", "json-failing.json", "sarif", "sarif-failing.sarif.json");
 
-        assertThat(sections.keySet()).containsSubsequence("text", "markdown", "json", "sarif");
+        assertThat(sections.keySet()).containsSubsequence("text", "markdown", "html", "json", "sarif");
         assertThat(examples).allSatisfy((format, example) -> {
             assertThat(DocsCoverageTest.importProblem(page, DocsSite.GENERATED.resolve("examples").resolve(example)))
                     .as(example).isEmpty();

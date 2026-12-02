@@ -1,21 +1,22 @@
 ---
 title: Report formats
-description: The four formats of the check report, text, Markdown, JSON and SARIF, with a real example of each and how to ask for it.
+description: The five formats of the check report, text, Markdown, HTML, JSON and SARIF, with a real example of each and how to ask for it.
 ---
 
 import { Code } from '@astrojs/starlight/components';
 import textFailing from '../../../generated/examples/text-failing.txt?raw';
 import markdownFailing from '../../../generated/examples/markdown-failing.md?raw';
+import htmlFailing from '../../../generated/examples/html-failing.html?raw';
 import jsonFailing from '../../../generated/examples/json-failing.json?raw';
 import sarifFailing from '../../../generated/examples/sarif-failing.sarif.json?raw';
 
-`witnyx check` writes one report, in up to four formats.
+`witnyx check` writes one report, in up to five formats.
 Standard output gets the text report, or the JSON report in agent mode.
-`--output FORMAT=PATH` also writes the report to a file, in the format that you name: `text`, `markdown`, `json` or `sarif`.
+`--output FORMAT=PATH` also writes the report to a file, in the format that you name: `text`, `markdown`, `html`, `json` or `sarif`.
 Repeat it for several files; one format may go to several files.
 
 ```sh
-witnyx check bom.json --output markdown=witnyx.md --output json=witnyx-report.json --output sarif=witnyx.sarif
+witnyx check bom.json --output markdown=witnyx.md --output html=witnyx-report.html --output json=witnyx-report.json --output sarif=witnyx.sarif
 ```
 
 `check` has no option that changes what standard output carries, other than agent mode: `--format` works only together with `--help`.
@@ -31,6 +32,7 @@ The test suite compares them with what `witnyx` writes, so they are the real out
 |---|---|---|
 | Text | A person, at a terminal or in a CI log | Standard output, or `--output text=PATH` |
 | Markdown | A pull-request comment or a GitHub job summary | `--output markdown=PATH` |
+| HTML | A person who reads the report away from the terminal, such as a customer, an auditor or a buyer; print it to PDF | `--output html=PATH` |
 | JSON | Programs and AI coding agents | `--output json=PATH`, or standard output in agent mode |
 | SARIF | Code scanning, such as GitHub code scanning | `--output sarif=PATH` |
 
@@ -61,6 +63,20 @@ Names that come from the software bill of materials (SBOM) appear only in code s
 Each list shows at most 10 items, then how many more there are, and the report stays within 60,000 characters; a longer one is cut and points to the JSON report.
 
 <Code code={markdownFailing} lang="md" title="Markdown report" />
+
+## HTML
+
+The HTML report is one page for a person who was not at the terminal: the customer a release goes to, or an auditor or a buyer who asks what was checked. Write it with `--output html=witnyx-report.html`.
+It holds the whole report, not a summary: every finding that the report lists, the SBOM quality field by field, the disclosure files, the assessments with who approved them and until when, every data source with its status, and the next steps.
+It adds nothing that the JSON report does not hold, and the JSON report stays the record for programs.
+
+The file loads nothing.
+Its styles are inside it, it has no script, image or font, and a Content-Security-Policy in the page keeps it that way.
+Names that come from the SBOM are shown as text, so an SBOM cannot add HTML or links to the page; the only links go to [OSV](https://osv.dev) and to these docs.
+Statuses are words, such as FAIL and WARN, so the page reads the same on paper.
+To make a PDF, open the file in a browser and print it to PDF; the page has print rules for A4.
+
+<Code code={htmlFailing} lang="html" title="HTML report" />
 
 ## JSON
 

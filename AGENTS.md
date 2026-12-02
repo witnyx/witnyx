@@ -235,7 +235,7 @@ for test in scripts/*.test.sh; do bash "$test"; done
 
 ### Outside text
 
-Text from an SBOM, a feed, a config file, a repository file or path, an environment variable, a URL or an error message is outside text. Print it on a terminal or in a text file only through `TerminalText.safe`. Put it in Markdown only through `MarkdownText.code`. JSON on standard output goes through `JsonOutput.write(document, true)`, which writes ASCII only.
+Text from an SBOM, a feed, a config file, a repository file or path, an environment variable, a URL or an error message is outside text. Print it on a terminal or in a text file only through `TerminalText.safe`. Put it in Markdown only through `MarkdownText.code`, and in HTML only through `HtmlText.text`. JSON on standard output goes through `JsonOutput.write(document, true)`, which writes ASCII only.
 
 ### Invisible characters
 
