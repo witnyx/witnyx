@@ -93,7 +93,8 @@ class UploadClientTest {
     private static final byte[] SBOM = "{\"bomFormat\":\"CycloneDX\",\"specVersion\":\"1.6\"}".getBytes(US_ASCII);
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
-    private static final String RATE_HINT = "Each key may upload 60 times an hour; upload again later.";
+    private static final String RATE_HINT = "The service limits uploads: 60 an hour for each key, and only a few at a"
+            + " time. Upload again later; if the service names an unknown or revoked key, check WITNYX_API_KEY.";
     private static final String UPGRADE_HINT =
             "The service refused what this version of witnyx sent; upgrade witnyx if a newer version exists.";
     private static final String MAYBE_RECORDED_HINT =
@@ -946,8 +947,9 @@ class UploadClientTest {
                     + " version exists.",
             "404|Not Found|Check the service's address: HOST has no upload endpoint at /api/v1/deploys.",
             "405|Method Not Allowed|Check the service's address: HOST has no upload endpoint at /api/v1/deploys.",
-            "413|Content Too Large|The upload is over the service's size limits: the SBOM may hold at most 50 MiB and"
-                    + " the report 8 MiB.",
+            "413|Content Too Large|The upload is over one of the service's limits: at most 50 MiB for the SBOM, 8 MiB"
+                    + " for the report and 64 KiB for the metadata, and a cap on the values each may hold. The"
+                    + " service's message says which.",
             "415|Unsupported Media Type|The service refused what this version of witnyx sent; upgrade"
                     + " witnyx if a newer version exists."})
     void otherClientErrorsAreRejectedAndASpringBootErrorPageGivesNoServiceCode(int status, String error,

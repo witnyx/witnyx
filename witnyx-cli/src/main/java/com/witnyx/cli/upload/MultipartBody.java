@@ -13,7 +13,7 @@ import java.util.random.RandomGenerator;
  * The body of an upload: {@code multipart/form-data} with the parts {@code metadata}, {@code sbom} and, when there is
  * one, {@code report}, in that order (upload contract, version 1; Plan U ruling 3). {@code sbom} and {@code report}
  * are file parts with the fixed file names {@code sbom} and {@code report.json}: without a file name the service's
- * servlet container treats a part as a form field, and form fields together may not exceed 2 MB. The local paths
+ * servlet container treats a part as a form field, and form fields together may not exceed 72 KiB. The local paths
  * are never sent. Lines end in CRLF.
  *
  * <p>The body is assembled without copying the SBOM: the parts are kept as the caller's arrays, unchanged. Each part's
