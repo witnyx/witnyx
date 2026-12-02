@@ -208,7 +208,7 @@ mvn -o -q test -pl witnyx-core -Dtest=ClassName
 mvn -o -q install -pl witnyx-core -DskipTests && mvn -o -q test -pl witnyx-cli -Dtest=ClassName -Dsurefire.failIfNoSpecifiedTests=false
 ```
 
-The release scripts in `scripts/` (the release decision, the glibc guard and the notices) have their own tests; `ci.yml` runs them with shellcheck:
+The release scripts in `scripts/` (the release decision, the glibc guard, the notices, the Central bundle check and the Maven retry) have their own tests; `ci.yml` runs them with shellcheck:
 
 ```bash
 for test in scripts/*.test.sh; do bash "$test"; done
