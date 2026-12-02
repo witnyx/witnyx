@@ -181,7 +181,7 @@ class CheckCommandTest {
         assertThat(exitCode).isEqualTo(2);
         assertThat(err.toString())
                 .contains("error WX-CONFIG: --output 'pdf=report.pdf' has an unknown format 'pdf'.")
-                .contains("hint: Supported formats: text, markdown, sarif, json.");
+                .contains("hint: Supported formats: text, markdown, html, sarif, json.");
         assertThat(out.toString()).isEmpty();
         // --output itself was wrong, so not even the error document is written (ruling 15).
         assertThat(json).doesNotExist();
@@ -691,10 +691,11 @@ class CheckCommandTest {
         Path markdown = dir.resolve("out/summary.md");
         Path sarif = dir.resolve("out/report.sarif");
         Path text = dir.resolve("out/report.txt");
+        Path html = dir.resolve("out/report.html");
 
         int exitCode = run(withFeeds("check", sbomFile().toString(), "--output", "json=" + json,
                 "--output", "JSON=" + jsonCopy, "--output", "markdown=" + markdown, "--output", "sarif=" + sarif,
-                "--output", "text=" + text));
+                "--output", "text=" + text, "--output", "html=" + html));
 
         assertThat(exitCode).isEqualTo(1);
         assertThat(Files.readString(jsonCopy)).isEqualTo(Files.readString(json));
@@ -706,6 +707,8 @@ class CheckCommandTest {
                 .path("ruleId").asText()).isEqualTo("exploited");
         // The text file and the terminal get the same plain text.
         assertThat(Files.readString(text)).isEqualTo(out.toString());
+        assertThat(Files.readString(html)).startsWith("<!doctype html>")
+                .contains("<code>CVE-2021-44228</code>", "Content-Security-Policy").endsWith("</html>\n");
     }
 
     @Test

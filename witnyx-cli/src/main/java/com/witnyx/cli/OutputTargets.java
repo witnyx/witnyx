@@ -20,7 +20,7 @@ import java.util.Map;
 final class OutputTargets {
 
     enum Format {
-        TEXT, MARKDOWN, SARIF, JSON;
+        TEXT, MARKDOWN, HTML, SARIF, JSON;
 
         String id() {
             return name().toLowerCase(Locale.ROOT);
@@ -28,7 +28,7 @@ final class OutputTargets {
     }
 
     private static final String FORMAT_HINT =
-            "Write FORMAT=PATH with FORMAT text, markdown, sarif or json, for example --output json=report.json.";
+            "Write FORMAT=PATH with FORMAT text, markdown, html, sarif or json, for example --output json=report.json.";
 
     private OutputTargets() {
     }
@@ -54,7 +54,7 @@ final class OutputTargets {
                     .filter(f -> f.id().equalsIgnoreCase(name))
                     .findFirst()
                     .orElseThrow(() -> error("--output '" + output + "' has an unknown format '" + name + "'.",
-                            "Supported formats: text, markdown, sarif, json."));
+                            "Supported formats: text, markdown, html, sarif, json."));
             if (path.isEmpty()) {
                 throw error("--output '" + output + "' has no path.", FORMAT_HINT);
             }

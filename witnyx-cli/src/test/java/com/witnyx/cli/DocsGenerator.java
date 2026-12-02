@@ -55,6 +55,7 @@ final class DocsGenerator {
         examples.put("text-incomplete.txt", "/golden/text/incomplete.txt");
         examples.put("text-assessed.txt", "/golden/text/assessed.txt");
         examples.put("markdown-failing.md", "/golden/markdown/failing.md");
+        examples.put("html-failing.html", "/golden/html/failing.html");
         examples.put("json-failing.json", "/golden/json/failing.json");
         examples.put("sarif-failing.sarif.json", "/golden/sarif/failing.sarif.json");
         return examples;

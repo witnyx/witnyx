@@ -325,7 +325,8 @@ class DocsGeneratedTest {
         assertThat(files.keySet().stream().filter(name -> name.startsWith("examples/"))).containsExactlyInAnyOrder(
                 "examples/text-failing.txt", "examples/text-passing.txt", "examples/text-incomplete.txt",
                 "examples/text-assessed.txt",
-                "examples/markdown-failing.md", "examples/json-failing.json", "examples/sarif-failing.sarif.json");
+                "examples/markdown-failing.md", "examples/html-failing.html", "examples/json-failing.json",
+                "examples/sarif-failing.sarif.json");
     }
 
     @Test

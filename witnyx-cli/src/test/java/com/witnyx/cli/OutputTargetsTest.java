@@ -15,7 +15,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class OutputTargetsTest {
 
     private static final String FORMAT_HINT =
-            "Write FORMAT=PATH with FORMAT text, markdown, sarif or json, for example --output json=report.json.";
+            "Write FORMAT=PATH with FORMAT text, markdown, html, sarif or json, for example --output json=report.json.";
 
     private static void assertError(List<String> outputs, String message, String hint) {
         assertThatThrownBy(() -> OutputTargets.parse(outputs))
@@ -34,19 +34,21 @@ class OutputTargetsTest {
     @Test
     void parsesEveryFormatIgnoringCaseAndSpacesInFirstSeenOrder() {
         Map<Format, List<Path>> targets = OutputTargets.parse(List.of("json=report.json", " Markdown = summary.md",
-                "SARIF=out/report.sarif", "text=report.txt"));
+                "SARIF=out/report.sarif", "text=report.txt", "HTML=out/report.html"));
 
-        assertThat(targets.keySet()).containsExactly(Format.JSON, Format.MARKDOWN, Format.SARIF, Format.TEXT);
+        assertThat(targets.keySet()).containsExactly(Format.JSON, Format.MARKDOWN, Format.SARIF, Format.TEXT,
+                Format.HTML);
         assertThat(targets.get(Format.JSON)).containsExactly(Path.of("report.json"));
         assertThat(targets.get(Format.MARKDOWN)).containsExactly(Path.of("summary.md"));
         assertThat(targets.get(Format.SARIF)).containsExactly(Path.of("out/report.sarif"));
         assertThat(targets.get(Format.TEXT)).containsExactly(Path.of("report.txt"));
+        assertThat(targets.get(Format.HTML)).containsExactly(Path.of("out/report.html"));
     }
 
     @Test
     void namesEachFormatInLowerCase() {
         assertThat(List.of(Format.values())).extracting(Format::id)
-                .containsExactly("text", "markdown", "sarif", "json");
+                .containsExactly("text", "markdown", "html", "sarif", "json");
     }
 
     @Test
@@ -83,7 +85,7 @@ class OutputTargetsTest {
     @Test
     void rejectsAnUnknownFormat() {
         assertError(List.of("pdf=report.pdf"), "--output 'pdf=report.pdf' has an unknown format 'pdf'.",
-                "Supported formats: text, markdown, sarif, json.");
+                "Supported formats: text, markdown, html, sarif, json.");
     }
 
     @Test
