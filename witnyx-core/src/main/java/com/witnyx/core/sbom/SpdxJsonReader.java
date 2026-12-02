@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.witnyx.core.json.JsonFields;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -24,11 +25,15 @@ public final class SpdxJsonReader {
             }
         }
 
-        Map<String, JsonNode> packages = new LinkedHashMap<>();
+        // Every package is kept, even one whose SPDXID is missing or used twice: a broken SBOM must not hide a
+        // package from the checks.
+        List<JsonNode> packages = new ArrayList<>();
+        Set<String> ids = new HashSet<>();
         for (JsonNode p : root.path("packages")) {
+            packages.add(p);
             String id = JsonFields.textOrNull(p, "SPDXID");
             if (id != null) {
-                packages.put(id, p);
+                ids.add(id);
             }
         }
 
@@ -59,13 +64,17 @@ public final class SpdxJsonReader {
         Map<String, List<String>> dependencies = new LinkedHashMap<>();
         edges.forEach((ref, on) -> dependencies.put(ref, List.copyOf(on)));
 
-        String rootRef = described.stream().filter(packages::containsKey).findFirst().orElse(null);
-        JsonNode rootPackage = rootRef == null ? null : packages.get(rootRef);
+        String rootRef = described.stream().filter(ids::contains).findFirst().orElse(null);
 
+        // The product is the first package with the described SPDXID, as in SpdxJsonFacts; any later package with
+        // that SPDXID is a component.
+        JsonNode rootPackage = null;
         List<Component> components = new ArrayList<>();
-        for (Map.Entry<String, JsonNode> entry : packages.entrySet()) {
-            if (!entry.getKey().equals(rootRef)) {
-                components.add(component(entry.getValue()));
+        for (JsonNode p : packages) {
+            if (rootPackage == null && rootRef != null && rootRef.equals(JsonFields.textOrNull(p, "SPDXID"))) {
+                rootPackage = p;
+            } else {
+                components.add(component(p));
             }
         }
 

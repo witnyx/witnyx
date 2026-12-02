@@ -118,4 +118,52 @@ class SpdxJsonReaderTest {
         assertThat(sbom.rootRef()).isNull();
         assertThat(sbom.components()).extracting(Component::name).containsExactly("app", "a", "b");
     }
+
+    // An SPDXID must be unique and present, but a broken SBOM must not hide a package from the checks.
+    private static final String BROKEN_IDS_SPDX = """
+            {
+              "spdxVersion": "SPDX-2.3",
+              "SPDXID": "SPDXRef-DOCUMENT",
+              "documentDescribes": ["SPDXRef-app"],
+              "packages": [
+                {"SPDXID": "SPDXRef-app", "name": "app", "versionInfo": "1.0"},
+                {"SPDXID": "SPDXRef-lib", "name": "log4j-core", "versionInfo": "2.14.1",
+                 "externalRefs": [{"referenceType": "purl",
+                                   "referenceLocator": "pkg:maven/org.apache.logging.log4j/log4j-core@2.14.1"}]},
+                {"SPDXID": "SPDXRef-lib", "name": "commons-text", "versionInfo": "1.10.0"},
+                {"name": "no-id", "versionInfo": "3"},
+                {"SPDXID": "SPDXRef-app", "name": "hidden-as-product", "versionInfo": "4"}
+              ]
+            }
+            """;
+
+    @Test
+    void keepsEveryPackageThatSharesAnSpdxId() throws Exception {
+        Sbom sbom = read(BROKEN_IDS_SPDX);
+
+        assertThat(sbom.components()).extracting(Component::name).contains("log4j-core", "commons-text");
+        assertThat(named(sbom, "log4j-core").purl()).isNotNull();
+    }
+
+    @Test
+    void keepsAPackageWithoutAnSpdxId() throws Exception {
+        assertThat(named(read(BROKEN_IDS_SPDX), "no-id").ref()).isNull();
+    }
+
+    @Test
+    void takesTheFirstPackageWithTheDescribedIdAsTheProduct() throws Exception {
+        Sbom sbom = read(BROKEN_IDS_SPDX);
+
+        assertThat(sbom.productName()).isEqualTo("app");
+        assertThat(sbom.components()).extracting(Component::name)
+                .containsExactly("log4j-core", "commons-text", "no-id", "hidden-as-product");
+    }
+
+    @Test
+    void theFactsListTheSamePackagesAsTheReader() throws Exception {
+        Sbom sbom = read(BROKEN_IDS_SPDX);
+
+        assertThat(sbom.facts().components()).extracting(ComponentFacts::name)
+                .containsExactly("app", "log4j-core", "commons-text", "no-id", "hidden-as-product");
+    }
 }

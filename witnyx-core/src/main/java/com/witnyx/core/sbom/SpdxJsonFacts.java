@@ -44,11 +44,9 @@ final class SpdxJsonFacts {
         JsonNode product = null;
         List<JsonNode> others = new ArrayList<>();
         for (JsonNode p : root.path("packages")) {
+            // Like the reader, keep a package whose SPDXID is missing or used twice.
             String id = JsonFields.textOrNull(p, "SPDXID");
-            if (id == null) {
-                continue; // the reader skips packages without an SPDXID too
-            }
-            if (product == null && id.equals(rootRef)) {
+            if (product == null && rootRef != null && rootRef.equals(id)) {
                 product = p;
             } else {
                 others.add(p);
@@ -166,7 +164,7 @@ final class SpdxJsonFacts {
             }
         }
 
-        b.dependenciesListed = withOutgoingEdge.contains(b.ref);
+        b.dependenciesListed = b.ref != null && withOutgoingEdge.contains(b.ref);
         b.dependencyCompleteness = ComponentFacts.NOT_EXPRESSIBLE;
 
         ComponentFacts.Builder.add(b.concludedLicenses, JsonFields.textOrNull(p, "licenseConcluded"));
