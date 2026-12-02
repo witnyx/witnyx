@@ -16,21 +16,27 @@ function normal(path) {
   return path.replace(/\/+$/, '') || '/';
 }
 
-/** The source paths of the permanent rules (301 or 308) of a _redirects file, without a trailing slash. */
-export function redirectedPaths(text) {
-  const paths = new Set();
+/** The permanent rules (301 or 308) of a _redirects file: source path (no trailing slash) to destination, as written. */
+export function redirects(text) {
+  const rules = new Map();
   for (const line of lines(text)) {
-    const [from, , status] = line.split(/\s+/);
-    if (status === '301' || status === '308') paths.add(normal(from));
+    const [from, to, status] = line.split(/\s+/);
+    if (status === '301' || status === '308') rules.set(normal(from), to);
   }
-  return paths;
+  return rules;
+}
+
+/** The source paths of the permanent rules of a _redirects file, without a trailing slash. */
+export function redirectedPaths(text) {
+  return new Set(redirects(text).keys());
 }
 
 /** What the change from `before` to the site's permanent-urls.txt removed without a redirect. */
 export function check(root, before) {
   const now = new Set(lines(readFileSync(join(root, 'permanent-urls.txt'), 'utf8')));
+  const kept = new Set([...now].map((url) => normal(url.startsWith(SITE) ? url.slice(SITE.length) : url)));
   const file = join(root, 'public', '_redirects');
-  const redirected = redirectedPaths(existsSync(file) ? readFileSync(file, 'utf8') : '');
+  const rules = redirects(existsSync(file) ? readFileSync(file, 'utf8') : '');
   const problems = [];
   for (const url of lines(before)) {
     if (now.has(url)) continue;
@@ -39,8 +45,16 @@ export function check(root, before) {
       continue;
     }
     const path = url.startsWith(SITE) ? url.slice(SITE.length) : url;
-    if (!redirected.has(normal(path))) {
+    const from = normal(path);
+    if (!rules.has(from)) {
       problems.push(`${url} was removed without a 301 or 308 rule for ${path} in public/_redirects`);
+      continue;
+    }
+    const to = rules.get(from);
+    if (to !== undefined && to.startsWith('/') && !to.startsWith('//') && normal(to) === from) {
+      problems.push(`${url} was removed, but its rule for ${path} sends it to itself`);
+    } else if (to === undefined || !to.startsWith('/') || to.startsWith('//') || !kept.has(normal(to))) {
+      problems.push(`${url} was removed, but its rule sends ${path} to ${to}, which is not a relative path of a page in permanent-urls.txt`);
     }
   }
   return { problems, passed: `No permanent URL was removed without a redirect (${now.size} URLs).` };

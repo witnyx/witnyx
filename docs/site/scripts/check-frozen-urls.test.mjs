@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { check, main, redirectedPaths } from './check-frozen-urls.mjs';
+import { check, main, redirectedPaths, redirects } from './check-frozen-urls.mjs';
 import { SITE } from './shared.mjs';
 
 function folder(t, tree) {
@@ -40,6 +40,26 @@ test('check fails for a page removed without a redirect and for any removed anch
     `${SITE}/config was removed without a 301 or 308 rule for /config in public/_redirects`,
     `${SITE}/reference/errors#wx-config was removed: an anchor cannot be redirected, so its line stays`,
   ]);
+});
+
+test('redirects maps each permanent rule to its destination', () => {
+  assert.deepEqual([...redirects('/a /b 301\n/c/ /d 308\n/e /f 302\n')], [['/a', '/b'], ['/c', '/d']]);
+});
+
+test('check does not accept a self-loop or a destination that is not in the list', (t) => {
+  const list = [`${SITE}/findings/exploited`, `${SITE}/configuration`].join('\n');
+  const loop = folder(t, { 'permanent-urls.txt': list, 'public/_redirects': '/config /config/ 301\n' });
+  assert.deepEqual(check(loop, BEFORE).problems, [
+    `${SITE}/config was removed, but its rule for /config sends it to itself`,
+    `${SITE}/reference/errors#wx-config was removed: an anchor cannot be redirected, so its line stays`,
+  ]);
+  for (const to of ['/nowhere', 'https://example.com/configuration', '//example.com/configuration']) {
+    const root = folder(t, { 'permanent-urls.txt': list, 'public/_redirects': `/config ${to} 308\n` });
+    assert.deepEqual(check(root, BEFORE).problems, [
+      `${SITE}/config was removed, but its rule sends /config to ${to}, which is not a relative path of a page in permanent-urls.txt`,
+      `${SITE}/reference/errors#wx-config was removed: an anchor cannot be redirected, so its line stays`,
+    ], to);
+  }
 });
 
 test('main needs the old file', (t) => {
