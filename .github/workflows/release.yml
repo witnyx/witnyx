@@ -2,9 +2,11 @@
 # NOTICE and SHA256SUMS, and the image for linux/amd64 and linux/arm64. scripts/release-plan.sh decides what else a
 # run does, and its header states the rules:
 # - a pushed plain vX.Y.Z tag publishes: it signs SHA256SUMS, attests every asset, pushes, signs and attests the
-#   image, and creates a draft release, which the owner publishes;
+#   image, and creates a draft release, which the owner publishes; it also uploads the Maven Central bundle, which
+#   waits in the Central Portal until the owner presses Publish (plan M8);
 # - a tag with a pre-release part (v0.1.0-rc.1) and a manual run with dry-run ticked are rehearsals: they publish
-#   nothing and keep the bundle as the workflow artifact witnyx-release for 7 days (spec D23);
+#   nothing and keep the bundle as the workflow artifact witnyx-release, and the signed Maven Central bundle as
+#   witnyx-central-bundle, for 7 days (spec D23);
 # - publishing the draft release starts this workflow again, and that run only bumps the Homebrew tap.
 # Release jobs restore no cache (no actions/cache, no cache: on setup-java): a tag run can restore caches that main's
 # workflows wrote, and a poisoned ~/.m2 entry would run inside the build whose output is signed and attested.
@@ -146,8 +148,12 @@ jobs:
           java-version: '25'
       - name: Set the version from the tag
         run: mvn -B -q org.codehaus.mojo:versions-maven-plugin:2.25.3:set "-DnewVersion=$VERSION" -DgenerateBackupPoms=false
+      # The tagged commit's time is the build time, so the JAR is reproducible and the central job can prove that its
+      # JAR is this one (plan M8); it is also the SBOM's timestamp.
+      - name: Set the build time to the tagged commit's time
+        run: echo "BUILD_TIME=$(TZ=UTC0 git log -1 --format=%cd --date=format-local:%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_ENV"
       - name: Build and test the JAR and the SBOM
-        run: mvn -B verify
+        run: mvn -B verify "-Dproject.build.outputTimestamp=$BUILD_TIME"
       - name: Bundle the JAR, LICENSE, NOTICE and the SBOM
         run: |
           JAR="witnyx-cli/target/witnyx-cli-$VERSION.jar"
@@ -157,8 +163,7 @@ jobs:
           cp "$JAR" LICENSE dist/
           bash scripts/notice.sh build "$JAR" dist/NOTICE
           # The SBOM's timestamp is the tagged commit's time, so a rebuild of the same tag gives the same file.
-          created=$(TZ=UTC0 git log -1 --format=%cd --date=format-local:%Y-%m-%dT%H:%M:%SZ)
-          jq --arg created "$created" '.metadata.timestamp = $created' target/witnyx-sbom.cdx.json > dist/witnyx-sbom.cdx.json
+          jq --arg created "$BUILD_TIME" '.metadata.timestamp = $created' target/witnyx-sbom.cdx.json > dist/witnyx-sbom.cdx.json
           jq -e --arg v "$VERSION" '.metadata.component.name == "witnyx-cli" and .metadata.component.version == $v and (.metadata.timestamp | test("^[0-9]{4}-"))' dist/witnyx-sbom.cdx.json
       - name: Check our own SBOM with our own tool
         run: java -jar "dist/witnyx-cli-$VERSION.jar" check dist/witnyx-sbom.cdx.json --fail-on exploited --no-agent
@@ -168,6 +173,84 @@ jobs:
           path: dist/
           if-no-files-found: error
           retention-days: 7
+
+  # Maven Central (plan M8, spec D28). Builds, signs and bundles witnyx-parent, witnyx-core and witnyx-cli from the
+  # tagged commit with the commit's time as the build time, so its CLI JAR comes out byte for byte the jar job's. It
+  # checks that, and the bundle's file list, before anything leaves the runner. A publishing run then uploads that
+  # same bundle as a user-managed deployment, which waits, validated, in the Central Portal until the owner presses
+  # Publish. A rehearsal signs and keeps the bundle and uploads nothing. No cache, as in every release job.
+  central:
+    needs: [plan, jar]
+    if: needs.plan.outputs.build == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+      PUBLISH: ${{ needs.plan.outputs.publish }}
+      BUNDLE: target/central-publishing/central-bundle.zip
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Set the version from the tag
+        run: mvn -B -q org.codehaus.mojo:versions-maven-plugin:2.25.3:set "-DnewVersion=$VERSION" -DgenerateBackupPoms=false
+      - name: Set the build time to the tagged commit's time
+        run: echo "BUILD_TIME=$(TZ=UTC0 git log -1 --format=%cd --date=format-local:%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_ENV"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: witnyx-jar
+          path: jar-bundle
+      - name: Build, sign and bundle for Maven Central
+        env:
+          MAVEN_GPG_KEY: ${{ secrets.MAVEN_GPG_KEY }}
+          MAVEN_GPG_PASSPHRASE: ${{ secrets.MAVEN_GPG_PASSPHRASE }}
+        run: |
+          if [ -z "$MAVEN_GPG_KEY" ] || [ -z "$MAVEN_GPG_PASSPHRASE" ]; then
+            echo "MAVEN_GPG_KEY or MAVEN_GPG_PASSPHRASE is not set on this repository (plan M8, Task 5)" >&2
+            exit 1
+          fi
+          mvn -B -Pcentral deploy -DskipTests "-Dproject.build.outputTimestamp=$BUILD_TIME"
+      - name: The CLI JAR for Maven Central is the release JAR
+        run: cmp "witnyx-cli/target/witnyx-cli-$VERSION.jar" "jar-bundle/witnyx-cli-$VERSION.jar"
+      - name: Check the bundle's files
+        run: bash scripts/central-bundle-check.sh "$BUNDLE" "$VERSION" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: witnyx-central-bundle
+          path: ${{ env.BUNDLE }}
+          if-no-files-found: error
+          retention-days: 7
+      # The Central Publisher API. The bearer token is the base64 of the portal token's username:password, and the
+      # answer is the new deployment's id. USER_MANAGED: nothing is published until the owner presses Publish.
+      - name: Upload the bundle to the Central Portal (it waits there for the owner)
+        if: env.PUBLISH == 'true'
+        env:
+          CENTRAL_TOKEN_USERNAME: ${{ secrets.CENTRAL_TOKEN_USERNAME }}
+          CENTRAL_TOKEN_PASSWORD: ${{ secrets.CENTRAL_TOKEN_PASSWORD }}
+        run: |
+          if [ -z "$CENTRAL_TOKEN_USERNAME" ] || [ -z "$CENTRAL_TOKEN_PASSWORD" ]; then
+            echo "CENTRAL_TOKEN_USERNAME or CENTRAL_TOKEN_PASSWORD is not set on this repository (plan M8, Task 5)" >&2
+            exit 1
+          fi
+          token=$(printf '%s:%s' "$CENTRAL_TOKEN_USERNAME" "$CENTRAL_TOKEN_PASSWORD" | base64 -w0)
+          echo "::add-mask::$token"
+          id=$(curl --fail-with-body --silent --show-error --request POST \
+            --header "Authorization: Bearer $token" \
+            --form "bundle=@$BUNDLE" \
+            "https://central.sonatype.com/api/v1/publisher/upload?name=witnyx-$VERSION&publishingType=USER_MANAGED")
+          if ! [[ "$id" =~ ^[0-9a-f-]{36}$ ]]; then
+            echo "the Central Portal answered: $id" >&2
+            exit 1
+          fi
+          echo "Maven Central: deployment witnyx-$VERSION ($id) waits in the Central Portal for Publish." \
+            | tee -a "$GITHUB_STEP_SUMMARY"
 
   image:
     name: image (${{ matrix.platform }})
