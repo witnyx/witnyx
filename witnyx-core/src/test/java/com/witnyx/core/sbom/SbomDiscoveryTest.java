@@ -121,7 +121,7 @@ class SbomDiscoveryTest {
             assertThat(e.getMessage()).isEqualTo("No SBOM found in " + repo + ". " + LOOKED_FOR);
             assertThat(e.hint()).isEqualTo("Pass the SBOM's path, or - to read it from standard input. "
                     + SbomLoader.GENERATE_HINT);
-            assertThat(e.hint()).contains("syft dir:. -o cyclonedx-json=bom.json");
+            assertThat(e.hint()).contains("syft dir:. -o cyclonedx-json@1.6=bom.json");
         });
     }
 

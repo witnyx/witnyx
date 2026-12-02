@@ -17,7 +17,7 @@ Witnyx checks an SBOM for actively exploited vulnerabilities, end-of-life compon
 1. Build the project, then create or refresh its SBOM. An SBOM made before the build often misses dependencies. If the project has no SBOM tool, ask the user which one to use; syft is one option:
 
    ```bash
-   syft dir:. -o cyclonedx-json=bom.json
+   syft dir:. -o cyclonedx-json@1.6=bom.json
    ```
 
 2. Run the check in agent mode from the repository root:
