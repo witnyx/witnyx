@@ -108,3 +108,9 @@ export function isMain(url, argv = process.argv) {
     return false;
   }
 }
+
+/** Where the JSON Schemas' `$id`s point: the website host, which redirects /schemas/* to this site. */
+export const SCHEMA_BASE = 'https://witnyx.dev/schemas/';
+
+/** The six schemas the CLI bundles, by the name `witnyx schema` takes. */
+export const SCHEMA_KINDS = ['report', 'error', 'config', 'init', 'help', 'upload'];

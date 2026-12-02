@@ -26,6 +26,7 @@ When Astro detects an AI coding agent, `pnpm dev` and `pnpm preview` start their
 | `src/components/AtLaunch.astro` | The "Available at launch" marker for channels that work only from launch. |
 | `src/styles/brand.css` | The brand's fonts and colours on Starlight's variables. |
 | `src/styles/contrast-pairs.json` | Every text and background colour pair the site uses, with the contrast ratio each needs. |
+| `src/pages/schemas/[kind]/v1.json.ts` | Serves the six JSON Schemas at `/schemas/<kind>/v1.json`, as `src/generated/schemas/` holds them. Their `$id` is `https://witnyx.dev/schemas/<kind>/v1.json`; the website redirects there to here. |
 | `src/pages/robots.txt.ts` | `/robots.txt`, which depends on launch mode. |
 | `src/assets/brand/`, `public/fonts/`, `public/favicon.svg` | Logo, fonts and favicon, copied from the brand repository. |
 
@@ -76,6 +77,7 @@ pnpm check          # check-permanent-urls, check-no-third-party, check-contrast
 | `check-permanent-urls.mjs` | A line of `permanent-urls.txt` does not start with `https://docs.witnyx.dev/`, has no page in `dist/`, or names an `#anchor` that no element of its page has as `id`. The CLI prints these URLs, so they never move. |
 | `check-no-third-party.mjs` | A page or stylesheet in `dist/` loads anything from another host: a script, image, stylesheet or other `<link>`, frame, media file, object, CSS `@import` or `url()`. Links (`<a href>`), `<meta>` tags and the canonical, alternate and sitemap `<link>`s are allowed. |
 | `check-contrast.mjs` | A pair of `src/styles/contrast-pairs.json` is below its `min` contrast ratio (WCAG 2.2), or names a variable that its theme's block in `brand.css` does not set as a `#RRGGBB` colour. It reads the sources, so it needs no build. |
+| `check-schemas.mjs` | A schema in `dist/schemas/` is missing, differs from its generated file, or has an `$id` other than `https://witnyx.dev/schemas/<kind>/v1.json`. |
 | `check-disclaimer.mjs` | A page in `dist/` does not carry the footer disclaimer exactly once, with exactly its text. Outside launch mode it also fails on a page without `<meta name="robots" content="noindex">` and on a `robots.txt` that is missing or does not disallow the whole site. `pnpm check:launch` runs it with `--launch`, which checks only the disclaimer. |
 | `write-headers.mjs` | Not a check: it fills `dist/_headers` for a launch build. It fails when a placeholder is missing, when the build has no inline script, or when a header grows past the 2,000 characters Pages accepts. |
 | `check-launch.mjs` | A launch-mode build still has an `AtLaunch` marker, a `noindex` tag, a `robots.txt` that disallows the whole site, no `dist/404.html`, or a `dist/_headers` with a placeholder left. Run it before a deployment: `pnpm build:launch && pnpm check:launch`, which first checks the disclaimer. Until every channel works, it fails on the markers. |
