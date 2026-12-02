@@ -63,12 +63,12 @@ It leaves out the `noindex` tag, and its `/robots.txt` allows crawling and names
 
 ## Checks
 
-The build itself fails on a broken internal link or anchor. Five scripts in `scripts/` check what the build cannot. They use only Node's built-in modules, and each has its tests next to it (`scripts/*.test.mjs`).
+The build itself fails on a broken internal link or anchor. Nine scripts in `scripts/` check what the build cannot, or write what it needs. They use only Node's built-in modules, and each has its tests next to it (`scripts/*.test.mjs`).
 
 ```bash
 pnpm test:scripts   # the scripts' own tests
 pnpm build
-pnpm check          # check-permanent-urls, check-no-third-party, check-contrast and check-disclaimer, in that order
+pnpm check          # check-permanent-urls, check-no-third-party, check-contrast, check-disclaimer and check-schemas, in that order
 ```
 
 | Script | Fails when |
@@ -79,7 +79,7 @@ pnpm check          # check-permanent-urls, check-no-third-party, check-contrast
 | `check-schemas.mjs` | A schema in `dist/schemas/` is missing, differs from its generated file, or has an `$id` other than `https://witnyx.dev/schemas/<kind>/v1.json`. |
 | `check-disclaimer.mjs` | A page in `dist/` does not carry the footer disclaimer exactly once, with exactly its text. Outside launch mode it also fails on a page without `<meta name="robots" content="noindex">` and on a `robots.txt` that is missing or does not disallow the whole site. `pnpm check:launch` runs it with `--launch`, which checks only the disclaimer. |
 | `write-headers.mjs` | Not a check: it fills `dist/_headers` for a launch build. It fails when a placeholder is missing, when the build has no inline script, or when a header grows past the 2,000 characters Pages accepts. |
-| `check-launch.mjs` | A launch-mode build still has an `AtLaunch` marker, a `noindex` tag, a `robots.txt` that disallows the whole site, no `dist/404.html`, or a `dist/_headers` with a placeholder left. Run it before a deployment: `pnpm build:launch && pnpm check:launch`, which first checks the disclaimer. A marker (`data-at-launch`) would fail it; none is left. |
+| `check-launch.mjs` | A launch-mode build still has an `AtLaunch` marker, a `noindex` tag, a `robots.txt` that disallows the whole site, no `dist/404.html`, or a `dist/_headers` with a placeholder left. Run it before a deployment: `pnpm build:launch && pnpm check:launch`, which first runs check-permanent-urls, check-no-third-party, check-schemas and check-disclaimer (`--launch`). A marker (`data-at-launch`) would fail it; none is left. |
 | `check-frozen-urls.mjs` | Given the old `permanent-urls.txt`, a line was removed and `public/_redirects` has no 301 or 308 rule for its path, or a line with an `#anchor` was removed at all. `docs.yml` runs it against the list before each change. |
 | `fetch-permanent-urls.mjs` | Run by hand after a deployment; it uses the network. A line of `permanent-urls.txt` does not answer 200, or one 301 or 308 to its trailing-slash form that answers 200, or its page lacks the `#anchor`. `--base` fetches the same paths from another host, such as the preview. |
 

@@ -91,4 +91,4 @@ Reports go only to the files you name with `--output`. Delete the cache folder a
 
 ## This site
 
-This documentation is a static site, served by Cloudflare Pages. It sets no cookies, runs no analytics and loads nothing from another host: the fonts and the search index come from the site itself. Your browser keeps two settings on your device and sends them nowhere: the colour theme you choose (in `localStorage`) and which sidebar groups are open (in `sessionStorage`). To deliver each page, Cloudflare processes the request, including your IP address, as the website's [privacy notice](https://witnyx.dev/privacy) describes.
+This documentation is a static site, served by Cloudflare Pages. The site's own pages set no cookies, run no analytics and load nothing from another host: the fonts and the search index come from the site itself. Your browser keeps two settings on your device and sends them nowhere: the colour theme you choose (in `localStorage`) and which sidebar groups are open (in `sessionStorage`). To deliver each page, Cloudflare processes the request, including your IP address, as the website's [privacy notice](https://witnyx.dev/privacy) describes.

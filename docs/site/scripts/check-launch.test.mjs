@@ -95,6 +95,17 @@ test('check passes a launch build and reports what a preview build still has', (
   ]);
 });
 
+test('check refuses an advanced-mode worker or routes file in the build', (t) => {
+  const base = { 'dist/index.html': '<h1>Witnyx</h1>', 'dist/robots.txt': LAUNCH_ROBOTS, 'dist/_headers': HEADERS, 'dist/404.html': '<h1>404</h1>' };
+  assert.deepEqual(check(folder(t, { ...base, 'dist/_worker.js': 'export default {}' })).problems, [
+    'dist/_worker.js must not be in the build: it would replace the static site with a Worker',
+  ]);
+  assert.deepEqual(check(folder(t, { ...base, 'dist/_worker.js/index.js': 'x', 'dist/_routes.json': '{}' })).problems, [
+    'dist/_worker.js must not be in the build: it would replace the static site with a Worker',
+    'dist/_routes.json must not be in the build: it would change which requests reach a Worker',
+  ]);
+});
+
 test('check needs the build', (t) => {
   assert.deepEqual(check(folder(t, {})).problems, ['dist/ not found: run DOCS_LAUNCH=1 pnpm build first']);
 });

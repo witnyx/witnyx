@@ -1,6 +1,6 @@
 // Checks that a launch-mode build is ready to deploy (spec section 13, Plan D ruling 5). It fails on any element
 // with the data-at-launch attribute (the AtLaunch marker of a channel that does not work yet), any robots meta tag
-// that blocks indexing, and a robots.txt rule that disallows the whole site, and it needs dist/404.html and a
+// that blocks indexing, and a robots.txt rule that disallows the whole site, it refuses a _worker.js or _routes.json, and it needs dist/404.html and a
 // dist/_headers whose hash placeholders write-headers.mjs has filled. A preview build has all three; a
 // launch-mode build (DOCS_LAUNCH=1) has only the markers, until each channel works and its marker is removed.
 //
@@ -56,6 +56,13 @@ export function check(root) {
   }
   if (!existsSync(join(dist, '404.html'))) {
     problems.push('dist/404.html not found: without it, Pages answers an unknown address with the home page');
+  }
+  const advanced = {
+    '_worker.js': 'it would replace the static site with a Worker',
+    '_routes.json': 'it would change which requests reach a Worker',
+  };
+  for (const [name, why] of Object.entries(advanced)) {
+    if (existsSync(join(dist, name))) problems.push(`dist/${name} must not be in the build: ${why}`);
   }
   const headers = join(dist, '_headers');
   problems.push(...headersProblems(existsSync(headers) ? readFileSync(headers, 'utf8') : undefined)

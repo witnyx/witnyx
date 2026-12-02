@@ -3,7 +3,7 @@
 // 'unsafe-inline'. This script reads every page in dist/, hashes each inline script (a <script> without src) and
 // each <style> element, and replaces __SCRIPT_HASHES__ and __STYLE_HASHES__ in dist/_headers, which the build copied
 // from public/_headers. It fails when a placeholder is missing, when no inline script is found, or when a header
-// value grows past the 2,000 characters Cloudflare Pages accepts.
+// line grows past the 2,000 characters (name and value) Cloudflare Pages accepts.
 //
 // `pnpm build:launch` runs it after `DOCS_LAUNCH=1 astro build`.
 import { createHash } from 'node:crypto';
@@ -11,7 +11,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { SITE_DIR, files, isMain, report } from './shared.mjs';
 
-/** The longest header value Cloudflare Pages accepts in _headers. */
+/** The longest header line, name and value, Cloudflare Pages accepts in _headers. */
 export const MAX_HEADER_LENGTH = 2000;
 
 export const SCRIPT_PLACEHOLDER = '__SCRIPT_HASHES__';
@@ -46,8 +46,8 @@ export function render(template, { scripts, styles }) {
     .replaceAll(STYLE_PLACEHOLDER, [...styles].sort().join(' '));
   text.split('\n').forEach((line, index) => {
     const header = /^\s+(?:!\s*)?[A-Za-z-]+:\s*(.*)$/.exec(line);
-    if (header && header[1].length > MAX_HEADER_LENGTH) {
-      problems.push(`dist/_headers line ${index + 1} is ${header[1].length} characters long; Pages takes ${MAX_HEADER_LENGTH}`);
+    if (header && line.trim().length > MAX_HEADER_LENGTH) {
+      problems.push(`dist/_headers line ${index + 1} is ${line.trim().length} characters long; Pages takes ${MAX_HEADER_LENGTH}`);
     }
   });
   return { text, problems };

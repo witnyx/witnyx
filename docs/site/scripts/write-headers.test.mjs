@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { MAX_HEADER_LENGTH, collect, main, render, write } from './write-headers.mjs';
+import { MAX_HEADER_LENGTH, SCRIPT_PLACEHOLDER, STYLE_PLACEHOLDER, collect, main, render, write } from './write-headers.mjs';
 
 function folder(t, tree) {
   const root = mkdtempSync(join(tmpdir(), 'wx-docs-'));
@@ -53,6 +53,12 @@ test('render reports a missing placeholder, no script and a value that is too lo
   const many = new Set(Array.from({ length: 60 }, (_, i) => sha(`s${i}`)));
   const [problem] = render(TEMPLATE, { scripts: many, styles: new Set() }).problems;
   assert.match(problem, new RegExp(`^dist/_headers line 2 is \\d+ characters long; Pages takes ${MAX_HEADER_LENGTH}$`));
+  // The limit is on the whole line: a value of 1,990 characters plus its name is already too long.
+  const line = `  Content-Security-Policy: ${'a'.repeat(1990)}`;
+  assert.equal(line.trim().length > MAX_HEADER_LENGTH, true);
+  assert.deepEqual(render(`/*\n${line}\n  X: ${SCRIPT_PLACEHOLDER} ${STYLE_PLACEHOLDER}\n`, { scripts: new Set(["'sha256-a'"]), styles: new Set() }).problems, [
+    `dist/_headers line 2 is ${line.trim().length} characters long; Pages takes ${MAX_HEADER_LENGTH}`,
+  ]);
 });
 
 test('write fills dist/_headers from every page and refuses a second run', (t) => {
