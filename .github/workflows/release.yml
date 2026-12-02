@@ -6,7 +6,7 @@
 #   waits in the Central Portal until the owner presses Publish (plan M8);
 # - a tag with a pre-release part (v0.1.0-rc.1) and a manual run with dry-run ticked are rehearsals: they publish
 #   nothing and keep the bundle as the workflow artifact witnyx-release, and the signed Maven Central bundle as
-#   witnyx-central-bundle, for 7 days (spec D23);
+#   central-bundle, for 7 days (spec D23);
 # - publishing the draft release starts this workflow again, and that run only bumps the Homebrew tap.
 # Release jobs restore no cache (no actions/cache, no cache: on setup-java): a tag run can restore caches that main's
 # workflows wrote, and a poisoned ~/.m2 entry would run inside the build whose output is signed and attested.
@@ -217,13 +217,27 @@ jobs:
             exit 1
           fi
           mvn -B -Pcentral deploy -DskipTests "-Dproject.build.outputTimestamp=$BUILD_TIME"
+      # Both the JAR this job built and the bundle's own copy, which is the file the upload sends.
       - name: The CLI JAR for Maven Central is the release JAR
-        run: cmp "witnyx-cli/target/witnyx-cli-$VERSION.jar" "jar-bundle/witnyx-cli-$VERSION.jar"
+        id: same-jar
+        run: |
+          cmp "witnyx-cli/target/witnyx-cli-$VERSION.jar" "jar-bundle/witnyx-cli-$VERSION.jar"
+          unzip -p "$BUNDLE" "com/witnyx/witnyx-cli/$VERSION/witnyx-cli-$VERSION.jar" | cmp - "jar-bundle/witnyx-cli-$VERSION.jar"
+      # On a mismatch, keep the JAR this job built so the difference can be studied: a tag run cannot get a debug
+      # step afterwards. Nothing is uploaded to Central after a failed step.
+      - name: Keep the CLI JAR that differs
+        if: failure() && steps.same-jar.outcome == 'failure'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: central-cli-jar
+          path: witnyx-cli/target/witnyx-cli-${{ env.VERSION }}.jar
+          retention-days: 7
       - name: Check the bundle's files
         run: bash scripts/central-bundle-check.sh "$BUNDLE" "$VERSION" | tee -a "$GITHUB_STEP_SUMMARY"
+      # Not witnyx-*: the bundle job downloads every witnyx-* artifact as a release asset.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: witnyx-central-bundle
+          name: central-bundle
           path: ${{ env.BUNDLE }}
           if-no-files-found: error
           retention-days: 7
@@ -241,10 +255,13 @@ jobs:
           fi
           token=$(printf '%s:%s' "$CENTRAL_TOKEN_USERNAME" "$CENTRAL_TOKEN_PASSWORD" | base64 -w0)
           echo "::add-mask::$token"
-          id=$(curl --fail-with-body --silent --show-error --request POST \
+          if ! id=$(curl --fail-with-body --silent --show-error --request POST \
             --header "Authorization: Bearer $token" \
             --form "bundle=@$BUNDLE" \
-            "https://central.sonatype.com/api/v1/publisher/upload?name=witnyx-$VERSION&publishingType=USER_MANAGED")
+            "https://central.sonatype.com/api/v1/publisher/upload?name=witnyx-$VERSION&publishingType=USER_MANAGED"); then
+            echo "the Central Portal refused the upload: $id" >&2
+            exit 1
+          fi
           if ! [[ "$id" =~ ^[0-9a-f-]{36}$ ]]; then
             echo "the Central Portal answered: $id" >&2
             exit 1
@@ -345,6 +362,8 @@ jobs:
     env:
       VERSION: ${{ needs.plan.outputs.version }}
     steps:
+      # Every witnyx-* artifact of this run is a release asset. Other artifacts use other names (central-bundle,
+      # central-cli-jar, digest-*), or this step would pull them into the release.
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: witnyx-*
