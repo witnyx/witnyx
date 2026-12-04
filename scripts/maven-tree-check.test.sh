@@ -7,9 +7,10 @@ work=$(mktemp -d)
 GNUPGHOME=$(mktemp -d /tmp/wxgpg.XXXXXX)
 export GNUPGHOME
 other=$(mktemp -d /tmp/wxgpg.XXXXXX)
+rel=
 cleanup() {
   local home
-  for home in "$GNUPGHOME" "$other"; do
+  for home in "$GNUPGHOME" "$other" $rel; do
     gpgconf --homedir "$home" --kill gpg-agent >/dev/null 2>&1 || true
     rm -rf "$home"
   done
@@ -32,6 +33,19 @@ gpg --batch --armor --export "$RELEASE_KEY_FPR" > "$work/key.asc"
 GNUPGHOME=$other gpg --batch --quiet --passphrase '' --quick-gen-key 'other <o@example.invalid>' ed25519 sign never 2>/dev/null
 other_fpr=$(fingerprint "$other")
 GNUPGHOME=$other gpg --batch --armor --export "$other_fpr" > "$work/other-key.asc"
+
+# subfpr HOME: prints the fingerprint of the first signing subkey of the first secret key in HOME.
+subfpr() {
+  GNUPGHOME=$1 gpg --batch --list-secret-keys --with-colons 2>/dev/null | awk -F: '$1 == "ssb" { s = 1 } s && $1 == "fpr" { print $10; exit }'
+}
+
+# resign DIR HOME SIGNER: replaces every signature in DIR by one made with the key SIGNER (a fingerprint) of HOME.
+resign() {
+  local f
+  while IFS= read -r f; do
+    GNUPGHOME=$2 gpg --batch --quiet --armor --detach-sign --yes --local-user "$3" --output "$f" "${f%.asc}"
+  done < <(find "$1" -name '*.asc')
+}
 
 # digest ALGORITHM FILE: the file's hex digest.
 digest() {
@@ -102,6 +116,30 @@ expect 'a signature from another key fails and is named' 1 "witnyx-core-$version
   "$work/otherkey" "$work/otherkey.sums" "$work/key.asc"
 
 expect 'a key file with another fingerprint fails' 1 'fingerprint' "$work/good" "$work/good.sums" "$work/other-key.asc"
+
+# Another key in the key file must not widen who may sign: only the release key's own signatures count.
+cat "$work/key.asc" "$work/other-key.asc" > "$work/both.asc"
+expect 'a key file with a second key still passes release-key signatures' 0 'verified' "$work/good" "$work/good.sums" "$work/both.asc"
+expect 'a signature by a second key in the key file fails and is named' 1 "witnyx-core-$version-tests.jar.asc" \
+  "$work/otherkey" "$work/otherkey.sums" "$work/both.asc"
+
+# Subkeys: a signing subkey of the release key counts; a subkey of another key in the file does not.
+GNUPGHOME=$other gpg --batch --quiet --passphrase '' --quick-add-key "$other_fpr" ed25519 sign never 2>/dev/null
+rel=$(mktemp -d /tmp/wxgpg.XXXXXX)
+GNUPGHOME=$rel gpg --batch --quiet --passphrase '' --quick-gen-key 'rel <r@example.invalid>' ed25519 sign never 2>/dev/null
+rel_fpr=$(fingerprint "$rel")
+GNUPGHOME=$rel gpg --batch --quiet --passphrase '' --quick-add-key "$rel_fpr" ed25519 sign never 2>/dev/null
+GNUPGHOME=$rel gpg --batch --armor --export "$rel_fpr" > "$work/rel-key.asc"
+GNUPGHOME=$other gpg --batch --armor --export "$other_fpr" > "$work/other-key.asc"
+cat "$work/rel-key.asc" "$work/other-key.asc" > "$work/rel-and-other.asc"
+tree subok
+resign "$work/subok" "$rel" "$(subfpr "$rel")!"
+RELEASE_KEY_FPR=$rel_fpr expect 'signatures by a subkey of the release key pass' 0 'verified' "$work/subok" "$work/subok.sums" "$work/rel-key.asc"
+tree subother
+resign "$work/subother" "$other" "$(subfpr "$other")!"
+RELEASE_KEY_FPR=$rel_fpr expect 'signatures by a subkey of another key fail' 1 'not a valid signature by the release key' \
+  "$work/subother" "$work/subother.sums" "$work/rel-and-other.asc"
+gpgconf --homedir "$rel" --kill gpg-agent >/dev/null 2>&1; rm -rf "$rel"; rel=
 
 tree badjar
 printf '%s  witnyx-cli-%s.jar\n' "$(printf 'another' | openssl dgst -sha256 -r | awk '{ print $1 }')" "$version" > "$work/badjar.sums"

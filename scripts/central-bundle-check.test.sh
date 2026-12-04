@@ -75,6 +75,9 @@ expect 'a folder with a missing signature fails' 1 \
   'central-bundle-check: missing com/witnyx/witnyx-cli/0.1.0/witnyx-cli-0.1.0.jar.asc' "$work/dir/unsigned" 0.1.0
 expect 'a folder with an extra file fails' 1 \
   'central-bundle-check: not expected com/witnyx/witnyx-cli/0.1.0/witnyx-cli-0.1.0-cyclonedx.json' "$work/dir/sbom" 0.1.0
+: > "$work/dir/complete/SHA256SUMS"
+expect 'a folder with a file outside com/ fails' 1 'central-bundle-check: not expected SHA256SUMS' "$work/dir/complete" 0.1.0
+rm "$work/dir/complete/SHA256SUMS"
 expect 'a folder that does not exist cannot be judged' 2 "central-bundle-check: cannot read $work/nowhere" \
   "$work/nowhere" 0.1.0
 
