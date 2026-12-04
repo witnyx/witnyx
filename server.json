@@ -1,0 +1,55 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.witnyx/witnyx",
+  "title": "Witnyx",
+  "description": "Check an SBOM for actively exploited vulnerabilities, end-of-life components and SBOM quality",
+  "repository": {
+    "url": "https://github.com/witnyx/witnyx",
+    "source": "github"
+  },
+  "websiteUrl": "https://docs.witnyx.dev/guides/mcp",
+  "version": "0.0.0",
+  "packages": [
+    {
+      "registryType": "oci",
+      "identifier": "ghcr.io/witnyx/witnyx:0.0.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "runtimeArguments": [
+        {
+          "type": "named",
+          "name": "--mount",
+          "value": "type=bind,src={repo_dir},dst=/work",
+          "description": "Mounts the repository at /work, the only folder the tools read and write.",
+          "isRequired": true,
+          "variables": {
+            "repo_dir": {
+              "description": "The absolute path of the repository to check.",
+              "format": "filepath",
+              "isRequired": true
+            }
+          }
+        },
+        {
+          "type": "named",
+          "name": "--user",
+          "description": "Your user and group IDs, as id -u and id -g print them. On Linux, the server needs them to write .witnyx.yml.",
+          "placeholder": "1000:1000",
+          "isRequired": false
+        }
+      ],
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "mcp"
+        },
+        {
+          "type": "named",
+          "name": "--repo-dir",
+          "value": "/work"
+        }
+      ]
+    }
+  ]
+}
