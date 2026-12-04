@@ -43,6 +43,8 @@ For a pull-request comment or a job summary, add `--output markdown=witnyx-diff.
 The Markdown lists at most 50 rows in each table, so that a comment stays within GitHub's limit.
 [witnyx diff](/reference/commands/diff) shows the whole output.
 
+In GitHub Actions, the Action `witnyx/check` does this with one input, and posts the diff on each pull request: see [Compare with the last release](/ci/github-actions#compare-with-the-last-release).
+
 ## Read the diff
 
 **"New" means new since the old report.**
