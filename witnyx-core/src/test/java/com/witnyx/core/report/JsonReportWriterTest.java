@@ -45,6 +45,18 @@ class JsonReportWriterTest {
     }
 
     @Test
+    void listsTheComponentsWithoutAPackageUrlAndLeavesTheListOutWhenThereAreNone() throws Exception {
+        JsonNode named = mapper.readTree(new JsonReportWriter().write(SampleReports.passing())).path("sbom");
+        JsonNode none = mapper.readTree(new JsonReportWriter().write(SampleReports.passingWithout(List.of())))
+                .path("sbom");
+
+        assertThat(named.path("withoutPackageUrl").path(0).path("name").asText()).isEqualTo("nested-lib");
+        assertThat(named.path("withoutPackageUrl").path(0).path("version").asText()).isEqualTo("1.0.0");
+        assertThat(none.has("withoutPackageUrl")).isFalse();
+        assertThat(none.path("notChecked").asInt()).isZero();
+    }
+
+    @Test
     void placesTheQualitySectionAfterTheSummary() throws Exception {
         String text = new JsonReportWriter().write(SampleReports.withQuality(SampleReports.minimalQuality()));
 

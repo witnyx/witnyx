@@ -285,7 +285,7 @@ class NativeSmokeTest {
         Result result = run(Map.of(), TestResources.text(fixture),
                 cli.checkArgs("check", "-", "--fail-on", "none", "--output", "json=" + report));
 
-        assertThat(result.exitCode()).isZero();
+        assertThat(result.exitCode()).as(result.err()).isZero();
         assertThat(result.err()).isEmpty();
         String document = Files.readString(report);
         SchemaAssert.assertValid(Schemas.resource("report"), document);
