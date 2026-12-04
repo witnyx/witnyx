@@ -3,7 +3,7 @@ title: GitLab CI
 description: Run the release security check in a GitLab CI job, with a data cache and the reports kept as job artifacts.
 ---
 
-This job runs `witnyx check` in GitLab CI. It downloads the Linux release binary and checks it against `SHA256SUMS`, keeps the public data in GitLab's cache between pipelines, and keeps the reports as job artifacts.
+This job runs `witnyx check` in GitLab CI. It downloads the Linux release binary and checks it against `SHA256SUMS`, keeps the public data in GitLab's cache between pipelines, and keeps the reports as job artifacts. To add the same job with one `include`, use [Witnyx's own CI/CD component](#witnyxs-own-cicd-component).
 
 ## The job
 
@@ -53,6 +53,37 @@ GitLab can cache only folders inside the project folder, so `--cache-dir` points
 Witnyx uses a cached copy that is less than 24 hours old, and downloads an older one again. It reads the age from each file's modification time, which GitLab's cache keeps. When a download fails, it uses a cached copy up to 7 days old, and the report says so. OSV is asked on every run. `cache:when: always` saves the folder also when the check failed the job.
 
 [How a check works](/concepts/how-it-works#data-sources) describes each source.
+
+## Witnyx's own CI/CD component
+
+The component [`witnyx/check`](https://gitlab.com/explore/catalog/witnyx/check), in the GitLab CI/CD Catalog, adds a job that does what the job above does. It downloads the Linux binary for the runner (x86-64 or ARM64) and checks it against the release's `SHA256SUMS`, and also against that file's signature when the image has `cosign`. It then runs `witnyx check` with `--fail-on`, keeps the public data in GitLab's cache and keeps the JSON and Markdown reports as job artifacts for 90 days.
+
+Add it to `.gitlab-ci.yml`, after the job that writes your SBOM:
+
+```yaml
+include:
+  - component: $CI_SERVER_FQDN/witnyx/check/release-security-check@1.0.0
+    inputs:
+      sbom: bom.json
+```
+
+The inputs you are most likely to set:
+
+| Input | Default | What it does |
+|---|---|---|
+| `sbom` | | The SBOM's path from the project folder. Empty: `witnyx check` looks for one. |
+| `fail-on` | `exploited` | When the job fails. The component always passes it to `witnyx check`. |
+| `version` | `latest` | The Witnyx release to run, `latest` or a version such as `0.3.0`. |
+| `args` | | More arguments for `witnyx check`, split on spaces. |
+| `verify-signature` | `auto` | Check the Sigstore signature of `SHA256SUMS`: `auto` when the image has `cosign`, `'true'` to require it, `'false'` to skip it. |
+
+The [component's page in the Catalog](https://gitlab.com/explore/catalog/witnyx/check) lists every input.
+
+Three things to know:
+
+- **An approval is only as trustworthy as its review.** A "not affected" entry in `.witnyx.yml` counts once a person has approved it in that file, and a merge request can change the file. Review every change to `.witnyx.yml` as you review code. The component passes `--fail-on` itself, so the file cannot weaken when the job fails.
+- **Pin the component.** Use a full version such as `@1.0.0`, or a commit SHA, and review a change before you move to a newer one. The input `version` picks the Witnyx release, so a new Witnyx release needs no new component version.
+- **Self-managed GitLab.** Mirror the project [`witnyx/check`](https://gitlab.com/witnyx/check) to use the component there, or use the job above. Either way, the job needs to reach GitHub, OSV.dev and the public lists.
 
 ## Next steps
 
