@@ -36,6 +36,10 @@ Witnyx uses a cached copy that is less than 24 hours old, and downloads an older
 
 The reports are files in the project folder. Keep them as your CI's artifacts, also when the check failed the job. The JSON report is the record of the run: `checkedAt` says when the check ran, and each actively exploited finding repeats it as `awareAt`. [Report formats](/reference/report-formats) describes each format.
 
+## For a coding agent
+
+The image also runs `witnyx mcp`, the MCP server for coding agents: see [Connect the MCP server](/guides/mcp#run-it-from-the-docker-image).
+
 ## Why not a job image
 
 The image holds only the native binary, on a minimal base without a shell. A GitLab CI job image or a Jenkins `agent { docker { ... } }` runs shell commands inside the container, so the image cannot be either. Run it with `docker run` from the job, as above, or use the release binary: see [GitLab CI](/ci/gitlab) and [Jenkins](/ci/jenkins).

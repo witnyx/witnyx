@@ -191,6 +191,8 @@ To register it, give your MCP client the command `witnyx` with the arguments `mc
 }
 ```
 
+The image `ghcr.io/witnyx/witnyx` runs the same server: the command `docker` with `run -i --rm --mount type=bind,src=<repo-dir>,dst=/work ghcr.io/witnyx/witnyx:<version> mcp --repo-dir /work`, and on Linux `--user` with the user's IDs before the image so it can write `.witnyx.yml`. `server.json` is its entry for the official MCP registry, and the image's label `io.modelcontextprotocol.server.name` must equal its name.
+
 The tools work in the `--repo-dir` folder, or, without it, in the folder the server starts in. Name the repository: the tools read and write only inside that folder, and some clients start servers in `/` or in the home folder. `mcp` refuses both as its folder, and any folder that contains the home folder, such as `/Users` or `/home`. `--cache-dir` and `--timeout` work as they do for `check`. A path argument (`sbom`, `repoDir`) must lie inside that folder once links are followed, and a relative one is taken from it. Any other path is a tool error, and nothing is read or written. An agent that works in two repositories starts one server for each.
 
 ```bash
