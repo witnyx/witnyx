@@ -103,7 +103,18 @@ jobs:
         run: ./mcp-publisher login github-oidc
       - name: Publish
         run: ./mcp-publisher publish
+      # A new version can take a moment to show: the 0.3.0 run read the search 40 ms after the publish and found
+      # nothing, though the entry was there a second later. So ask for this exact version, for up to a minute.
       - name: Show the published entry
         run: |
-          curl -fsS --retry 3 "https://registry.modelcontextprotocol.io/v0.1/servers?search=$NAME" \
-            | jq --arg version "$VERSION" -e '.servers[] | select(.server.version == $version) | .server'
+          url="https://registry.modelcontextprotocol.io/v0.1/servers/$(jq -rn --arg name "$NAME" '$name | @uri')/versions/$VERSION"
+          for attempt in 1 2 3 4 5 6 7 8 9 10 11 12; do
+            if curl -fsS -o entry.json "$url" 2> /dev/null; then
+              jq -e --arg version "$VERSION" '.server | select(.version == $version)' entry.json
+              exit 0
+            fi
+            echo "the registry does not show $NAME $VERSION yet (attempt $attempt of 12)"
+            sleep 5
+          done
+          echo "the registry did not show $NAME $VERSION within a minute of the publish: $url" >&2
+          exit 1
