@@ -14,7 +14,7 @@ release-security-check:
   stage: test
   image: ubuntu:24.04
   variables:
-    WITNYX_VERSION: "0.4.1"
+    WITNYX_VERSION: "0.4.2"
   cache:
     key: witnyx-data
     paths:
@@ -73,7 +73,7 @@ The inputs you are most likely to set:
 |---|---|---|
 | `sbom` | | The SBOM's path from the project folder. Empty: `witnyx check` looks for one. |
 | `fail-on` | `exploited` | When the job fails. The component always passes it to `witnyx check`. |
-| `version` | `latest` | The Witnyx release to run, `latest` or a version such as `0.4.1`. |
+| `version` | `latest` | The Witnyx release to run, `latest` or a version such as `0.4.2`. |
 | `args` | | More arguments for `witnyx check`, split on spaces. |
 | `verify-signature` | `auto` | Check the Sigstore signature of `SHA256SUMS`: `auto` when the image has `cosign`, `'true'` to require it, `'false'` to skip it. |
 
