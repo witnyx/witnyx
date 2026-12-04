@@ -79,7 +79,7 @@ public record ReportHeadline(Kind kind, String text) {
      */
     public static String notCheckedNames(Report report, Function<String, String> escape) {
         List<ComponentRef> components = report.sbom().withoutPackageUrl();
-        if (!report.result().complete() || components.isEmpty()) {
+        if (!report.result().complete() || components == null) {
             return null;
         }
         int shown = Math.min(components.size(), MAX_NOT_CHECKED_NAMES);
