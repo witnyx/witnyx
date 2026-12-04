@@ -47,7 +47,15 @@ RESOURCE_GLOBS = [
 # Entries the agent did not record but the native binary needs, added by hand (Plan 4A Task 6, the spike's round of
 # fixes), for example {"type": "com.witnyx.Example", "allDeclaredConstructors": True, "allDeclaredMethods": True,
 # "allDeclaredFields": True}. Kept here so that a new run of the agent does not lose them.
-EXTRA_REFLECTION = []
+EXTRA_REFLECTION = [
+    # Jackson creates the array class of each record list it writes for vex (Plan X3); the native binary failed with
+    # "Cannot reflectively instantiate the array class 'com.witnyx.cli.VexSummary$Statement[]'" without them.
+    {"type": "com.witnyx.cli.VexSummary$Skipped[]"},
+    {"type": "com.witnyx.cli.VexSummary$Statement[]"},
+    {"type": "com.witnyx.core.vex.OpenVexDocument$Product[]"},
+    {"type": "com.witnyx.core.vex.OpenVexDocument$Statement[]"},
+    {"type": "com.witnyx.core.vex.OpenVexDocument$Subcomponent[]"},
+]
 
 # The classes Jackson builds or writes by reflection. Each must survive the filter.
 DATABIND_TYPES = [
