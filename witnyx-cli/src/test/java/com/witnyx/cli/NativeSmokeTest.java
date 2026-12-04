@@ -432,7 +432,7 @@ class NativeSmokeTest {
                     justification: vulnerable_code_not_in_execute_path
                     note: JNDI lookups are disabled
                     assessedBy: Security team
-                    approvedBy: Jane Doe
+                    approvedBy: Jane Doe <jane@example.com>
                     approvedOn: %s
                     expires: %s
                 """.formatted(today.minusDays(1), today.plusDays(30)));
