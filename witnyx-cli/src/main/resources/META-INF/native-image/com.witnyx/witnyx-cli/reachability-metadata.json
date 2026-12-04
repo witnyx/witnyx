@@ -599,6 +599,9 @@
       ]
     },
     {
+      "type": "com.witnyx.cli.VexSummary$Skipped[]"
+    },
+    {
       "type": "com.witnyx.cli.VexSummary$Source",
       "methods": [
         {
@@ -651,6 +654,9 @@
           "parameterTypes": []
         }
       ]
+    },
+    {
+      "type": "com.witnyx.cli.VexSummary$Statement[]"
     },
     {
       "type": "com.witnyx.cli.mcp.McpCommand",
@@ -1394,6 +1400,9 @@
       ]
     },
     {
+      "type": "com.witnyx.core.vex.OpenVexDocument$Product[]"
+    },
+    {
       "type": "com.witnyx.core.vex.OpenVexDocument$Statement",
       "methods": [
         {
@@ -1423,6 +1432,9 @@
       ]
     },
     {
+      "type": "com.witnyx.core.vex.OpenVexDocument$Statement[]"
+    },
+    {
       "type": "com.witnyx.core.vex.OpenVexDocument$Subcomponent",
       "methods": [
         {
@@ -1430,6 +1442,9 @@
           "parameterTypes": []
         }
       ]
+    },
+    {
+      "type": "com.witnyx.core.vex.OpenVexDocument$Subcomponent[]"
     },
     {
       "type": "com.witnyx.core.vex.OpenVexDocument$Vulnerability",
