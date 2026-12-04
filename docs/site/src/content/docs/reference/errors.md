@@ -96,10 +96,11 @@ The file was found, but it could not be read as a JSON or XML document.
 ### Likely causes
 
 - The file is empty, or it was read before the tool that writes it had finished. The message ends with `is empty.`
-- The JSON is broken or cut off (`is not valid JSON`), or the top level is not a JSON object.
+- The JSON is broken or cut off (`is not valid JSON: see line 3, column 7.`), or the top level is not a JSON object. The message gives only where reading stopped, never text from the file, in case the file holds a secret.
 - The XML is broken or cut off (`is not valid XML`). XML with a `DOCTYPE` declaration or an entity reference is refused too, so that a hostile SBOM can neither read local files nor expand entities. So is XML nested deeper than 256 levels.
 - The file is SPDX tag-value text, such as a `.spdx` file. Only SPDX JSON is read.
 - The file or standard input could not be read, for example for lack of permission. The message starts with `Could not read`.
+- An SBOM that Witnyx found in the repository, or read for an agent through the MCP server, is larger than 256 MiB (`is larger than 256 MiB`). Pass its path, or `-` to read it from standard input: those have no size limit.
 - For `diff`: a report that is not complete, such as one cut off or edited by hand. The message names the field that is missing.
 
 ### How to fix it

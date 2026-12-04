@@ -72,8 +72,7 @@ public final class VexReader {
         try {
             root = MAPPER.readTree(text);
         } catch (IOException e) {
-            throw new WitnyxException(ErrorCode.CONFIG, sourceName + " is not valid JSON: "
-                    + firstLine(e.getMessage()), HINT, false, e);
+            throw new WitnyxException(ErrorCode.CONFIG, JsonFields.notValidJson(sourceName, e), HINT, false, e);
         }
         if (root == null || !root.isObject()) {
             throw error(sourceName + " is not a JSON object.");
@@ -293,14 +292,6 @@ public final class VexReader {
 
     private static String blankToNull(String text) {
         return text == null || text.isBlank() ? null : text.strip();
-    }
-
-    private static String firstLine(String message) {
-        if (message == null) {
-            return "unreadable";
-        }
-        int newline = message.indexOf('\n');
-        return newline < 0 ? message : message.substring(0, newline);
     }
 
     private static WitnyxException error(String message) {

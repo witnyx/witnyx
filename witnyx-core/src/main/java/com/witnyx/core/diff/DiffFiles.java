@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.witnyx.core.error.ErrorCode;
 import com.witnyx.core.error.WitnyxException;
+import com.witnyx.core.json.JsonFields;
 import com.witnyx.core.report.Report;
 
 import java.io.IOException;
@@ -29,8 +30,7 @@ final class DiffFiles {
                 return root;
             }
         } catch (IOException e) {
-            String reason = String.valueOf(e.getMessage()).lines().findFirst().orElse("");
-            throw new WitnyxException(ErrorCode.SBOM_PARSE, path + " is not valid JSON: " + reason,
+            throw new WitnyxException(ErrorCode.SBOM_PARSE, JsonFields.notValidJson(path, e),
                     DiffFile.FILE_HINT, false, e);
         }
         throw new WitnyxException(ErrorCode.SBOM_PARSE, path + " is not a JSON object.", DiffFile.FILE_HINT, false);
