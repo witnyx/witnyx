@@ -207,8 +207,11 @@ class McpCheckToolsTest {
         cases.put(arguments("repoDir", "missing"), "repoDir is not a directory: " + root.resolve("missing") + ".");
         cases.put(arguments("failOn", "sometimes"), "Unknown value 'sometimes' in failOn.");
         cases.put(arguments("offline", "yes"), "offline must be true or false.");
-        cases.put(arguments("timeoutSeconds", 0), "timeoutSeconds must be a whole number of seconds, at least 1.");
-        cases.put(arguments("timeoutSeconds", 1.5), "timeoutSeconds must be a whole number of seconds, at least 1.");
+        String timeout = "timeoutSeconds must be a whole number of seconds from 1 to 600.";
+        cases.put(arguments("timeoutSeconds", 0), timeout);
+        cases.put(arguments("timeoutSeconds", 1.5), timeout);
+        cases.put(arguments("timeoutSeconds", 601), timeout); // audit 2026-12-02: an agent cannot hold the server
+        cases.put(arguments("timeoutSeconds", Integer.MAX_VALUE), timeout);
 
         for (Map.Entry<Map<String, Object>, String> c : cases.entrySet()) {
             JsonNode error = error(client.call("check_sbom", c.getKey()));
@@ -264,6 +267,28 @@ class McpCheckToolsTest {
         assertThat(first.path("findings").path(0).path("finding").path("id").asText()).isEqualTo(LOG4SHELL);
         assertThat(second).isEqualTo(first);
         assertThat(osvQueries()).isEqualTo(1);
+    }
+
+    /**
+     * Audit 2026-12-02: the kept report is used only while the SBOM and .witnyx.yml are as they were when it was
+     * checked; after either changes, explain_finding checks again.
+     */
+    @Test
+    void explainFindingChecksAgainWhenTheSbomOrTheConfigChanged() throws IOException {
+        Path sbom = sbom();
+        client.initialize("test-client");
+        document(client.call("check_sbom", Map.of()));
+
+        Files.writeString(sbom, Files.readString(sbom) + "\n");
+        document(client.call("explain_finding", arguments("id", LOG4SHELL)));
+        assertThat(osvQueries()).as("after the SBOM changed").isEqualTo(2);
+
+        Files.writeString(root.resolve(".witnyx.yml"), "version: 1\n");
+        document(client.call("explain_finding", arguments("id", LOG4SHELL)));
+        assertThat(osvQueries()).as("after .witnyx.yml appeared").isEqualTo(3);
+
+        document(client.call("explain_finding", arguments("id", LOG4SHELL)));
+        assertThat(osvQueries()).as("nothing changed").isEqualTo(3);
     }
 
     @Test

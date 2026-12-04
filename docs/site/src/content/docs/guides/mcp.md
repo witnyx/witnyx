@@ -34,7 +34,7 @@ until the client closes standard input.
 
 The server's folder is the real path of `--repo-dir`, or of the folder the server starts in when `--repo-dir` is not given. The tools read and write only inside it.
 
-- **Folders it refuses.** Some clients start servers in `/` or in your home folder. `mcp` refuses the file-system root, your home folder (`HOME`, or `USERPROFILE` on Windows) and any folder that contains it, such as `/Users` or `/home`. It then prints a `WX-CONFIG` error on standard error and exits with code 2 before the server starts.
+- **Folders it refuses.** Some clients start servers in `/` or in your home folder. `mcp` refuses the file-system root, your home folder (both `HOME`, or `USERPROFILE` on Windows, and your account's home folder, so a client that leaves the variable out is refused too) and any folder that contains it, such as `/Users` or `/home`. It then prints a `WX-CONFIG` error on standard error and exits with code 2 before the server starts.
 - **Paths in tool arguments.** The `sbom` and `repoDir` arguments must lie inside the server's folder once symbolic links are followed. A relative path is taken from that folder. Any other path is a tool error, such as `sbom is outside the folder this MCP server was started for.`, and nothing is read or written.
 - **One server per repository.** An agent that works in two repositories needs a server for each.
 
@@ -47,8 +47,8 @@ A wrong argument is a tool error (`isError: true`) whose text is the error docum
 
 | Tool | Arguments | What it returns |
 |---|---|---|
-| `check_sbom` | All optional: `sbom` (a path; without it, the SBOM is found in `repoDir` as `witnyx check` finds it), `repoDir`, `failOn` (as `--fail-on`), `offline`, `timeoutSeconds` | The report, as `witnyx check --agent` prints it. `result.exitCode` means what the exit code of `check` means: a triggered rule is not a tool error. A check that cannot run is a tool error that holds the error document. |
-| `explain_finding` | `id` (required), `sbom`, `repoDir` | Every finding with that ID, in any letter case, each with an explanation of its kind, its `fix`, its `docsUrl` and the next actions that name its component, with the report's `agentNotes` and, when a match is actively exploited, its `regulatoryNote`. It uses this session's last `check_sbom` report for the same SBOM and folder, and runs the check when there is none. An unknown ID is a tool error. |
+| `check_sbom` | All optional: `sbom` (a path; without it, the SBOM is found in `repoDir` as `witnyx check` finds it), `repoDir`, `failOn` (as `--fail-on`), `offline`, `timeoutSeconds` (1 to 600) | The report, as `witnyx check --agent` prints it. `result.exitCode` means what the exit code of `check` means: a triggered rule is not a tool error. A check that cannot run is a tool error that holds the error document. |
+| `explain_finding` | `id` (required), `sbom`, `repoDir` | Every finding with that ID, in any letter case, each with an explanation of its kind, its `fix`, its `docsUrl` and the next actions that name its component, with the report's `agentNotes` and, when a match is actively exploited, its `regulatoryNote`. It uses this session's last `check_sbom` report for the same SBOM and folder, and runs the check when there is none, or when the SBOM or `.witnyx.yml` has changed since. An unknown ID is a tool error. |
 | `propose_not_affected` | Required: `id`, `component`, `justification`, `expires`, `assessedBy`. Optional: `note`, `repoDir` | Adds one pending "not affected" entry to `.witnyx.yml`, and returns the entry, the file, a unified diff and a next action that asks the user to review the entry. |
 | `get_report_schema` | `name`: `report` (the default), `error`, `config`, `init`, `help`, `upload`, `diff` or `vex` | That JSON Schema. It reads no file and makes no request. |
 

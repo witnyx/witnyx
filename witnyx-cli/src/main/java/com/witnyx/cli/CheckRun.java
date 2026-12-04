@@ -62,9 +62,10 @@ public final class CheckRun {
 
     /**
      * Like {@link #load(CheckRequest)}. {@code found} gets the SBOM that discovery found, before it is read:
-     * {@code check} names it on standard error there (Plan 3B ruling 2).
+     * {@code check} names it on standard error there (Plan 3B ruling 2), and the MCP server notes how it stands on
+     * disk.
      */
-    static Loaded load(CheckRequest request, Consumer<Path> found) {
+    public static Loaded load(CheckRequest request, Consumer<Path> found) {
         WitnyxConfig config = withProductFlags(loadConfig(request), request.productName(),
                 request.productVersion());
         if (request.securityTxtUrl() != null) {
