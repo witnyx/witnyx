@@ -381,6 +381,27 @@ class ReleaseCheckTest {
     }
 
     @Test
+    void ratesARecordWithOnlyACvss4VectorByItsScore() {
+        server.on("POST", "/v1/querybatch", 200, "{\"results\":[{},{\"vulns\":[{\"id\":\"GHSA-test-0004\"}]}]}");
+        server.on("GET", "/v1/vulns/GHSA-test-0004", 200, """
+                {"id": "GHSA-test-0004", "aliases": ["CVE-2099-0004"],
+                 "severity": [{"type": "CVSS_V4", "score": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N"}],
+                 "affected": [{"package": {"ecosystem": "npm", "name": "@angular/core", "purl": "pkg:npm/%40angular/core"},
+                               "ranges": [{"type": "SEMVER", "events": [{"introduced": "0"}, {"fixed": "17.0.6"}]}]}]}
+                """);
+        server.on("GET", "/kev.json", 200, TestResources.text("/kev/kev-sample.json"));
+
+        Report report = check.run(sbom, options(FailOnRule.CRITICAL, false, false));
+
+        assertThat(withoutQuality(report)).singleElement().satisfies(f -> {
+            assertThat(f.id()).isEqualTo("CVE-2099-0004");
+            assertThat(f.severity()).isEqualTo(Severity.CRITICAL);
+        });
+        assertThat(report.summary().vulnerabilities()).containsEntry("critical", 1).containsEntry("unknown", 0);
+        assertThat(report.result().triggeredBy()).containsExactly("critical");
+    }
+
+    @Test
     void aTriggeredRuleWinsOverStrictOnAnIncompleteRun() {
         server.on("POST", "/v1/querybatch", 200, "{\"results\":[{\"vulns\":[{\"id\":\"GHSA-jfh8-c2jp-5v3q\"}]},{}]}");
         server.on("GET", "/v1/vulns/GHSA-jfh8-c2jp-5v3q", 200, TestResources.text("/osv/GHSA-jfh8-c2jp-5v3q.json"));

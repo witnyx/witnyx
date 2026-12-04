@@ -118,7 +118,7 @@ SBOM file ─▶ SbomReader ─▶ Sbom (components: name, version, purl, hashes
 
 - A component is matched only by its purl. Components without a purl are counted as "not checked" and named in the report.
 - OSV IDs and their aliases are merged so one flaw appears once (preferred display ID: CVE, else GHSA, else OSV ID).
-- Severity: GitHub advisory severity label when present; otherwise the CVSS v3.x base score computed from the vector; CVSS v4-only entries show "unknown" in v0.1.
+- Severity: GitHub advisory severity label when present; otherwise the highest CVSS v3.x base score computed from the vector; otherwise the highest CVSS v4.0 score, computed as FIRST's reference calculator does (threat and environmental metrics count when the vector carries them); otherwise "unknown". v3.x comes before v4.0 so that a record with both keeps the severity it had before v4.0 was read. Both use the v3.1 rating scale, with 0.0 rated low.
 
 **Privacy:** only package IDs and versions leave the runner (to OSV). The SBOM file, repository contents and the report never do. README and report footer say so.
 
