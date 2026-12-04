@@ -36,7 +36,7 @@ case $cmd in
       echo "An error occurred (403) when calling the HeadObject operation: Forbidden" >&2
       exit 254
     fi
-    [ -f "$FAKE_BUCKET/$key" ] && { echo '{}'; exit 0; }
+    if [ -f "$FAKE_BUCKET/$key" ] && [ "$key" != "${FAKE_LIE_MISSING_KEY:-}" ]; then echo '{}'; exit 0; fi
     echo "An error occurred (404) when calling the HeadObject operation: Not Found" >&2
     exit 254
     ;;
@@ -53,7 +53,7 @@ case $cmd in
     mkdir -p "$(dirname "$FAKE_BUCKET/$key")" "$(dirname "$FAKE_PUBLIC/$key")"
     cp "$body" "$FAKE_BUCKET/$key"
     if [ "$key" = "${FAKE_CORRUPT_KEY:-}" ]; then printf corrupted > "$FAKE_PUBLIC/$key"; else cp "$body" "$FAKE_PUBLIC/$key"; fi
-    echo "put $key $ctype $cache" >> "$FAKE_LOG"
+    echo "put $key $ctype $cache inm=$inm" >> "$FAKE_LOG"
     echo '{}'
     ;;
   list-objects-v2)
@@ -108,7 +108,6 @@ run_upload() {
     PUBLIC_URL="file://$work/public" FAKE_BUCKET="$work/bucket" FAKE_PUBLIC="$work/public" FAKE_LOG="$work/log" \
     AWS_ACCESS_KEY_ID=x AWS_SECRET_ACCESS_KEY=y "$@" bash "$here/maven-repo-upload.sh" "$tree" "$version" > "$work/out" 2> "$work/err"
   rc=$?
-  err=$(cat "$work/err")
 }
 seed() { # seed KEY [SRCFILE]: puts a file in the bucket and the public folder
   local key=$1 src=${2:-$tree/$1}
@@ -127,7 +126,7 @@ while IFS= read -r k; do
   cmp -s "$tree/$k" "$work/bucket/$k" || missing=1
 done < <(tree_keys)
 check 'fresh upload: all 60 keys hold the tree bytes' "$missing"
-[ "$(tree_keys | wc -l | tr -d ' ')" = 60 ]; check 'the tree has 60 files' $?
+[ "$(tree_keys | wc -l | tr -d ' ')" = 60 ]; st=$?; check 'the tree has 60 files' "$st"
 bad=0
 for a in witnyx-parent witnyx-core witnyx-cli; do
   grep -q "<version>$version</version>" "$work/bucket/com/witnyx/$a/maven-metadata.xml" 2> /dev/null || bad=1
@@ -152,21 +151,21 @@ check 'log order: the pom group is last, the pom the very last, metadata after i
 # stricter: every non-pom-group file of core precedes the first pom-group write
 firstpg=$(grep -n " com/witnyx/witnyx-core/$version/witnyx-core-$version.pom" "$work/log" | cut -d: -f1 | head -n 1)
 lastjar=$(grep -n "witnyx-core-$version-tests.jar" "$work/log" | cut -d: -f1 | tail -n 1)
-[ "$lastjar" -lt "$firstpg" ]; check 'log order: other files precede the pom group' $?
+[ "$lastjar" -lt "$firstpg" ]; st=$?; check 'log order: other files precede the pom group' "$st"
 lastver=$(grep -n " com/witnyx/[a-z-]*/$version/" "$work/log" | cut -d: -f1 | tail -n 1)
 firstmeta=$(grep -n "maven-metadata.xml" "$work/log" | cut -d: -f1 | head -n 1)
-[ "$firstmeta" -gt "$lastver" ]; check 'log order: all metadata after all version files' $?
+[ "$firstmeta" -gt "$lastver" ]; st=$?; check 'log order: all metadata after all version files' "$st"
 
 # headers
-grep -q "^put com/witnyx/witnyx-cli/$version/witnyx-cli-$version.jar application/java-archive public, max-age=31536000, immutable$" "$work/log"
+grep -q "^put com/witnyx/witnyx-cli/$version/witnyx-cli-$version.jar application/java-archive public, max-age=31536000, immutable inm=\*$" "$work/log"
 check 'headers: jar' $?
-grep -q "^put com/witnyx/witnyx-cli/$version/witnyx-cli-$version.pom application/xml public, max-age=31536000, immutable$" "$work/log"
+grep -q "^put com/witnyx/witnyx-cli/$version/witnyx-cli-$version.pom application/xml public, max-age=31536000, immutable inm=\*$" "$work/log"
 check 'headers: pom' $?
-grep -q "^put com/witnyx/witnyx-cli/maven-metadata.xml application/xml public, max-age=300$" "$work/log"
+grep -q "^put com/witnyx/witnyx-cli/maven-metadata.xml application/xml public, max-age=300 inm=$" "$work/log"
 check 'headers: metadata' $?
-grep -q "^put com/witnyx/witnyx-cli/$version/witnyx-cli-$version.jar.sha1 text/plain public, max-age=31536000, immutable$" "$work/log"
+grep -q "^put com/witnyx/witnyx-cli/$version/witnyx-cli-$version.jar.sha1 text/plain public, max-age=31536000, immutable inm=\*$" "$work/log"
 check 'headers: sha1' $?
-grep -q "^put com/witnyx/witnyx-cli/maven-metadata.xml.sha1 text/plain public, max-age=300$" "$work/log"
+grep -q "^put com/witnyx/witnyx-cli/maven-metadata.xml.sha1 text/plain public, max-age=300 inm=$" "$work/log"
 check 'headers: metadata sha1' $?
 
 # re-run with 30 files present
@@ -179,7 +178,7 @@ done < <(tree_keys)
 run_upload
 check 're-run: exits 0' "$rc"
 versionwrites=$(grep -c " com/witnyx/[a-z-]*/$version/" "$work/log")
-[ "$versionwrites" -eq 30 ]; check 're-run: writes only the 30 missing files' $?
+[ "$versionwrites" -eq 30 ]; st=$?; check 're-run: writes only the 30 missing files' "$st"
 grep -q 'maven-metadata.xml ' "$work/log"; check 're-run: metadata written' $?
 
 # a differing file
@@ -187,14 +186,46 @@ reset
 echo other > "$work/other"
 seed "com/witnyx/witnyx-cli/$version/witnyx-cli-$version.jar" "$work/other"
 run_upload
-[ "$rc" -eq 1 ] && printf '%s' "$err" | grep -q "com/witnyx/witnyx-cli/$version/witnyx-cli-$version.jar"
+[ "$rc" -eq 1 ] && grep -q "com/witnyx/witnyx-cli/$version/witnyx-cli-$version.jar" "$work/err"
 check 'a differing file: exit 1 naming the key' $?
 ! grep -q maven-metadata "$work/log"; check 'a differing file: no metadata written' $?
+
+# every version-file write is conditional, metadata writes are not
+reset
+run_upload
+vw=$(grep -c " com/witnyx/[a-z-]*/$version/" "$work/log")
+vc=$(grep -c " com/witnyx/[a-z-]*/$version/.* inm=\*$" "$work/log")
+[ "$vw" -eq 60 ] && [ "$vc" -eq 60 ]; st=$?; check 'guard: all 60 version writes carry --if-none-match *' "$st"
+mw=$(grep -c "maven-metadata.xml.* inm=$" "$work/log")
+[ "$mw" -eq 15 ]; st=$?; check 'guard: the 15 metadata writes carry no --if-none-match' "$st"
+
+# head-object lies (404 for an existing key): the conditional put is refused
+reset
+seed "com/witnyx/witnyx-cli/$version/witnyx-cli-$version.jar"
+run_upload FAKE_LIE_MISSING_KEY="com/witnyx/witnyx-cli/$version/witnyx-cli-$version.jar"
+[ "$rc" -eq 1 ]; st=$?; check 'refused conditional put: exit 1' "$st"
+grep -q "com/witnyx/witnyx-cli/$version/witnyx-cli-$version.jar" "$work/err"; st=$?; check 'refused conditional put: names the key' "$st"
+! grep -q maven-metadata "$work/log"; st=$?; check 'refused conditional put: no metadata written' "$st"
+
+# input checked before any write
+reset
+cp -R "$tree" "$work/tree2"
+rm -rf "$work/tree2/com/witnyx/witnyx-cli"
+tree_save=$tree; tree="$work/tree2"
+run_upload
+[ "$rc" -eq 2 ] && [ ! -s "$work/log" ] && [ -z "$(find "$work/bucket" -type f)" ]; st=$?; check 'missing artifact folder: exit 2, nothing written' "$st"
+rm -f "$work/tree2/com/witnyx/witnyx-core/$version/witnyx-core-$version.pom"
+mkdir -p "$work/tree2/com/witnyx/witnyx-cli"
+cp -R "$tree_save/com/witnyx/witnyx-cli/$version" "$work/tree2/com/witnyx/witnyx-cli/"
+run_upload
+[ "$rc" -eq 2 ] && [ ! -s "$work/log" ] && [ -z "$(find "$work/bucket" -type f)" ]; st=$?; check 'missing .pom: exit 2, nothing written' "$st"
+grep -q 'witnyx-core-0.10.0.pom is missing' "$work/err"; st=$?; check 'missing .pom: names it' "$st"
+tree=$tree_save; rm -rf "$work/tree2"
 
 # a head-object failure that is not a 404
 reset
 run_upload FAKE_HEAD_ERROR_KEY="com/witnyx/witnyx-core/$version/witnyx-core-$version.jar"
-[ "$rc" -eq 1 ] && printf '%s' "$err" | grep -q "com/witnyx/witnyx-core/$version/witnyx-core-$version.jar"
+[ "$rc" -eq 1 ] && grep -q "com/witnyx/witnyx-core/$version/witnyx-core-$version.jar" "$work/err"
 check 'head-object error other than 404: exit 1 naming the key' $?
 
 # incomplete versions
@@ -210,14 +241,14 @@ check 'incomplete versions: 0.9.0 left out, 0.2.0 and 0.10.0 listed' $?
 # read-back mismatch
 reset
 run_upload FAKE_CORRUPT_KEY="com/witnyx/witnyx-core/$version/witnyx-core-$version.jar"
-[ "$rc" -eq 1 ] && printf '%s' "$err" | grep -q "com/witnyx/witnyx-core/$version/witnyx-core-$version.jar"
+[ "$rc" -eq 1 ] && grep -q "com/witnyx/witnyx-core/$version/witnyx-core-$version.jar" "$work/err"
 check 'read-back mismatch: exit 1 naming the key' $?
 
 # usage
 env PATH="$work/bin:$PATH" BUCKET=b R2_ENDPOINT=e PUBLIC_URL=file:///x bash "$here/maven-repo-upload.sh" > /dev/null 2>&1
-[ $? -eq 2 ]; check 'usage: no arguments exits 2' $?
+[ $? -eq 2 ]; st=$?; check 'usage: no arguments exits 2' "$st"
 env -u BUCKET PATH="$work/bin:$PATH" R2_ENDPOINT=e PUBLIC_URL=file:///x bash "$here/maven-repo-upload.sh" "$tree" "$version" > /dev/null 2>&1
-[ $? -eq 2 ]; check 'usage: BUCKET unset exits 2' $?
+[ $? -eq 2 ]; st=$?; check 'usage: BUCKET unset exits 2' "$st"
 
 if [ "$failures" -ne 0 ]; then
   echo "$failures failed"

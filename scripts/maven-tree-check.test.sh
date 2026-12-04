@@ -86,7 +86,7 @@ expect() {
   local name=$1 code=$2 pattern=$3 dir=$4 sums=$5 key=$6 out actual
   out=$(bash "$here/maven-tree-check.sh" "$dir" "$version" "$sums" "$key" 2>&1)
   actual=$?
-  if [ "$actual" = "$code" ] && printf '%s\n' "$out" | grep -q -- "$pattern"; then
+  if [ "$actual" = "$code" ] && grep -q -- "$pattern" <<< "$out"; then
     echo "ok   $name"
   else
     echo "FAIL $name"
