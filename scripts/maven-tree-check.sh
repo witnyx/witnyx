@@ -12,7 +12,7 @@ dir=${1:?usage: maven-tree-check.sh DIR VERSION SHA256SUMS KEYFILE}
 version=${2:?usage: maven-tree-check.sh DIR VERSION SHA256SUMS KEYFILE}
 sums=${3:?usage: maven-tree-check.sh DIR VERSION SHA256SUMS KEYFILE}
 keyfile=${4:?usage: maven-tree-check.sh DIR VERSION SHA256SUMS KEYFILE}
-want_fpr=${RELEASE_KEY_FPR:-C0B2C589CE7A32BABE881CF19A1C37F0AF9464A4}
+want_fpr=$(printf '%s' "${RELEASE_KEY_FPR:-C0B2C589CE7A32BABE881CF19A1C37F0AF9464A4}" | tr '[:lower:]' '[:upper:]')
 here=$(cd "$(dirname "$0")" && pwd)
 
 fail() {
@@ -48,7 +48,12 @@ while IFS= read -r file; do
     recorded=$(head -n 1 "$path.$algorithm" | awk '{ print tolower($1) }')
     [ "$actual" = "$recorded" ] || fail "$file.$algorithm: holds ${recorded:-nothing}, the file's $algorithm is $actual"
   done
-  gpgv --keyring "$tmp/release.gpg" "$path.asc" "$path" >/dev/null 2>&1 \
+  # The keyring may hold more keys and subkeys; the signature counts only when VALIDSIG's last field, the signing key's
+  # primary fingerprint, is the release key's.
+  status=$(gpgv --status-fd 1 --keyring "$tmp/release.gpg" "$path.asc" "$path" 2>/dev/null) \
+    || fail "$file.asc: not a valid signature by the release key"
+  signer=$(printf '%s\n' "$status" | awk '$2 == "VALIDSIG" { print toupper($NF); exit }')
+  [ "$signer" = "$want_fpr" ] \
     || fail "$file.asc: not a valid signature by the release key"
   count=$((count + 1))
 done < <(cd "$dir" && find com -type f | LC_ALL=C sort)

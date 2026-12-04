@@ -3,7 +3,8 @@
 # POM; for witnyx-core and witnyx-cli the POM, the JAR, the sources JAR and the Javadoc JAR; witnyx-core's tests JAR;
 # and for each of those ten files its signature (.asc) and its four checksums (.md5, .sha1, .sha256, .sha512).
 #   scripts/central-bundle-check.sh ZIP|DIR VERSION
-# DIR is a folder holding com/witnyx/... (the unzipped bundle, or a downloaded tree).
+# DIR is a folder holding com/witnyx/... (the unzipped bundle, or a downloaded tree); every file under it is listed,
+# so a file outside com/ is "not expected".
 # Exit codes: 0 as expected, 1 a file is missing or extra, 2 the zip or folder cannot be read.
 set -euo pipefail
 
@@ -11,7 +12,7 @@ zip=${1:?usage: central-bundle-check.sh ZIP|DIR VERSION}
 version=${2:?usage: central-bundle-check.sh ZIP|DIR VERSION}
 
 if [ -d "$zip" ]; then
-  if ! listed=$(cd "$zip" && { find com -type f 2>/dev/null || true; }); then
+  if ! listed=$(cd "$zip" && { find . -type f 2>/dev/null | sed 's|^\./||' || true; }); then
     echo "central-bundle-check: cannot read $zip" >&2
     exit 2
   fi
