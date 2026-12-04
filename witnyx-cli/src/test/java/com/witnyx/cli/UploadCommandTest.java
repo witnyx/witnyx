@@ -1256,7 +1256,7 @@ class UploadCommandTest {
     }
 
     @Test
-    void plainHttpToAServerThatIsNotThisMachineIsRefusedAndNothingIsSent() throws IOException { // review focus 1
+    void plainHttpToAServerThatIsNotThisMachineIsRefusedAndNothingIsSent() throws IOException {
         String[] args = withoutAnAddress("--api-url", "http://server.example.com", "--sbom", sbom().toString(),
                 "--env", "production");
         CliHarness.Run run = run(args);
