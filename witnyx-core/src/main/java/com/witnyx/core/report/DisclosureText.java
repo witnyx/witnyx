@@ -49,7 +49,7 @@ final class DisclosureText {
             return "missing".equals(status)
                     ? "SECURITY.md missing " + arrow + " add one with a security contact (email address or URL)"
                     : "SECURITY.md (" + escape.apply(String.valueOf(d.securityMdPath()))
-                            + ") has no email address or URL " + arrow + " add a security contact";
+                            + ") has no email address or reporting URL " + arrow + " add a security contact";
         }
         String source = escape.apply(String.valueOf(d.securityTxtSource()));
         String expires = day(d.securityTxtExpires(), escape);

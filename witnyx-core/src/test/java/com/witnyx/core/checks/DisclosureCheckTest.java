@@ -9,10 +9,12 @@ import com.witnyx.core.report.Fix;
 import com.witnyx.core.report.Severity;
 import org.junit.jupiter.api.Test;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 class DisclosureCheckTest {
 
@@ -58,6 +60,58 @@ class DisclosureCheckTest {
                 .securityMd()).isEqualTo("no-contact");
         assertThat(DisclosureCheck.hasContact("Mail security@example.com")).isTrue();
         assertThat(DisclosureCheck.hasContact("We pin lodash@4.17.21.")).isFalse();
+    }
+
+    /**
+     * Audit 2026-12-02: any URL used to count, so a SECURITY.md with only a badge or a licence link passed. A URL is
+     * a contact only when it looks like a way to report: by its address, by its line, or by its section's heading.
+     */
+    @Test
+    void aBadgeOrLicenceLinkIsNotAContact() {
+        assertThat(DisclosureCheck.hasContact("""
+                # Security policy
+
+                [![Build](https://github.com/acme/app/actions/workflows/ci.yml/badge.svg)](https://github.com/acme/app/actions)
+                ![Coverage](https://img.shields.io/codecov/c/github/acme/app)
+                <img src="https://example.com/logo.png" alt="logo">
+
+                Licensed under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0).
+                We support the latest release, see https://example.com/releases.
+                """)).isFalse();
+    }
+
+    @Test
+    void aUrlCountsWhenItsAddressLineOrSectionIsAboutReporting() {
+        // By its address: a reporting service, or a path about security or reporting.
+        assertThat(DisclosureCheck.hasContact("https://github.com/acme/app/security/advisories/new")).isTrue();
+        assertThat(DisclosureCheck.hasContact("https://hackerone.com/acme")).isTrue();
+        assertThat(DisclosureCheck.hasContact("https://acme.example/vulnerability-disclosure")).isTrue();
+        assertThat(DisclosureCheck.hasContact("https://acme.example/bug-bounty")).isTrue();
+        // By its line.
+        assertThat(DisclosureCheck.hasContact("Use https://acme.example/form to report a problem.")).isTrue();
+        assertThat(DisclosureCheck.hasContact("Contact: https://keybase.io/acme")).isTrue();
+        // By its section's heading, at any level, but not by the file's title alone.
+        assertThat(DisclosureCheck.hasContact("# Policy\n\n## Reporting a vulnerability\n\nhttps://acme.example/form"))
+                .isTrue();
+        assertThat(DisclosureCheck.hasContact("# Security policy\n\nhttps://acme.example/form")).isFalse();
+        assertThat(DisclosureCheck.hasContact("## Report it at https://acme.example/form")).isTrue();
+        assertThat(DisclosureCheck.hasContact("## Reporting\n\nx\n\n## Supported versions\n\nhttps://acme.example/v"))
+                .isFalse();
+        // A link to a reporting page keeps counting, whatever its text.
+        assertThat(DisclosureCheck.hasContact("[our form](https://acme.example/security)")).isTrue();
+    }
+
+    /** A SECURITY.md is repository content of up to 64 KiB; no line of it may make the check slow. */
+    @Test
+    void aHostileLongLineIsCheckedQuickly() {
+        List<String> lines = List.of("[".repeat(65_536), "[![".repeat(21_845), "![".repeat(32_768),
+                "[a](".repeat(16_384), "http://".repeat(9_362), "[licence](" + "x".repeat(65_000),
+                "<img ".repeat(13_107), "https://a/ ".repeat(5_957));
+        assertTimeoutPreemptively(Duration.ofSeconds(5), () -> {
+            for (String line : lines) {
+                assertThat(DisclosureCheck.hasContact(line)).as(line.substring(0, 10)).isFalse();
+            }
+        });
     }
 
     @Test

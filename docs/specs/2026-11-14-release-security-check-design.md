@@ -150,7 +150,7 @@ Two results:
 
 ### 7.4 Disclosure readiness (`kind: disclosure`)
 
-- `SECURITY.md` in the repository root, `.github/` or `docs/`, containing at least one email address or URL → pass.
+- `SECURITY.md` in the repository root, `.github/` or `docs/`, containing at least one email address, or a URL that looks like a way to report (its address, its line or its section's heading is about reporting; badges, images and licence links do not count) → pass.
 - `security.txt` at `.well-known/security.txt` in the repository, or fetched from `--security-txt-url`: must contain `Contact` and an `Expires` date in the future (RFC 9116). Missing → `medium` with a template; `Expires` within 30 days → `info`.
 
 ### 7.5 Other known vulnerabilities (`kind: vulnerability`)
