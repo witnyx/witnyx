@@ -44,12 +44,13 @@ class UploadFailureTest {
     @Test
     void theReasonsAreTheUploadDocumentsInItsOrder() {
         assertThat(Arrays.stream(UploadFailure.Reason.values()).map(UploadFailure.Reason::wire))
-                .containsExactly("no_key", "bad_input", "sbom", "network", "timeout", "rate_limited",
-                        "rejected", "http_status", "internal");
+                .containsExactly("no_server", "no_key", "bad_input", "sbom", "network", "timeout",
+                        "rate_limited", "rejected", "http_status", "internal");
     }
 
     @ParameterizedTest
     @CsvSource({
+            "NO_SERVER,    no_server,    ",
             "NO_KEY,       no_key,       ",
             "BAD_INPUT,    bad_input,    ",
             "SBOM,         sbom,         other",

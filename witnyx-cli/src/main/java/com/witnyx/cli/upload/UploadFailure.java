@@ -12,6 +12,7 @@ public record UploadFailure(Reason reason, ErrorCode code, String message, Strin
 
     /** The upload document's {@code failure.reason}, and the gap each one leaves (null: not remembered). */
     public enum Reason {
+        NO_SERVER("no_server", null),
         NO_KEY("no_key", null),
         BAD_INPUT("bad_input", null),
         SBOM("sbom", GapReason.OTHER),
