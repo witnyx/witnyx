@@ -15,7 +15,7 @@ permissions:
 
 # The same Maven download settings as release.yml, whose comment explains them, so an HTTP 429 from Maven Central
 # does not mail the owner a failure that says nothing about the live sources. scripts/mvn-retry.sh runs Maven again
-# after a failed download, and only then.
+# after a failed download, and only then, through Google's mirror of Central.
 env:
   MAVEN_OPTS: >-
     -Daether.transport.http.retryHandler.count=6
