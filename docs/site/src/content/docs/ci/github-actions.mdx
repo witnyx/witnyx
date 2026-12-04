@@ -141,7 +141,7 @@ When no approved entry applies, `export` writes no file and exits with code 0, s
 
 ## Witnyx's own Action
 
-The Action [`witnyx/check`](https://github.com/witnyx/check) does what the workflow above does, in one step. It downloads the release binary for the runner and checks it against the release's signed `SHA256SUMS`, runs `witnyx check` from the workspace root, adds the Markdown report to the run's summary, uploads the SARIF report to code scanning and keeps the reports as an artifact. `witnyx init` writes a workflow that uses it.
+The Action [`witnyx/check`](https://github.com/witnyx/check) does what the workflow above does, in one step. It downloads the release binary for the runner and checks it against the release's signed `SHA256SUMS`, runs `witnyx check` from the workspace root, adds the Markdown report to the run's summary, uploads the SARIF report to code scanning and keeps the reports as an artifact. It can also [compare each run with your last release](#compare-with-the-last-release). `witnyx init` writes a workflow that uses it.
 
 ```yaml
 name: Release security check
@@ -167,7 +167,7 @@ jobs:
 
       # Build your project and write its SBOM to bom.json here.
 
-      - uses: witnyx/check@e992e15adeba8b59d776729e04d4fb3b0a2ec7fe # v1.0.0
+      - uses: witnyx/check@99610838371402e4d036e25e3d5c985f01131e61 # v1.1.0
         with:
           sbom: bom.json
 ```
@@ -181,6 +181,7 @@ The inputs you are most likely to set:
 | `version` | `latest` | The Witnyx release to run. |
 | `upload-sarif` | `true` | Upload the SARIF report to code scanning. |
 | `args` | | More arguments for `witnyx check`, split on spaces. They must not set `--repo-dir`. |
+| `baseline` | | Compare the run with the SBOM and report attached to a release: `latest-release` or a tag. Empty: nothing is compared. |
 
 The [Action's README](https://github.com/witnyx/check#inputs) lists every input and output.
 
@@ -189,6 +190,41 @@ Three things to know:
 - **An approval is only as trustworthy as its review.** A "not affected" entry in `.witnyx.yml` counts once a person has approved it in that file, and a pull request can change the file. Review every change to `.witnyx.yml` as you review code, for example with a code owner for it. The Action passes `--fail-on` itself, so the file cannot weaken when the job fails.
 - **SARIF locations.** The Action checks from the workspace root and refuses `--repo-dir` in `args`, so every location in the SARIF report is relative to the repository root, as code scanning expects. For a project in a subfolder, pass its SBOM with `sbom`.
 - **Private repositories** need GitHub Code Security for code scanning. Without it, set `upload-sarif: false`.
+
+### Compare with the last release
+
+With `baseline: latest-release`, the Action runs [`witnyx diff`](/reference/commands/diff) between your latest release and this run: the components added, removed and updated, the licences that changed, the findings new and gone, and the change in SBOM quality.
+The diff goes to the run's summary and the report artifact, and the output `diff-file` holds the path of the JSON diff.
+On a pull request it also goes to one comment, which each later run updates; set `pr-comment: false` to keep it to the summary.
+A tag instead of `latest-release` compares with that release.
+It needs `witnyx/check` 1.1.0 or later, and a Witnyx release that has `witnyx diff`, 0.3.0 or later.
+
+The Action compares with the files attached to the release, under the names this run uses: the file name of the SBOM it checks, such as `bom.json`, and `witnyx-report.json` (the input `report-file`).
+Attach them in a job that runs when a release is published (`on: release: types: [published]`), after the Action's step, as in the workflow above.
+The job needs the permission `contents: write` to attach files:
+
+```yaml
+      - name: Attach the SBOM and the report to the release
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" bom.json witnyx-report.json --repo "$GITHUB_REPOSITORY" --clobber
+```
+
+Then add the input to the Action's step in the workflow that checks pull requests, and the permission `pull-requests: write` to its job, for the comment:
+
+```yaml
+        with:
+          sbom: bom.json
+          baseline: latest-release
+```
+
+Pull requests from forks never get `pull-requests: write`, so their diff stays in the run's summary.
+Nothing in the comparison fails the job: a repository with no release yet, a release without the two files, a Witnyx without `diff` or a comment that cannot be written is a notice or a warning on the run.
+
+A finding in the diff is as it was when its report was written, so "new" means new since the release's report, not always caused by the pull request.
+[Compare two releases](/guides/compare-releases#read-the-diff) says how to read a diff, and what it does not tell you.
 
 ## Next steps
 

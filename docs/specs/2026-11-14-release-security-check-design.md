@@ -314,7 +314,7 @@ Composite action:
 3. If `sbom` is empty and none is found, generate a CycloneDX JSON SBOM with `anchore/sbom-action`.
 4. Run `witnyx check` with Markdown and JSON outputs (plus SARIF when enabled).
 5. Append the Markdown to `$GITHUB_STEP_SUMMARY`.
-6. Optional: post or update one PR comment (identified by a hidden marker) with `GITHUB_TOKEN`.
+6. Optional, with `baseline` (added 2026-12-04, Plan X1): download the SBOM and JSON report attached to a release of the same repository (`latest-release` or a tag), compare them with this run's with `witnyx diff` (§10.5), append the Markdown diff to `$GITHUB_STEP_SUMMARY` and, on a pull request, post or update one comment (identified by a hidden marker) with `GITHUB_TOKEN`. The comment carries the diff, not the report. Nothing in this step fails the job: no release, a release without the files, a CLI without `diff` or a refused comment is a notice or a warning.
 7. Optional: upload SARIF with `github/codeql-action/upload-sarif`.
 8. Optional (default on): keep the JSON report as a workflow artifact (`actions/upload-artifact`).
 
@@ -325,13 +325,14 @@ All third-party actions are pinned by commit SHA.
 | `sbom` | — | Path to an existing SBOM |
 | `generate-sbom` | `true` | Only used when no SBOM is given or found |
 | `fail-on` | `exploited` | |
-| `pr-comment` | `false` | Needs `pull-requests: write` |
+| `baseline` | — | `latest-release` or a release tag; empty: no comparison (step 6) |
+| `pr-comment` | `true` | With `baseline` only: the diff as one pull-request comment. Needs `pull-requests: write` |
 | `sarif` | `false` | Needs `security-events: write`; private repos need GitHub's paid code-security licence |
 | `keep-report` | `true` | JSON report as artifact — the awareness record |
 | `security-txt-url` | — | |
 | `strict` | `false` | |
 
-Outputs: `result` (`pass`/`fail`/`incomplete`), `exploited-count`, `report-path`.
+Outputs: `result` (`pass`/`fail`/`incomplete`), `exploited-count`, `report-path`, and `diff-file` (the JSON diff, with `baseline`).
 
 Smallest workflow:
 
