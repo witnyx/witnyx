@@ -13,6 +13,19 @@ on:
 permissions:
   contents: read
 
+# The same Maven download settings as release.yml, whose comment explains them, so an HTTP 429 from Maven Central
+# does not mail the owner a failure that says nothing about the live sources. scripts/mvn-retry.sh runs Maven again
+# after a failed download, and only then.
+env:
+  MAVEN_OPTS: >-
+    -Daether.transport.http.retryHandler.count=6
+    -Daether.transport.http.retryHandler.interval=10000
+    -Daether.transport.http.requestTimeout=60000
+    -Daether.connector.http.retryHandler.count=6
+    -Daether.connector.http.retryHandler.interval=10000
+    -Daether.connector.http.retryHandler.serviceUnavailable=429,502,503,504
+    -Daether.connector.requestTimeout=60000
+
 jobs:
   live:
     if: ${{ !github.event.repository.private }}
@@ -28,7 +41,7 @@ jobs:
           java-version: '25'
           cache: maven
       - name: Build the JAR
-        run: mvn -B -q package -DskipTests
+        run: bash scripts/mvn-retry.sh -B -q package -DskipTests
       - name: Check the fixture against the live sources
         run: |
           JAR=$(ls witnyx-cli/target/witnyx-cli-*.jar | grep -v '/original-' | head -n 1)
