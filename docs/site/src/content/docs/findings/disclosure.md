@@ -63,7 +63,10 @@ From your repository, and from a URL when you give one.
 ### SECURITY.md
 
 Witnyx looks in `.github/`, then the repository root, then `docs/`, and accepts the name in any letter case.
-A contact is an email address or an `http` or `https` URL anywhere in the file.
+A contact is an email address anywhere in the file, or an `http` or `https` URL that looks like a way to report a vulnerability.
+Badges, images and links to a licence are left out first.
+A URL then counts when its address is about security or reporting (for example `/security/advisories/new`, `/vulnerability-disclosure` or a HackerOne, Bugcrowd, Intigriti, YesWeHack or huntr page), when its line mentions reporting, security, vulnerabilities, disclosure or a contact, or when the nearest heading above it mentions reporting, vulnerabilities, disclosure or a contact.
+A heading that says only "Security policy" is not enough, since that is the title of most `SECURITY.md` files.
 The first file with a contact wins.
 When no file has one, the first file that can be read is reported as having no contact.
 At most the first 64 KiB of each file are read.

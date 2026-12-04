@@ -44,10 +44,10 @@ final class FindingExplanations {
                     + "and from the people who use the SBOM. Generate the SBOM after the build, with a generator that "
                     + "fills the field the details name.";
             case DISCLOSURE -> "People who find a vulnerability in the product need a way to report it. Witnyx "
-                    + "looks for SECURITY.md (in the repository root, .github or docs) with an email address or URL, "
-                    + "and for a security.txt with a Contact and an Expires date in the future (RFC 9116). Add or fix "
-                    + "the file the finding names: witnyx init creates a SECURITY.md template, and the security "
-                    + "contact in it must come from the user.";
+                    + "looks for SECURITY.md (in the repository root, .github or docs) with an email address or a URL "
+                    + "for reporting, and for a security.txt with a Contact and an Expires date in the future (RFC "
+                    + "9116). Add or fix the file the finding names: witnyx init creates a SECURITY.md template, and "
+                    + "the security contact in it must come from the user.";
             case VULNERABILITY -> "OSV reports this known vulnerability for the version of the component that the "
                     + "SBOM lists; it is not in the CISA catalogue of actively exploited vulnerabilities. Upgrade the "
                     + "component to the version in the fix when one is known. Witnyx reports only the most "
