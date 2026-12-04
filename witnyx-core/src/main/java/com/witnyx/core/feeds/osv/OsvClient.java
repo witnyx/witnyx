@@ -201,7 +201,8 @@ public final class OsvClient {
                     JsonFields.textOrNull(pkg, "purl"), fixed, ranges, JsonFields.texts(a.path("versions"))));
         }
         return new OsvVulnerability(JsonFields.textOrNull(v, "id"), JsonFields.texts(v.path("aliases")),
-                JsonFields.textOrNull(v.path("database_specific"), "severity"), vectors, affected);
+                JsonFields.texts(v.path("upstream")), JsonFields.textOrNull(v.path("database_specific"), "severity"),
+                vectors, affected);
     }
 
     private JsonNode parse(String body) throws FeedException {

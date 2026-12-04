@@ -802,8 +802,11 @@ class ReleaseCheckTest {
         Report report = check.run(image, withConfig(notAffected(assessed)));
 
         // Debian 12 and RHEL 8 fixed the first two already; the third gets Debian 12's fix, not Debian 13's 3.0.12-1.
+        // The record names its CVE upstream, so the finding shows the CVE, and the assessment of the Debian ID
+        // matches it as an alias.
         assertThat(withoutQuality(report)).singleElement().satisfies(f -> {
-            assertThat(f.id()).isEqualTo("DEBIAN-CVE-2023-5363");
+            assertThat(f.id()).isEqualTo("CVE-2023-5363");
+            assertThat(f.details()).containsEntry("aliases", List.of("DEBIAN-CVE-2023-5363"));
             assertThat(f.component().purl()).isEqualTo("pkg:deb/debian/openssl@3.0.11-1~deb12u1");
             assertThat(f.fix().to()).isEqualTo("3.0.11-1~deb12u2");
             assertThat(f.status()).isEqualTo(FindingStatus.PENDING_REVIEW);
