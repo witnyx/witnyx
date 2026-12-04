@@ -1,0 +1,58 @@
+{
+  "id": "RHSA-2023:1405",
+  "summary": "Red Hat Security Advisory: openssl security update",
+  "upstream": [
+    "CVE-2022-4304",
+    "CVE-2022-4450",
+    "CVE-2023-0215",
+    "CVE-2023-0286"
+  ],
+  "severity": [
+    {
+      "type": "CVSS_V3",
+      "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
+    }
+  ],
+  "affected": [
+    {
+      "package": {
+        "name": "openssl",
+        "ecosystem": "Red Hat:enterprise_linux:8::baseos",
+        "purl": "pkg:rpm/redhat/openssl"
+      },
+      "ranges": [
+        {
+          "type": "ECOSYSTEM",
+          "events": [
+            {
+              "introduced": "0"
+            },
+            {
+              "fixed": "1:1.1.1k-9.el8_7"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "openssl-libs",
+        "ecosystem": "Red Hat:enterprise_linux:8::baseos",
+        "purl": "pkg:rpm/redhat/openssl-libs"
+      },
+      "ranges": [
+        {
+          "type": "ECOSYSTEM",
+          "events": [
+            {
+              "introduced": "0"
+            },
+            {
+              "fixed": "1:1.1.1k-9.el8_7"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

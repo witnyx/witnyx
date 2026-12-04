@@ -756,6 +756,45 @@ class ReleaseCheckTest {
     }
 
     @Test
+    void takesDistroAndEpochFromBesideThePackageUrlButNeitherSendsNorMatchesOnThem() {
+        Sbom image = new SbomLoader().load("""
+                {"bomFormat": "CycloneDX", "specVersion": "1.6",
+                 "metadata": {"component": {"name": "image", "version": "1"}},
+                 "components": [
+                   {"type": "library", "name": "openssl", "version": "3.0.11-1~deb12u2",
+                    "purl": "pkg:deb/debian/openssl@3.0.11-1~deb12u2?arch=amd64&distro=debian-12"},
+                   {"type": "library", "name": "openssl", "version": "1:1.1.1k-9.el8_7",
+                    "purl": "pkg:rpm/redhat/openssl@1.1.1k-9.el8_7?arch=x86_64&epoch=1&distro=rhel-8.7"},
+                   {"type": "library", "name": "openssl", "version": "3.0.11-1~deb12u1",
+                    "purl": "pkg:deb/debian/openssl@3.0.11-1~deb12u1?arch=amd64&distro=debian-12"}]}
+                """.getBytes(StandardCharsets.UTF_8), "bom.json");
+        server.on("POST", "/v1/querybatch", 200, "{\"results\":[{\"vulns\":[{\"id\":\"DEBIAN-CVE-2023-5363\"}]},"
+                + "{\"vulns\":[{\"id\":\"RHSA-2023:1405\"}]},{\"vulns\":[{\"id\":\"DEBIAN-CVE-2023-5363\"}]}]}");
+        server.on("GET", "/v1/vulns/DEBIAN-CVE-2023-5363", 200, TestResources.text("/osv/DEBIAN-CVE-2023-5363.json"));
+        server.on("GET", "/v1/vulns/RHSA-2023:1405", 200, TestResources.text("/osv/RHSA-2023_1405.json"));
+        server.on("GET", "/kev.json", 200, TestResources.text("/kev/kev-sample.json"));
+        // A person's assessment names the package URL with other qualifiers; it still matches.
+        NotAffectedEntry assessed = new NotAffectedEntry("DEBIAN-CVE-2023-5363",
+                Purl.parse("pkg:deb/debian/openssl@3.0.11-1~deb12u1?arch=arm64&distro=bookworm"),
+                "vulnerable_code_not_present", null, "claude-code (agent)", null, null, LocalDate.parse("2027-05-01"));
+
+        Report report = check.run(image, withConfig(notAffected(assessed)));
+
+        // Debian 12 and RHEL 8 fixed the first two already; the third gets Debian 12's fix, not Debian 13's 3.0.12-1.
+        assertThat(withoutQuality(report)).singleElement().satisfies(f -> {
+            assertThat(f.id()).isEqualTo("DEBIAN-CVE-2023-5363");
+            assertThat(f.component().purl()).isEqualTo("pkg:deb/debian/openssl@3.0.11-1~deb12u1");
+            assertThat(f.fix().to()).isEqualTo("3.0.11-1~deb12u2");
+            assertThat(f.status()).isEqualTo(FindingStatus.PENDING_REVIEW);
+        });
+        assertThat(report.result().complete()).isTrue();
+        assertThat(server.requests()).filteredOn(r -> r.path().equals("/v1/querybatch")).singleElement()
+                .extracting(StubHttpServer.Recorded::body).asString()
+                .contains("\"pkg:deb/debian/openssl@3.0.11-1~deb12u2\"", "\"pkg:rpm/redhat/openssl@1.1.1k-9.el8_7\"")
+                .doesNotContain("distro", "epoch", "arch");
+    }
+
+    @Test
     void anAssessmentWithoutApprovalStillFailsTheBuild() {
         stubFeeds();
 

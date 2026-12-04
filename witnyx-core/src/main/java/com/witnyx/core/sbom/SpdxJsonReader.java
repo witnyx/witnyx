@@ -107,10 +107,13 @@ public final class SpdxJsonReader {
 
     private static Component component(JsonNode p) {
         Purl purl = null;
+        PurlQualifiers qualifiers = PurlQualifiers.NONE;
         for (JsonNode ref : p.path("externalRefs")) {
             if ("purl".equals(JsonFields.textOrNull(ref, "referenceType"))) {
-                purl = Purl.tryParse(JsonFields.textOrNull(ref, "referenceLocator")).orElse(null);
+                String locator = JsonFields.textOrNull(ref, "referenceLocator");
+                purl = Purl.tryParse(locator).orElse(null);
                 if (purl != null) {
+                    qualifiers = PurlQualifiers.parse(locator);
                     break;
                 }
             }
@@ -141,7 +144,8 @@ public final class SpdxJsonReader {
                 purl,
                 supplier(JsonFields.textOrNull(p, "supplier")),
                 licenses,
-                hashes);
+                hashes,
+                qualifiers);
     }
 
     private static String meaningful(String value) {

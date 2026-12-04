@@ -107,6 +107,27 @@ class SpdxJsonReaderTest {
     }
 
     @Test
+    void readsTheQualifiersOfThePackageUrlItUses() throws Exception {
+        Sbom sbom = read("""
+                {
+                  "spdxVersion": "SPDX-2.3",
+                  "SPDXID": "SPDXRef-DOCUMENT",
+                  "packages": [
+                    {"SPDXID": "SPDXRef-a", "name": "openssl", "versionInfo": "3.0.11-1~deb12u2",
+                     "externalRefs": [
+                       {"referenceType": "purl", "referenceLocator": "not-a-purl?distro=debian-11"},
+                       {"referenceType": "purl",
+                        "referenceLocator": "pkg:deb/debian/openssl@3.0.11-1~deb12u2?distro=debian-12"}]},
+                    {"SPDXID": "SPDXRef-b", "name": "b", "versionInfo": "2"}
+                  ]
+                }
+                """);
+
+        assertThat(named(sbom, "openssl").qualifiers()).isEqualTo(new PurlQualifiers("debian-12", null));
+        assertThat(named(sbom, "b").qualifiers()).isEqualTo(PurlQualifiers.NONE);
+    }
+
+    @Test
     void leavesAnUnparseablePurlOut() throws Exception {
         assertThat(named(read(SMALL_SPDX), "a").purl()).isNull();
     }

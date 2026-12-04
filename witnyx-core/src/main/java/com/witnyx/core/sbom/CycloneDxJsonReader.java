@@ -84,14 +84,17 @@ public final class CycloneDxJsonReader {
             }
         }
 
+        String purl = JsonFields.textOrNull(node, "purl");
+        Purl parsed = Purl.tryParse(purl).orElse(null);
         return new Component(
                 JsonFields.textOrNull(node, "bom-ref"),
                 JsonFields.textOrNull(node, "name"),
                 JsonFields.textOrNull(node, "version"),
-                Purl.tryParse(JsonFields.textOrNull(node, "purl")).orElse(null),
+                parsed,
                 supplier,
                 licenses,
-                hashes);
+                hashes,
+                parsed == null ? PurlQualifiers.NONE : PurlQualifiers.parse(purl));
     }
 
     /** CycloneDX 1.4 uses an array of tools; 1.5+ uses {"components": [...], "services": [...]}. */

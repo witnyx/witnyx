@@ -98,6 +98,16 @@ class PurlTest {
     }
 
     @Test
+    void distroEpochAndSubpathChangeNeitherEqualityNorTheCanonicalForm() {
+        Purl plain = Purl.parse("pkg:rpm/redhat/openssl@1.1.1k-9.el8_7");
+        Purl qualified = Purl.parse("pkg:rpm/redhat/openssl@1.1.1k-9.el8_7?arch=x86_64&epoch=1&distro=rhel-8.7#usr/lib");
+        Purl otherRelease = Purl.parse("pkg:rpm/redhat/openssl@1.1.1k-9.el8_7?distro=rhel-8.6&epoch=1");
+
+        assertThat(qualified).isEqualTo(plain).isEqualTo(otherRelease).hasSameHashCodeAs(plain);
+        assertThat(qualified.canonical()).isEqualTo("pkg:rpm/redhat/openssl@1.1.1k-9.el8_7");
+    }
+
+    @Test
     void roundTripsAPlusSignInTheVersion() {
         Purl purl = Purl.parse("pkg:maven/org.example/lib@1.0%2Bbuild.5");
 

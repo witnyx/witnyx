@@ -74,4 +74,16 @@ public record CheckContext(List<Component> components, Map<Purl, List<OsvVulnera
     public List<OsvVulnerability> vulnerabilitiesOf(Purl purl) {
         return vulnerabilities.getOrDefault(purl, List.of());
     }
+
+    /**
+     * The OSV records of a component's package URL that apply to it, given its {@code distro} and {@code epoch}
+     * ({@link OsvVulnerability#appliesTo}), in OSV's order; empty for a component without a package URL.
+     */
+    public List<OsvVulnerability> vulnerabilitiesOf(Component component) {
+        Purl purl = component.purl();
+        if (purl == null) {
+            return List.of();
+        }
+        return vulnerabilitiesOf(purl).stream().filter(v -> v.appliesTo(purl, component.qualifiers())).toList();
+    }
 }

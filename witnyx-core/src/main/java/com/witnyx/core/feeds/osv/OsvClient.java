@@ -182,20 +182,23 @@ public final class OsvClient {
         for (JsonNode a : v.path("affected")) {
             JsonNode pkg = a.path("package");
             List<String> fixed = new ArrayList<>();
+            List<OsvAffected.Range> ranges = new ArrayList<>();
             for (JsonNode range : a.path("ranges")) {
                 String rangeType = JsonFields.textOrNull(range, "type");
-                if (!"ECOSYSTEM".equals(rangeType) && !"SEMVER".equals(rangeType)) {
-                    continue;
-                }
+                List<OsvAffected.Event> events = new ArrayList<>();
                 for (JsonNode event : range.path("events")) {
-                    String version = JsonFields.textOrNull(event, "fixed");
-                    if (version != null) {
-                        fixed.add(version);
-                    }
+                    // An event has one field: "introduced", "fixed", "last_affected" or "limit".
+                    event.properties().stream().findFirst().ifPresent(field -> events.add(new OsvAffected.Event(
+                            field.getKey(), JsonFields.textOrNull(event, field.getKey()))));
+                }
+                ranges.add(new OsvAffected.Range(rangeType, events));
+                if ("ECOSYSTEM".equals(rangeType) || "SEMVER".equals(rangeType)) {
+                    events.stream().filter(e -> "fixed".equals(e.kind()) && e.version() != null)
+                            .forEach(e -> fixed.add(e.version()));
                 }
             }
             affected.add(new OsvAffected(JsonFields.textOrNull(pkg, "ecosystem"), JsonFields.textOrNull(pkg, "name"),
-                    JsonFields.textOrNull(pkg, "purl"), fixed));
+                    JsonFields.textOrNull(pkg, "purl"), fixed, ranges, JsonFields.texts(a.path("versions"))));
         }
         return new OsvVulnerability(JsonFields.textOrNull(v, "id"), JsonFields.texts(v.path("aliases")),
                 JsonFields.textOrNull(v.path("database_specific"), "severity"), vectors, affected);
