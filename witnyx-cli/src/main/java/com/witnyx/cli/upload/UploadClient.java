@@ -9,6 +9,7 @@ import com.witnyx.cli.upload.UploadFailure.Reason;
 import com.witnyx.core.error.ErrorCode;
 import com.witnyx.core.feeds.Deadline;
 
+import javax.net.ssl.SSLException;
 import java.io.IOException;
 import java.net.ConnectException;
 import java.net.InetAddress;
@@ -308,6 +309,9 @@ public final class UploadClient implements AutoCloseable {
         }
         if (handedOver < length) {
             // The service cannot have recorded a body it did not get whole.
+            if (handedOver == 0 && tls(cause)) {
+                return Attempt.failed(secureConnectionFailed(host), backoff(number));
+            }
             return Attempt.failed(closedEarly(host, handedOver), backoff(number));
         }
         return Attempt.failed(network("The connection to " + host
@@ -318,12 +322,34 @@ public final class UploadClient implements AutoCloseable {
     /**
      * The failure of a connection that failed before the whole body was handed over, after {@code handedOver} bytes of
      * it. From 2 MiB on, the hint adds why the service may have closed it: a refused key or hourly limit (ruling 7, "A
-     * connection that closes early"). A failure before that, such as a TLS handshake or a proxy that refused, has
+     * connection that closes early"). A failure before that, such as a proxy that refused, has
      * nothing to do with the key, so its hint does not name it.
      */
     static UploadFailure closedEarly(String host, long handedOver) {
         return network("The connection to " + host + " failed before the whole upload was sent.",
                 handedOver >= DRAINED ? reach(host) + " " + EARLY_CLOSE : reach(host));
+    }
+
+    /**
+     * The failure of a secure connection that did not come up, before any byte of the body was handed over: the server
+     * does not speak TLS, or its certificate is not one that this machine trusts for its name.
+     */
+    static UploadFailure secureConnectionFailed(String host) {
+        return network("Could not make a secure connection to " + host + ".", "Check that " + host
+                + " speaks https, with a valid certificate for its name from an authority that this machine trusts.");
+    }
+
+    /** Whether an {@link SSLException} is anywhere in the chain of causes. */
+    private static boolean tls(Throwable cause) {
+        for (Throwable t = cause; t != null; t = t.getCause()) {
+            if (t instanceof SSLException) {
+                return true;
+            }
+            if (t.getCause() == t) {
+                break;
+            }
+        }
+        return false;
     }
 
     /** 1 second after the first attempt, 2 seconds after the second. */

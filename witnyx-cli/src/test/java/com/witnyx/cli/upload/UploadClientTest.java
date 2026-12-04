@@ -22,6 +22,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import javax.net.ssl.SSLContext;
+import javax.net.ssl.SSLHandshakeException;
 import javax.net.ssl.SSLParameters;
 import java.io.IOException;
 import java.math.BigInteger;
@@ -648,7 +649,7 @@ class UploadClientTest {
     }
 
     @Test
-    void aFailureBeforeAnyByteOfTheBodyIsRetriedAndTheHintDoesNotNameTheKey() throws IOException {
+    void httpsToAServerThatDoesNotSpeakTlsIsASecureConnectionFailure() throws IOException {
         try (RawHttpServer raw = RawHttpServer.startBeforeReading(RawHttpServer::notTls)) {
             // An https URL to a server that does not speak TLS: the handshake fails before the request is sent.
             URI to = UploadClient.endpoint(URI.create("https://127.0.0.1:" + raw.baseUri().getPort()));
@@ -659,9 +660,35 @@ class UploadClientTest {
 
             assertThat(waits).containsExactly(Duration.ofSeconds(1), Duration.ofSeconds(2));
             assertThat(failure).isEqualTo(new UploadFailure(Reason.NETWORK, ErrorCode.UPLOAD,
-                    "The connection to " + host + " failed before the whole upload was sent.",
-                    "Check that this machine can reach " + host + ".", true, null, null, null));
+                    "Could not make a secure connection to " + host + ".",
+                    "Check that " + host + " speaks https, with a valid certificate for its name from an authority"
+                            + " that this machine trusts.", true, null, null, null));
+            assertThat(failure.hint()).doesNotContain("WITNYX_API_KEY");
         }
+    }
+
+    static Stream<Throwable> untrustedCertificates() {
+        return Stream.of(new SSLHandshakeException("PKIX path building failed"),
+                new IOException("handshake", new SSLHandshakeException("PKIX path building failed")));
+    }
+
+    @ParameterizedTest
+    @MethodSource("untrustedCertificates")
+    void aServerWhoseCertificateIsNotTrustedIsASecureConnectionFailure(Throwable failure) {
+        FailingHttpClient http = new FailingHttpClient(failure);
+        URI to = URI.create("https://witnyx.example.com/api/v1/deploys");
+
+        Outcome outcome;
+        try (UploadClient client = new UploadClient(http, "witnyx/test", this::recordWait)) {
+            outcome = client.send(to, KEY, body(SBOM), fiveMinutes());
+        }
+
+        assertThat(http.calls).isEqualTo(3);
+        assertThat(waits).containsExactly(Duration.ofSeconds(1), Duration.ofSeconds(2));
+        assertThat(notRecorded(outcome, 3)).isEqualTo(new UploadFailure(Reason.NETWORK, ErrorCode.UPLOAD,
+                "Could not make a secure connection to witnyx.example.com.",
+                "Check that witnyx.example.com speaks https, with a valid certificate for its name from an authority "
+                        + "that this machine trusts.", true, null, null, null));
     }
 
     @ParameterizedTest
