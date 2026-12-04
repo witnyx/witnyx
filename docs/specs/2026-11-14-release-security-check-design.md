@@ -460,7 +460,7 @@ Triggered by a version tag (SemVer):
 | Action | New `witnyx/check` release with updated checksums; moving `v1` tag |
 | Trust | Checksums, Sigstore signatures, provenance attestations, our SBOM |
 
-Maven Central (`com.witnyx`, namespace verified through the witnyx.com domain): every plain `vX.Y.Z` release publishes `witnyx-parent`, `witnyx-core` and `witnyx-cli`, signed with the Witnyx release key; the CLI JAR is the release JAR, byte for byte (clean-slate spec D28, plan M8). The Maven/Gradle plugin comes later.
+Maven (`com.witnyx`, namespace verified on Maven Central through the witnyx.com domain): every plain `vX.Y.Z` release publishes `witnyx-parent`, `witnyx-core` and `witnyx-cli` to the Witnyx repository at maven.witnyx.dev; `vX.Y.0` releases also go to Maven Central, at most 7 a month (D31, plan M10). All files are signed with the Witnyx release key; the CLI JAR is the release JAR, byte for byte (clean-slate spec D28, plan M8). The Maven/Gradle plugin comes later.
 
 ## 18. Schedule
 
