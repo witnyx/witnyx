@@ -214,4 +214,10 @@ class VexReaderTest {
 
         assertThat(document.claims().getFirst().timestamp()).isNull();
     }
+
+    @Test
+    void aParseErrorNamesTheLineAndColumnButNoTextFromTheFile() {
+        assertThatThrownBy(() -> read("ghp_FAKEtoken0123456789")).isInstanceOfSatisfying(WitnyxException.class,
+                e -> assertThat(e.getMessage()).isEqualTo("supplier.vex.json is not valid JSON: see line 1, column 1."));
+    }
 }

@@ -37,3 +37,7 @@ When Java is set to use a proxy for the URL, for example with the `https.proxyHo
 An incomplete check exits 0 unless a `--fail-on` rule triggers. Add `--strict` when an incomplete check must fail the build: it then exits 2.
 
 For an air-gapped machine, run `witnyx cache update --cache-dir <folder>` where there is network, copy the folder across, and pass the same `--cache-dir` to `check --offline`. `witnyx version --cache-dir <folder>` shows how old each cached copy is.
+
+## Large SBOMs
+
+An SBOM that `check` finds by itself, or that an agent names through `witnyx mcp`, is read only when it is at most 256 MiB. An SBOM path or standard input that the operator gives has no limit, because it may be a pipe whose size is not known in advance, such as `<(syft dir:. -o cyclonedx-json)`. A very large file given that way is read whole into memory.

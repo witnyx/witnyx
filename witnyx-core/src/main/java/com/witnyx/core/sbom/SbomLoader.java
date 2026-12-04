@@ -9,7 +9,6 @@ import com.witnyx.core.json.JsonFields;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.channels.Channels;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.NoSuchFileException;
@@ -25,9 +24,25 @@ public final class SbomLoader {
 
     /** How to make an SBOM. SbomDiscovery's not-found hint ends with it too. */
     public static final String GENERATE_HINT = "Generate one after building, for example: syft dir:. -o cyclonedx-json@1.6=bom.json";
-    private static final String BYTE_ORDER_MARK = "\uFEFF";
+    /**
+     * The most bytes read from an SBOM that Witnyx finds in the repository or reads for an agent: 256 MiB, far
+     * above real SBOMs (audit 2026-12-02). A path or standard input the operator gives has no limit, since it may be
+     * a pipe whose size is not known.
+     */
+    public static final long MAX_FOUND_BYTES = 256L * 1024 * 1024;
+    private static final long MEBIBYTE = 1024L * 1024;
 
     private final ObjectMapper mapper = new ObjectMapper();
+    private final long maxFoundBytes;
+
+    public SbomLoader() {
+        this(MAX_FOUND_BYTES);
+    }
+
+    /** With another limit for found SBOMs, so a test need not write 256 MiB. */
+    SbomLoader(long maxFoundBytes) {
+        this.maxFoundBytes = maxFoundBytes;
+    }
 
     public Sbom load(Path path) {
         byte[] bytes;
@@ -45,8 +60,8 @@ public final class SbomLoader {
      * Reads an SBOM that {@code check} found in the repository, the way ConfigLoader reads .witnyx.yml (Plan 4A
      * ruling 6): only when its real path is a regular file inside the real path of {@code repoDir}, and then through
      * that real path, without following links. A link put in place of the file, or of a folder on the way to it,
-     * after the search therefore cannot lead outside the repository. A path the operator names is read with
-     * {@link #load(Path)}.
+     * after the search therefore cannot lead outside the repository. A file larger than {@link #MAX_FOUND_BYTES} is
+     * not read. A path the operator names is read with {@link #load(Path)}.
      */
     public Sbom loadFromRepository(Path repoDir, Path file) {
         Path realRepo;
@@ -71,9 +86,14 @@ public final class SbomLoader {
         // a parent folder swapped for a link is still followed (docs/security-notes.md).
         try (InputStream in = Channels.newInputStream(
                 Files.newByteChannel(real, Set.of(StandardOpenOption.READ, LinkOption.NOFOLLOW_LINKS)))) {
-            bytes = in.readAllBytes();
+            bytes = in.readNBytes((int) Math.min(maxFoundBytes + 1, Integer.MAX_VALUE - 8));
         } catch (IOException e) {
             throw unreadable(file, e);
+        }
+        if (bytes.length > maxFoundBytes) {
+            throw new WitnyxException(ErrorCode.SBOM_PARSE, file + " is larger than " + size(maxFoundBytes)
+                    + ", so it was not read.", "Witnyx reads at most " + size(maxFoundBytes) + " of an SBOM it finds "
+                    + "itself. Pass the SBOM's path, or - to read it from standard input.", false);
         }
         return load(bytes, file.toString());
     }
@@ -83,12 +103,9 @@ public final class SbomLoader {
             throw new WitnyxException(ErrorCode.SBOM_PARSE, sourceName + " is empty.",
                     "Check that the SBOM is written completely before Witnyx reads it.", false);
         }
-        String head = new String(bytes, 0, Math.min(bytes.length, 512), StandardCharsets.UTF_8).stripLeading();
-        if (head.startsWith(BYTE_ORDER_MARK)) {
-            head = head.substring(1).stripLeading();
-        }
         String sha256 = sha256(bytes);
-        if (head.startsWith("<")) {
+        // The first byte after the byte order mark and white space, however much white space there is.
+        if (bytes[firstContent(bytes)] == '<') {
             return requireComponents(new CycloneDxXmlReader().read(bytes, sourceName, sha256), sourceName);
         }
         JsonNode root = readJson(bytes, sourceName);
@@ -116,7 +133,7 @@ public final class SbomLoader {
         try {
             root = mapper.readTree(bytes);
         } catch (IOException e) {
-            throw new WitnyxException(ErrorCode.SBOM_PARSE, sourceName + " is not valid JSON: " + e.getMessage(),
+            throw new WitnyxException(ErrorCode.SBOM_PARSE, JsonFields.notValidJson(sourceName, e),
                     "Check that the file is a complete CycloneDX or SPDX JSON document.", false, e);
         }
         if (root == null || !root.isObject()) {
@@ -128,15 +145,22 @@ public final class SbomLoader {
 
     /** Nothing but an optional UTF-8 byte order mark and ASCII whitespace (Plan 4A ruling 4). */
     private static boolean isEmpty(byte[] bytes) {
-        int start = bytes.length >= 3 && (bytes[0] & 0xFF) == 0xEF && (bytes[1] & 0xFF) == 0xBB
+        return firstContent(bytes) == bytes.length;
+    }
+
+    /** The index of the first byte after an optional UTF-8 byte order mark and ASCII whitespace. */
+    private static int firstContent(byte[] bytes) {
+        int i = bytes.length >= 3 && (bytes[0] & 0xFF) == 0xEF && (bytes[1] & 0xFF) == 0xBB
                 && (bytes[2] & 0xFF) == 0xBF ? 3 : 0;
-        for (int i = start; i < bytes.length; i++) {
-            byte b = bytes[i];
-            if (b != ' ' && b != '\t' && b != '\n' && b != '\r') {
-                return false;
-            }
+        while (i < bytes.length && (bytes[i] == ' ' || bytes[i] == '\t' || bytes[i] == '\n' || bytes[i] == '\r')) {
+            i++;
         }
-        return true;
+        return i;
+    }
+
+    /** {@code bytes} as whole MiB when it is a multiple of one, else in bytes. */
+    private static String size(long bytes) {
+        return bytes % MEBIBYTE == 0 ? bytes / MEBIBYTE + " MiB" : bytes + " bytes";
     }
 
     private static WitnyxException unreadable(Path file, IOException e) {

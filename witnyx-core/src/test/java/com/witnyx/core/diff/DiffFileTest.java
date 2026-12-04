@@ -178,6 +178,12 @@ class DiffFileTest {
     }
 
     @Test
+    void aParseErrorNamesTheLineAndColumnButNoTextFromTheFile() {
+        assertThatThrownBy(() -> DiffFile.read("ghp_FAKEtoken0123456789".getBytes(StandardCharsets.UTF_8), "r.json"))
+                .hasMessage("r.json is not valid JSON: see line 1, column 1.");
+    }
+
+    @Test
     void brokenJsonIsAParseError() {
         assertThatThrownBy(() -> DiffFile.read("{\"schema\": ".getBytes(StandardCharsets.UTF_8), "r.json"))
                 .isInstanceOfSatisfying(WitnyxException.class, e -> {

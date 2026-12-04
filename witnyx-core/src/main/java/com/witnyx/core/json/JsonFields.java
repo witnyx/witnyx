@@ -1,7 +1,10 @@
 package com.witnyx.core.json;
 
+import com.fasterxml.jackson.core.JsonLocation;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -36,5 +39,19 @@ public final class JsonFields {
             }
         }
         return out;
+    }
+
+    /**
+     * "{@code sourceName} is not valid JSON: see line L, column C." Jackson's own message is left out because it
+     * repeats text from the file, and a file that is not JSON, such as a token file named by mistake or by an agent,
+     * may hold a secret (audit 2026-12-02).
+     */
+    public static String notValidJson(String sourceName, IOException e) {
+        JsonLocation where = e instanceof JsonProcessingException parse ? parse.getLocation() : null;
+        if (where == null || where.getLineNr() < 1) {
+            return sourceName + " is not valid JSON.";
+        }
+        return sourceName + " is not valid JSON: see line " + where.getLineNr()
+                + (where.getColumnNr() < 1 ? "." : ", column " + where.getColumnNr() + ".");
     }
 }

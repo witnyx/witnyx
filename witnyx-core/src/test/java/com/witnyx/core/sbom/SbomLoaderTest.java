@@ -221,4 +221,58 @@ class SbomLoaderTest {
                     assertThat(e.getMessage()).isEqualTo("SBOM file not found: " + file);
                 });
     }
+
+    @Test
+    void findsXmlAfterMoreThan512BytesOfLeadingWhitespace() {
+        // Audit 2026-12-02: the format was read from the first 512 bytes only, so XML after more white space than
+        // that was taken for broken JSON.
+        String xml = TestResources.text("/sboms/cyclonedx-1.6-minimal.xml").replaceFirst("^<\\?xml[^>]*>\\s*", "");
+        int expected = loader.load(xml.getBytes(StandardCharsets.UTF_8), "bom.xml").components().size();
+
+        Sbom sbom = loader.load(("\n".repeat(600) + xml).getBytes(StandardCharsets.UTF_8), "bom.xml");
+
+        assertThat(sbom.components()).hasSize(expected);
+    }
+
+    @Test
+    void aJsonParseErrorNamesTheLineAndColumnButNoTextFromTheFile() {
+        // A file that is not an SBOM, such as a token file, must not have its first word repeated in the error: an
+        // agent that can name files through the MCP server could read secrets that way (audit 2026-12-02).
+        assertThatThrownBy(() -> load("ghp_FAKEtoken0123456789"))
+                .isInstanceOfSatisfying(WitnyxException.class, e -> {
+                    assertThat(e.code()).isEqualTo(ErrorCode.SBOM_PARSE);
+                    assertThat(e.getMessage()).isEqualTo("test.json is not valid JSON: see line 1, column 1.");
+                });
+        assertThatThrownBy(() -> load("{\n  \"bomFormat\": secret-value\n}"))
+                .hasMessageStartingWith("test.json is not valid JSON: see line 2, column ")
+                .hasMessageNotContaining("secret");
+    }
+
+    @Test
+    void aFoundSbomLargerThanTheLimitIsNotRead() throws IOException {
+        Path file = TestResources.copyTo("/sboms/cyclonedx-1.6-minimal.json", dir, "bom.json");
+        long size = Files.size(file);
+
+        assertThat(new SbomLoader(size).loadFromRepository(dir, file).components()).isNotEmpty();
+        assertThatThrownBy(() -> new SbomLoader(size - 1).loadFromRepository(dir, file))
+                .isInstanceOfSatisfying(WitnyxException.class, e -> {
+                    assertThat(e.code()).isEqualTo(ErrorCode.SBOM_PARSE);
+                    assertThat(e.getMessage()).isEqualTo(file + " is larger than " + (size - 1)
+                            + " bytes, so it was not read.");
+                    assertThat(e.hint()).isEqualTo("Witnyx reads at most " + (size - 1) + " bytes of an SBOM it "
+                            + "finds itself. Pass the SBOM's path, or - to read it from standard input.");
+                });
+    }
+
+    @Test
+    void aPathTheOperatorNamesHasNoSizeLimit() {
+        Path file = TestResources.copyTo("/sboms/cyclonedx-1.6-minimal.json", dir, "bom.json");
+
+        assertThat(new SbomLoader(1).load(file).components()).isNotEmpty();
+    }
+
+    @Test
+    void foundSbomsAreLimitedTo256MiB() {
+        assertThat(SbomLoader.MAX_FOUND_BYTES).isEqualTo(256L * 1024 * 1024);
+    }
 }
