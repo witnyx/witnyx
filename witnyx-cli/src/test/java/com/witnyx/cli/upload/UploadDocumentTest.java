@@ -124,6 +124,7 @@ class UploadDocumentTest {
 
     static Stream<Arguments> everyFailure() {
         return Stream.of(
+                Arguments.of(Reason.NO_SERVER, ErrorCode.CONFIG, null, null, null),
                 Arguments.of(Reason.NO_KEY, ErrorCode.CONFIG, null, null, null),
                 Arguments.of(Reason.BAD_INPUT, ErrorCode.CONFIG, null, null, null),
                 Arguments.of(Reason.SBOM, ErrorCode.CONFIG, null, null, null),
@@ -344,6 +345,8 @@ class UploadDocumentTest {
                 broken("a receipt", root -> root.set("receipt", MAPPER.createObjectNode().put("deploy", DEPLOY)
                         .put("service", SERVICE).put("receivedAt", "2026-11-16T10:00:01.234Z").put("evidenceSeq", 1)
                         .put("evidenceHash", SBOM_SHA256).put("gapsRecorded", 0))),
+                broken("no_server with WX-UPLOAD",
+                        root -> ((ObjectNode) root.path("failure")).put("reason", "no_server")),
                 broken("an unknown reason", root -> ((ObjectNode) root.path("failure")).put("reason", "report")),
                 broken("network with WX-CONFIG", root -> ((ObjectNode) root.path("failure")).put("code", "WX-CONFIG")),
                 broken("an unknown code", root -> ((ObjectNode) root.path("failure")).put("code", "WX-NET-OSV")),
