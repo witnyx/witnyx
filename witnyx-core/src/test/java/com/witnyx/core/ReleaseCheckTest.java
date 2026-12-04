@@ -596,7 +596,8 @@ class ReleaseCheckTest {
     void anSbomWithoutFactsIsCheckedWithoutAQualitySection() {
         stubFeeds();
         Sbom withoutFacts = new Sbom(sbom.format(), sbom.specVersion(), sbom.sha256(), sbom.productName(),
-                sbom.productVersion(), sbom.rootRef(), sbom.components(), sbom.dependencies(), sbom.tools(), null);
+                sbom.productVersion(), sbom.rootRef(), sbom.components(), sbom.dependencies(), sbom.tools(), null,
+                sbom.productPurl());
 
         Report report = check.run(withoutFacts, new CheckOptions(Set.of(FailOnRule.EXPLOITED, FailOnRule.quality(100)),
                 false, false, "bom.json", Caller.unknown()));

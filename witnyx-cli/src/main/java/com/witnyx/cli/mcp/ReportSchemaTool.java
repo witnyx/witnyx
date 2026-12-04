@@ -26,9 +26,9 @@ final class ReportSchemaTool implements McpTool {
               "properties": {
                 "name": {
                   "type": "string",
-                  "enum": ["report", "error", "config", "init", "help", "upload", "diff"],
+                  "enum": ["report", "error", "config", "init", "help", "upload", "diff", "vex"],
                   "default": "report",
-                  "description": "report (the default), error, config (.witnyx.yml), init, help, upload or diff."
+                  "description": "report (the default), error, config (.witnyx.yml), init, help, upload, diff or vex."
                 }
               },
               "additionalProperties": false
@@ -39,8 +39,9 @@ final class ReportSchemaTool implements McpTool {
     public McpSchema.Tool definition() {
         return McpSchema.Tool.builder(NAME, WitnyxMcpServer.jsonMapper(), INPUT_SCHEMA)
                 .description("Return the JSON Schema of a Witnyx document: the check report (the default), "
-                        + "the error document, .witnyx.yml, the init plan, the command reference or the upload "
-                        + "document. It reads no file and makes no network request.")
+                        + "the error document, .witnyx.yml, the init plan, the command reference, the upload "
+                        + "document, the diff document or the VEX summary. It reads no file and makes no network "
+                        + "request.")
                 .annotations(McpSchema.ToolAnnotations.builder().readOnlyHint(true).openWorldHint(false).build())
                 .build();
     }

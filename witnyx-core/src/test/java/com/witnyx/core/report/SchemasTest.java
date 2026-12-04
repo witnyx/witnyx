@@ -27,7 +27,7 @@ class SchemasTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"report", "error", "config", "init", "help", "upload", "diff"})
+    @ValueSource(strings = {"report", "error", "config", "init", "help", "upload", "diff", "vex"})
     void eachSchemaIsDraft202012WithItsVersionedId(String name) throws IOException {
         JsonNode schema = MAPPER.readTree(Schemas.get(name));
 
@@ -44,7 +44,7 @@ class SchemasTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"report", "error", "config", "init", "help", "upload", "diff"})
+    @ValueSource(strings = {"report", "error", "config", "init", "help", "upload", "diff", "vex"})
     void theBundledTextIsTheSourceFileUnfiltered(String name) throws IOException {
         // Maven filters core resources; the config schema's email pattern would not survive that.
         Path source = Path.of("src/main/resources" + Schemas.resource(name));
@@ -56,7 +56,8 @@ class SchemasTest {
     void rejectsAnUnknownName() {
         assertThatThrownBy(() -> Schemas.get("sarif"))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("Unknown schema 'sarif'; expected one of report, error, config, init, help, upload, diff.");
+                .hasMessage("Unknown schema 'sarif'; expected one of report, error, config, init, help, upload, diff, "
+                        + "vex.");
         assertThatThrownBy(() -> Schemas.resource("Report")).isInstanceOf(IllegalArgumentException.class);
     }
 }

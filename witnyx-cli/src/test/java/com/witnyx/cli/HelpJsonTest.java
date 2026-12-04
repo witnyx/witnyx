@@ -81,7 +81,7 @@ class HelpJsonTest {
         assertThat(root.path("command").asText()).isEqualTo("witnyx");
         assertThat(root.path("usage").asText()).startsWith("witnyx ");
         assertThat(root.path("subcommands").findValuesAsText("name"))
-                .containsExactly("check", "diff", "upload", "init", "mcp", "cache", "schema", "version");
+                .containsExactly("check", "diff", "upload", "init", "mcp", "cache", "vex", "schema", "version");
         assertThat(root.path("exitCodes").findValuesAsText("code")).containsExactly("0", "2");
         assertThat(option(root, "--format").path("label").asText()).isEqualTo("FORMAT");
     }
@@ -167,7 +167,8 @@ class HelpJsonTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"", "check", "diff", "upload", "init", "mcp", "cache", "cache update", "schema", "version"})
+    @ValueSource(strings = {"", "check", "diff", "upload", "init", "mcp", "cache", "cache update", "vex", "vex export",
+            "vex import", "schema", "version"})
     void everyCommandHasAnAsciiReferenceThatMatchesTheSchema(String command) throws IOException {
         List<String> args = new ArrayList<>(command.isEmpty() ? List.of() : List.of(command.split(" ")));
         args.addAll(List.of("--help", "--format", "json"));

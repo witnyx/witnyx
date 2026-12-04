@@ -41,6 +41,7 @@ class DocsGuidePagesTest {
             new Guide("guides/configure", "Configure .witnyx.yml", 2),
             new Guide("guides/fail-on", "Choose when the build fails", 3),
             new Guide("guides/not-affected", "Mark a finding \"not affected\"", 0),
+            new Guide("guides/vex", "Export and import VEX", 0),
             new Guide("guides/compare-releases", "Compare two releases", 0),
             new Guide("guides/offline", "Work offline", 3),
             new Guide("guides/agents", "Use from an AI agent", 3),

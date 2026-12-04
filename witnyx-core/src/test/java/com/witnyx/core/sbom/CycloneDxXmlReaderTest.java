@@ -36,6 +36,7 @@ class CycloneDxXmlReaderTest {
         Sbom json = new CycloneDxJsonReader().read(TestResources.json("/sboms/cyclonedx-1.6-minimal.json"), "abc");
 
         assertThat(xml).isEqualTo(json);
+        assertThat(xml.productPurl()).isEqualTo("pkg:maven/com.example/my-app@2.4.1");
     }
 
     @Test

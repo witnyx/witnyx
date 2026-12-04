@@ -19,7 +19,7 @@ import java.util.List;
         versionProvider = Main.VersionProvider.class,
         description = "Release security check for software sold in the EU.",
         subcommands = {CheckCommand.class, DiffCommand.class, UploadCommand.class, InitCommand.class, McpCommand.class,
-                CacheCommand.class, SchemaCommand.class, VersionCommand.class})
+                CacheCommand.class, VexCommand.class, SchemaCommand.class, VersionCommand.class})
 public final class Main implements Runnable {
 
     @Spec

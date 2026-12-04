@@ -346,7 +346,7 @@ class QualityAssessorTest {
     @Test
     void assessesNothingWithoutFacts() {
         Sbom withoutFacts = new Sbom(SbomFormat.CYCLONEDX, "1.6", "x", null, null, null, List.of(), Map.of(),
-                List.of(), null);
+                List.of(), null, null);
 
         assertThat(assessor.assess(withoutFacts)).isNull();
     }

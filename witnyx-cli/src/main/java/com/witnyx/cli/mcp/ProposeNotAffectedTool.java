@@ -2,26 +2,18 @@ package com.witnyx.cli.mcp;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonPropertyOrder;
+import com.witnyx.cli.NotAffectedEditor;
+import com.witnyx.cli.NotAffectedFile;
 import com.witnyx.core.error.ErrorCode;
 import com.witnyx.core.error.WitnyxException;
 import com.witnyx.core.policy.ConfigLoader;
 import com.witnyx.core.policy.NotAffectedEntry;
-import com.witnyx.core.repo.RepositoryPaths;
 import com.witnyx.core.sbom.Purl;
 import io.modelcontextprotocol.server.McpSyncServerExchange;
 import io.modelcontextprotocol.spec.McpSchema;
 
-import java.io.IOException;
-import java.io.InputStream;
-import java.nio.ByteBuffer;
-import java.nio.charset.CharacterCodingException;
-import java.nio.charset.CodingErrorAction;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import java.nio.file.LinkOption;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
-import java.nio.file.StandardOpenOption;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeParseException;
@@ -29,7 +21,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.UUID;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.regex.Pattern;
 
@@ -166,9 +157,10 @@ final class ProposeNotAffectedTool implements McpTool {
         // lacks another call's entry.
         writing.lock();
         try {
-            current = readCurrent(root, file, entryYaml);
+            current = NotAffectedFile.read(root, file, message -> NotAffectedEditor.refusal(message, entryYaml));
             edit = NotAffectedEditor.propose(current, entry);
-            write(root, file, edit.newText(), entryYaml);
+            NotAffectedFile.write(root, file, edit.newText(),
+                    message -> NotAffectedEditor.refusal(message, entryYaml));
             // The reports checked against this folder used the old file; explain_finding must not return them.
             context.cache().forgetRepository(root);
         } finally {
@@ -255,69 +247,6 @@ final class ProposeNotAffectedTool implements McpTool {
                     "Pass the repository folder, or leave repoDir out to use the server's --repo-dir.");
         }
         return dir;
-    }
-
-    /**
-     * The file's text, or null when there is none. Only a regular file directly in the repository's real path is
-     * read, never through a link (Plan 4A's RepositoryPaths): the folder is a real path, and the file itself is not a
-     * link, so its real path is inside the repository. It is opened without following links, read up to ConfigLoader's
-     * cap, and decoded strictly as UTF-8, so the bytes that are written back are the owner's own.
-     */
-    private static String readCurrent(Path root, Path file, String entryYaml) {
-        if (RepositoryPaths.firstLink(root, ConfigLoader.DEFAULT_FILE).isPresent()) {
-            throw NotAffectedEditor.refusal(file + " is a symbolic link, so nothing was written.", entryYaml);
-        }
-        if (!Files.exists(file, LinkOption.NOFOLLOW_LINKS)) {
-            return null;
-        }
-        if (!Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS)) {
-            throw NotAffectedEditor.refusal(file + " is not a regular file, so nothing was written.", entryYaml);
-        }
-        byte[] bytes;
-        try (InputStream in = Files.newInputStream(file, LinkOption.NOFOLLOW_LINKS)) {
-            bytes = in.readNBytes(NotAffectedEditor.MAX_BYTES + 1);
-        } catch (IOException e) {
-            throw NotAffectedEditor.refusal("Could not read " + file + ": " + e.getMessage() + ".", entryYaml);
-        }
-        if (bytes.length > NotAffectedEditor.MAX_BYTES) {
-            throw NotAffectedEditor.refusal(file + " is larger than 256 KiB, so nothing was written.", entryYaml);
-        }
-        try {
-            return StandardCharsets.UTF_8.newDecoder()
-                    .onMalformedInput(CodingErrorAction.REPORT)
-                    .onUnmappableCharacter(CodingErrorAction.REPORT)
-                    .decode(ByteBuffer.wrap(bytes))
-                    .toString();
-        } catch (CharacterCodingException e) {
-            throw NotAffectedEditor.refusal(file + " is not UTF-8 text, so nothing was written.", entryYaml);
-        }
-    }
-
-    /**
-     * Writes {@code text} to a new temporary file next to {@code file} and moves it over {@code file} in one step. A
-     * rename replaces whatever is at the path, a link included, and never writes through it. The temporary file
-     * gets the old file's POSIX permissions, so the owner's settings stay.
-     */
-    private static void write(Path root, Path file, String text, String entryYaml) {
-        Path temp = root.resolve(ConfigLoader.DEFAULT_FILE + "." + UUID.randomUUID() + ".tmp");
-        try {
-            Files.write(temp, text.getBytes(StandardCharsets.UTF_8), StandardOpenOption.CREATE_NEW,
-                    StandardOpenOption.WRITE);
-            if (Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS)
-                    && root.getFileSystem().supportedFileAttributeViews().contains("posix")) {
-                Files.setPosixFilePermissions(temp, Files.getPosixFilePermissions(file, LinkOption.NOFOLLOW_LINKS));
-            }
-            Files.move(temp, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-        } catch (IOException e) {
-            throw NotAffectedEditor.refusal("Could not write " + file + ": " + e.getMessage()
-                    + "; nothing was written.", entryYaml);
-        } finally {
-            try {
-                Files.deleteIfExists(temp);
-            } catch (IOException e) {
-                // the move succeeded, or the write failed before the file existed
-            }
-        }
     }
 
     private static WitnyxException invalid(String message, String hint) {

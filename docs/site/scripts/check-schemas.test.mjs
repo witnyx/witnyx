@@ -28,7 +28,7 @@ function site(overrides = {}) {
 }
 
 test('check passes when every schema is served unchanged with its $id', (t) => {
-  assert.deepEqual(check(folder(t, site())), { problems: [], passed: 'All 7 schemas are in dist/schemas/ with their $id.' });
+  assert.deepEqual(check(folder(t, site())), { problems: [], passed: 'All 8 schemas are in dist/schemas/ with their $id.' });
 });
 
 test('check reports a missing, changed, unparsable or misnamed schema', (t) => {

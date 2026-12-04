@@ -9,7 +9,7 @@ import java.util.List;
 /** The JSON Schemas of the public contract (spec §10.3, §12.4), bundled with the library. */
 public final class Schemas {
 
-    public static final List<String> NAMES = List.of("report", "error", "config", "init", "help", "upload", "diff");
+    public static final List<String> NAMES = List.of("report", "error", "config", "init", "help", "upload", "diff", "vex");
 
     private Schemas() {
     }

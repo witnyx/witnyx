@@ -18,6 +18,7 @@ Use it to validate the documents in a pipeline, or to give a coding agent the sh
 | `help` | [the command reference of `--help --format json`](/reference/schemas/help) |
 | `upload` | [the document of `upload` in agent mode](/reference/schemas/upload) |
 | `diff` | [the document of `diff`](/reference/schemas/diff) |
+| `vex` | [the summary of `vex export` and `vex import` in agent mode](/reference/schemas/vex) |
 
 ## Examples
 
@@ -34,7 +35,7 @@ An unknown name is an error, with exit code 2:
 ```console run exit="2" stream="err"
 $ witnyx schema reports
 error WX-CONFIG: Unknown schema 'reports'.
-hint: Use one of: report, error, config, init, help, upload, diff.
+hint: Use one of: report, error, config, init, help, upload, diff, vex.
 ```
 
 <SchemaReference />

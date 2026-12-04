@@ -1,4 +1,4 @@
-package com.witnyx.cli.mcp;
+package com.witnyx.cli;
 
 import com.witnyx.core.error.ErrorCode;
 import com.witnyx.core.error.WitnyxException;
@@ -26,15 +26,18 @@ import java.util.regex.Pattern;
  * A {@code notAffected:} key with nothing under it counts as an empty block list. Every result is loaded with
  * {@link ConfigLoader} and must be the old configuration plus the new entry, and nothing else. Every refusal is
  * WX-CONFIG, and its hint holds the entry as YAML for a person to paste.
+ *
+ * <p>Public, because the MCP tool {@code propose_not_affected} in {@code com.witnyx.cli.mcp} uses it as
+ * {@code witnyx vex import} does (Plan X3).
  */
-final class NotAffectedEditor {
+public final class NotAffectedEditor {
 
     /** The new text of the file, and the entry as YAML: a list item starting at column 0. */
-    record Edit(String newText, String entryYaml) {
+    public record Edit(String newText, String entryYaml) {
     }
 
     /** ConfigLoader reads at most this much of .witnyx.yml; a longer file would never load again. */
-    static final int MAX_BYTES = 256 * 1024;
+    public static final int MAX_BYTES = 256 * 1024;
 
     private static final String FILE = ConfigLoader.DEFAULT_FILE;
     private static final Pattern KEY = Pattern.compile("notAffected[ \t]*:(.*)");
@@ -53,7 +56,7 @@ final class NotAffectedEditor {
      * @throws WitnyxException WX-CONFIG when the file does not load, already has the entry, or has a layout the
      *                              editor does not change; the hint holds the entry's YAML
      */
-    static Edit propose(String currentTextOrNull, NotAffectedEntry entry) {
+    public static Edit propose(String currentTextOrNull, NotAffectedEntry entry) {
         if (entry.approvedBy() != null || entry.approvedOn() != null) {
             throw new IllegalArgumentException("The editor writes pending entries only; a person approves them.");
         }
@@ -79,15 +82,25 @@ final class NotAffectedEditor {
     }
 
     /** The entry as a YAML list item at column 0, as a refusal's hint shows it. */
-    static String yaml(NotAffectedEntry entry) {
+    public static String yaml(NotAffectedEntry entry) {
         return item(entry, "", "\n");
     }
 
     /** WX-CONFIG with {@code message}, and a hint that holds the entry's YAML for a person to paste. */
-    static WitnyxException refusal(String message, String entryYaml) {
+    public static WitnyxException refusal(String message, String entryYaml) {
+        return refusal(message, entryYaml, 1);
+    }
+
+    /**
+     * WX-CONFIG with {@code message}, and a hint that holds {@code count} entries as YAML ({@code entriesYaml}) for
+     * a person to paste.
+     */
+    public static WitnyxException refusal(String message, String entriesYaml, int count) {
+        String these = count == 1 ? "this entry" : "these entries";
         return new WitnyxException(ErrorCode.CONFIG, message,
-                "Paste this entry into the notAffected list of " + FILE + " by hand. Leave approvedBy and "
-                        + "approvedOn empty: a person fills them in when approving the entry.\n" + entryYaml,
+                "Paste " + these + " into the notAffected list of " + FILE + " by hand. Leave approvedBy and "
+                        + "approvedOn empty: a person fills them in when approving "
+                        + (count == 1 ? "the entry" : "each entry") + ".\n" + entriesYaml,
                 false);
     }
 

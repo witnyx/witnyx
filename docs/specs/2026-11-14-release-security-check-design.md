@@ -46,7 +46,7 @@ It is Witnyx's developer-acquisition tool. It runs entirely in the developer's C
 
 **In v0.2:** `witnyx mcp` (§12.5).
 
-**Later (not in this spec):** `upload` to the hosted service; SPDX 3.0 input; reading/writing VEX files; reachability analysis; CPE matching through NVD; the web checker; the Maven/Gradle plugin; the hosted service itself.
+**Later (not in this spec):** `upload` to the hosted service; SPDX 3.0 input; reading/writing VEX files (OpenVEX export and OpenVEX/CycloneDX VEX import added by Plan X3, 2026-12-04: §8.3, §9); reachability analysis; CPE matching through NVD; the web checker; the Maven/Gradle plugin; the hosted service itself.
 
 ## 4. Users and the jobs they hire it for
 
@@ -196,6 +196,7 @@ notAffected:
 - Entry past `expires` → finding active again, with "assessment expired on <date>".
 - Entry that expires within 30 days, the expiry day included (v0.2.0) → `details.assessmentExpiring: <date>`, "expires <date>, within 30 days" in the text report, and a next action to review the entry.
 - Approved entries show in the report under "Assessed as not affected", because the assessment is evidence.
+- VEX (Plan X3, 2026-12-04): `witnyx vex export` writes the approved entries that apply to the SBOM, on the day of the run, as an OpenVEX v0.2.0 document: one `not_affected` statement per entry, about the product (`--product`, else the SBOM's own purl) with the matching SBOM components as subcomponents, the note as `impact_statement`, `approvedOn` as the timestamp. `approvedBy` and `assessedBy` are never exported. `witnyx vex import` turns a supplier's OpenVEX or CycloneDX VEX `not_affected` statements about SBOM components into ordinary pending entries, each for the version the SBOM ships (`assessedBy`: the supplier and the format; `note`: the source and the supplier's reason), shown first and written only with `--write`. Nothing is ever approved automatically, and config v1 does not change.
 
 ## 9. CLI
 
@@ -205,7 +206,8 @@ notAffected:
 | `witnyx diff OLD NEW` | Compare two SBOMs, two JSON reports of `check`, or both (`--old` and `--new`, each given once or twice): components added, removed and updated, licence changes, findings new, gone and changed in status, and the quality. Reads only the files; exits 0 whatever changed, 2 when it cannot compare, never 1 (Plan X1, §10.5) |
 | `witnyx init` | Create `.witnyx.yml`, a `SECURITY.md` template and `.github/workflows/release-security-check.yml`. Never overwrites existing files. In agent mode, prints the planned files and writes only with `--write` |
 | `witnyx cache update` | Download KEV, EUVD and end-of-life data into the cache (for `--offline` and air-gapped use) |
-| `witnyx schema [report\|error\|config\|init\|help\|upload\|diff]` | Print the JSON Schema |
+| `witnyx vex export` / `witnyx vex import` | Export approved "not affected" entries as OpenVEX; import a supplier's VEX statements as pending entries (Plan X3; §8.3) |
+| `witnyx schema [report\|error\|config\|init\|help\|upload\|diff\|vex]` | Print the JSON Schema |
 | `witnyx version` | Version and cache age |
 
 `check` flags: `--fail-on`, `--output <format>=<path>` (repeatable; formats `text`, `markdown`, `html`, `sarif`, `json`; text to the terminal by default), `--repo-dir` (default `.`), `--security-txt-url`, `--config` (default `.witnyx.yml` in `--repo-dir`), `--product-name`, `--product-version`, `--offline`, `--strict`, `--timeout`, `--cache-dir`, `--agent` / `--no-agent`, `--no-color`.

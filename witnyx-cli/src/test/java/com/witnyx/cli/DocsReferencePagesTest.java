@@ -48,6 +48,8 @@ class DocsReferencePagesTest {
         COMMANDS.put("check", "witnyx check");
         COMMANDS.put("init", "witnyx init");
         COMMANDS.put("cache-update", "witnyx cache update");
+        COMMANDS.put("vex-export", "witnyx vex export");
+        COMMANDS.put("vex-import", "witnyx vex import");
         COMMANDS.put("schema", "witnyx schema");
         COMMANDS.put("version", "witnyx version");
         COMMANDS.put("mcp", "witnyx mcp");
@@ -59,6 +61,7 @@ class DocsReferencePagesTest {
         SCHEMAS.put("init", "Init plan schema");
         SCHEMAS.put("help", "Command reference schema");
         SCHEMAS.put("upload", "Upload document schema");
+        SCHEMAS.put("vex", "VEX summary schema");
 
         PAGES.put("reference/commands", "Commands");
         COMMANDS.forEach((name, command) -> PAGES.put("reference/commands/" + name, command));
@@ -135,10 +138,13 @@ class DocsReferencePagesTest {
                         .startsWith(COMMANDS.get(name) + " ")));
     }
 
-    /** mcp and upload cannot run as examples, so their pages show them in sh blocks, which DocsCommandsTest parses. */
+    /**
+     * mcp, upload and the two vex commands cannot run as examples (the vex commands need an SBOM and a config or a
+     * VEX file in the run folder), so their pages show them in sh blocks, which DocsCommandsTest parses.
+     */
     @Test
-    void theMcpAndUploadPagesShowTheirCommandInShellBlocks() {
-        for (String name : List.of("mcp", "upload")) {
+    void theMcpUploadAndVexPagesShowTheirCommandInShellBlocks() {
+        for (String name : List.of("mcp", "upload", "vex-export", "vex-import")) {
             Path page = DocsSite.page("reference/commands/" + name);
             List<String> shown = DocsSite.fences(page).stream().filter(fence -> fence.language().equals("sh"))
                     .flatMap(fence -> DocsCommandsTest.commands(fence).stream())
