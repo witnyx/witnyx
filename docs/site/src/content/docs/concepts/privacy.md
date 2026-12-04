@@ -1,9 +1,9 @@
 ---
 title: Privacy
-description: Every address witnyx contacts, what each request carries, what it keeps on your machine, and why nothing reaches Witnyx unless you run upload with a key.
+description: Every address witnyx contacts, what each request carries, what it keeps on your machine, and why nothing reaches Witnyx, and where `upload` sends when you run it.
 ---
 
-`witnyx` runs on your machine. To check a software bill of materials (SBOM), it sends the package IDs and versions of your components to OSV, a public vulnerability database, and downloads three public lists. Nothing else from the SBOM leaves your machine, nothing reaches Witnyx unless you run `witnyx upload` with a key, and there is no telemetry. This page lists every request.
+`witnyx` runs on your machine. To check a software bill of materials (SBOM), it sends the package IDs and versions of your components to OSV, a public vulnerability database, and downloads three public lists. Nothing else from the SBOM leaves your machine, nothing reaches Witnyx, `witnyx upload` sends only to a server you name, and there is no telemetry. This page lists every request.
 
 ## What `check` sends
 
@@ -49,13 +49,15 @@ The [Disclosure](/findings/disclosure) check reads `.well-known/security.txt` fr
 - `witnyx cache update` downloads the three lists, from the same three addresses as `check`, whatever the age of the cached copies. It sends nothing to OSV.
 - `witnyx mcp` makes the requests of `check` when an agent calls its `check_sbom` tool, or its `explain_finding` tool when the session has no report for that SBOM yet; its other tools make none.
 - `witnyx init`, `witnyx schema` and `witnyx version` make no request.
-- `witnyx upload` is the only command that contacts Witnyx. See the next section.
+- `witnyx upload` is the only command that sends your SBOM anywhere, and only to the server you name. See the next section.
 
-## What reaches Witnyx
+## What `upload` sends to your server
 
-Nothing, unless you run `witnyx upload` with a key in the variable `WITNYX_API_KEY`. Without a key, `upload` sends nothing and reads no file.
+`witnyx upload` sends something only when it has the address of your server and a key. The address comes from `--api-url`, or else from the variable `WITNYX_API_URL`; the key comes from the variable `WITNYX_API_KEY`. There is no default server: without an address, or without a key, `upload` sends nothing and reads no file.
 
-With a key, [`upload`](/reference/commands/upload) sends one `POST` to `https://app.witnyx.dev/api/v1/deploys`, and repeats it at most twice when the service cannot have recorded it. The hosted service it sends to is in development, and the address may change before the service is online. The request carries:
+The address must be `https`; `http` is accepted only for an address on this machine. A refused address is never printed. An accepted one appears only as its host and port in the progress and network messages, and as `endpoint` in the agent document.
+
+With both, [`upload`](/reference/commands/upload) sends one `POST` to `/api/v1/deploys` at that address, and repeats it at most twice when the server cannot have recorded it. The request carries:
 
 - the key, in the `Authorization` header only;
 - the bytes of the SBOM file you name with `--sbom`;
@@ -87,7 +89,7 @@ The cache folder is `--cache-dir`, or without it:
 
 Reports go only to the files you name with `--output`. Delete the cache folder at any time: the next run downloads the lists again, and only the remembered upload failures are lost.
 
-**See also:** [Connect the MCP server](/guides/mcp), whose tools make the requests of `check`; [Hosted service](/cloud); and [Work offline](/guides/offline).
+**See also:** [Connect the MCP server](/guides/mcp), whose tools make the requests of `check`; [Witnyx server](/cloud); and [Work offline](/guides/offline).
 
 ## This site
 

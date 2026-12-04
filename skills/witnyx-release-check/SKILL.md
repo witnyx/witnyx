@@ -74,4 +74,4 @@ Register the server with the absolute path of the repository. Its tools read and
 - Never treat exit code 1 as a tool failure, and never change the failure rule to make it pass.
 - Never invent a security contact for `SECURITY.md`. Ask the user for one.
 - Run `witnyx init --agent` and show the plan to the user. Never run `init` without `--agent`, and add `--write` only when the user asked for the files.
-- Never run `witnyx upload` unless the user asks for it: it sends the SBOM to the hosted Witnyx service. Never ask for the key in `WITNYX_API_KEY`, and never print it.
+- Never run `witnyx upload` unless the user asks for it: it sends the SBOM to the Witnyx server in `--api-url` or `WITNYX_API_URL`. Never invent or guess a server address. Never ask for the key in `WITNYX_API_KEY`, and never print it.

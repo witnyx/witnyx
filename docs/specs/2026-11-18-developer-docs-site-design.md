@@ -77,7 +77,7 @@ The set of finding pages is exactly the set of `FindingKind` ids (`exploited`, `
 | | End of life | `/findings/eol` | Permanent. endoflife.date, product mapping, `--fail-on eol` and missing data |
 | | SBOM quality | `/findings/quality` | Permanent. EU legal minimum, BSI TR-03183-2 completeness score, `--fail-on quality:N` |
 | | Disclosure | `/findings/disclosure` | Permanent. `SECURITY.md`, RFC 9116 `security.txt`, `--security-txt-url` |
-| Reference | Commands | `/reference/commands/` and one page per command: `check`, `diff`, `init`, `cache-update`, `schema`, `version`, `mcp`, `upload` | Generated (§7), with a hand-written introduction per command; `upload` says that the hosted service it sends to is in development |
+| Reference | Commands | `/reference/commands/` and one page per command: `check`, `diff`, `init`, `cache-update`, `schema`, `version`, `mcp`, `upload` | Generated (§7), with a hand-written introduction per command; `upload` says where it sends (the user's server) and that there is no default |
 | | Configuration file | `/config` | Permanent. Every field of `.witnyx.yml`, generated from `config-v1.json` plus hand-written explanations |
 | | Exit codes | `/reference/exit-codes` | Permanent. 0, 1, 2, with `--strict` and incomplete runs |
 | | Error codes | `/reference/errors` | Permanent anchors. One section per `ErrorCode`: what it means, likely causes, the fix, whether it is retryable |
@@ -86,7 +86,7 @@ The set of finding pages is exactly the set of `FindingKind` ids (`exploited`, `
 | Concepts | How a check works | `/concepts/how-it-works` | The pipeline from SBOM to report, data sources and caching, complete versus incomplete |
 | | EU Cyber Resilience Act basics | `/concepts/eu-cyber-resilience-act` | What the Act asks of software makers, which parts the tool helps with, which it does not, key dates with sources; not legal advice |
 | | Privacy | `/concepts/privacy` | Only component identifiers go to public data sources; nothing reaches Witnyx; no telemetry |
-| Hosted service | Coming later | `/cloud/` | Three sentences: what is planned and that it is in development |
+| Witnyx server | Coming later | `/cloud/` | What the server is planned to do, and that upload sends to a server you name |
 
 The home page (`/`) introduces the tool in a few sentences, shows one real failing report, and links to Install and Your first check.
 
