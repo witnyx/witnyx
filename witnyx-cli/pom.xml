@@ -171,6 +171,15 @@
                     <exclude>META-INF/versions/*/module-info.class</exclude>
                   </excludes>
                 </filter>
+                <filter>
+                  <!-- witnyx-core carries this repository's LICENSE and NOTICE for its own JAR; the transformers
+                       above already put both in, so the merged META-INF/NOTICE does not repeat them. -->
+                  <artifact>com.witnyx:witnyx-core</artifact>
+                  <excludes>
+                    <exclude>META-INF/LICENSE</exclude>
+                    <exclude>META-INF/NOTICE</exclude>
+                  </excludes>
+                </filter>
               </filters>
             </configuration>
           </execution>
