@@ -15,6 +15,7 @@ Apache License, Version 2.0 (the same text as LICENSE):
 - SnakeYAML [org.yaml]
 - picocli [picocli]
 - Reactor Core [reactor.core, reactor.util, reactor.adapter]
+- JSpecify [org.jspecify]
 
 MIT License (the text is below):
 - MCP Java SDK: mcp-core and mcp-json-jackson2 [io.modelcontextprotocol]
