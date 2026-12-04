@@ -12,6 +12,20 @@ on:
 permissions:
   contents: read
 
+# The same Maven download settings as release.yml, whose comment explains them. Maven Central answers HTTP 429 when
+# too many requests arrive, most often when a changed pom.xml misses the cache and a job downloads everything: run
+# 47354715146 failed after Maven's default 30 s of retries on two BOMs. scripts/mvn-retry.sh, which runs every Maven
+# call below, runs Maven again after a failed download, and only then.
+env:
+  MAVEN_OPTS: >-
+    -Daether.transport.http.retryHandler.count=6
+    -Daether.transport.http.retryHandler.interval=10000
+    -Daether.transport.http.requestTimeout=60000
+    -Daether.connector.http.retryHandler.count=6
+    -Daether.connector.http.retryHandler.interval=10000
+    -Daether.connector.http.retryHandler.serviceUnavailable=429,502,503,504
+    -Daether.connector.requestTimeout=60000
+
 jobs:
   build:
     runs-on: ubuntu-24.04
@@ -26,7 +40,7 @@ jobs:
           java-version: '25'
           cache: maven
       - name: Build and test
-        run: mvn -B verify
+        run: bash scripts/mvn-retry.sh -B verify
       - name: Test the release scripts
         run: |
           shellcheck scripts/*.sh
@@ -48,7 +62,7 @@ jobs:
 
       # The Maven Central JARs (plan M8), unsigned: a broken Javadoc tag fails here, not in the release.
       - name: Build the Maven Central JARs (unsigned)
-        run: mvn -B -q -Pcentral -DskipTests -Dgpg.skip verify
+        run: bash scripts/mvn-retry.sh -B -q -Pcentral -DskipTests -Dgpg.skip verify
 
   native-linux:
     runs-on: ubuntu-24.04
@@ -69,10 +83,10 @@ jobs:
           key: maven-native-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/pom.xml') }}
           restore-keys: maven-native-${{ runner.os }}-${{ runner.arch }}-
       - name: Build the native binary
-        run: mvn -B -Pnative -pl witnyx-cli -am package -DskipTests
+        run: bash scripts/mvn-retry.sh -B -Pnative -pl witnyx-cli -am package -DskipTests
       - name: Install the core module and the parent POM for the CLI tests
-        run: mvn -B install -pl witnyx-core -am -DskipTests
+        run: bash scripts/mvn-retry.sh -B install -pl witnyx-core -am -DskipTests
       - name: Run the native smoke tests
-        run: mvn -B test -pl witnyx-cli -Dtest=NativeSmokeTest -Dsurefire.failIfNoSpecifiedTests=false "-Dwitnyx.native=$PWD/witnyx-cli/target/witnyx"
+        run: bash scripts/mvn-retry.sh -B test -pl witnyx-cli -Dtest=NativeSmokeTest -Dsurefire.failIfNoSpecifiedTests=false "-Dwitnyx.native=$PWD/witnyx-cli/target/witnyx"
       - name: Check the C library the binary needs
         run: bash scripts/check-glibc.sh witnyx-cli/target/witnyx 2.36
