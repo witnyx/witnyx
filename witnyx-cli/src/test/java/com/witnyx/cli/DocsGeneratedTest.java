@@ -289,7 +289,7 @@ class DocsGeneratedTest {
             commands.addAll(commands.get(i).getSubcommands().values());
         }
 
-        assertThat(hidden).contains("--osv-url", "--api-url");
+        assertThat(hidden).contains("--osv-url").doesNotContain("--api-url");
         assertThat(files.keySet()).filteredOn(name -> name.endsWith(".md")).hasSize(14);
         files.forEach((name, content) -> {
             if (name.endsWith(".md")) {

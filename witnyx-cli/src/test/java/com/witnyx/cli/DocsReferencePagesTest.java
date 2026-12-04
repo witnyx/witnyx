@@ -157,11 +157,13 @@ class DocsReferencePagesTest {
     }
 
     @Test
-    void theUploadPageSaysWhatTheServiceIsAndWhatItIsSent() {
+    void theUploadPageSaysWhereItSendsAndWhat() {
         String upload = DocsSite.read(DocsSite.page("reference/commands/upload"));
 
-        assertThat(upload).contains("in development", "`WITNYX_API_KEY`", "`--require-upload`",
-                "`" + UploadClient.DEFAULT_BASE + UploadClient.PATH + "`", "`metadata`", "`sbom`", "`report`");
+        assertThat(upload).contains("`--api-url`", "`WITNYX_API_URL`", "no default server", "`WITNYX_API_KEY`",
+                "`--require-upload`", "`" + UploadClient.PATH + "`", "`metadata`", "`sbom`", "`report`", "`https`",
+                "`no_server`");
+        assertThat(upload).doesNotContain("app.witnyx.dev", "in development", "hosted");
     }
 
     // The configuration file.

@@ -18,7 +18,7 @@ witnyx [-hV] [--format=FORMAT] [COMMAND]
 |---|---|
 | `check` | Run the release security check on an SBOM. |
 | `diff` | Compare two SBOMs, two reports that witnyx check wrote, or both: the components added, removed and updated, licence changes, the findings new and gone, and the change in SBOM quality. It reads only the files, with no network request, and exits 0 whatever changed. |
-| `upload` | Send an SBOM, and the report that check wrote for it, to the hosted Witnyx service, which records the deploy. The key is read from WITNYX\_API\_KEY. A failed upload prints a warning and exits 0, unless `--require-upload` is given, and is reported with the next upload that succeeds. |
+| `upload` | Send an SBOM, and the report that check wrote for it, to your Witnyx server, which records the deploy. The server's address is `--api-url` or WITNYX\_API\_URL, and the key is read from WITNYX\_API\_KEY. A failed upload prints a warning and exits 0, unless `--require-upload` is given, and is reported with the next upload that succeeds. |
 | `init` | Create .witnyx.yml, a SECURITY.md template and a GitHub workflow in the repository. Existing files are never changed. |
 | `mcp` | Start an MCP server for coding agents on standard input and output. It runs until the client closes standard input. |
 | `cache` | Manage the cache of public data. |

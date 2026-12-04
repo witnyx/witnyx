@@ -236,9 +236,7 @@ class UploadClientTest {
     }
 
     @Test
-    void theDefaultBaseIsTheHostedService() {
-        assertThat(UploadClient.endpoint(UploadClient.DEFAULT_BASE))
-                .hasToString("https://app.witnyx.dev/api/v1/deploys");
+    void theAnswerCapAndTheAttemptsAreTheContracts() {
         assertThat(UploadClient.ANSWER_CAP).isEqualTo(64 * 1024);
         assertThat(UploadClient.MAX_ATTEMPTS).isEqualTo(3);
     }
@@ -263,7 +261,7 @@ class UploadClientTest {
 
     @Test
     void theCommandsClientSpeaksHttp11FollowsNoRedirectAndConnectsWithinTenSeconds() {
-        try (UploadClient client = client(UploadClient.endpoint(UploadClient.DEFAULT_BASE))) {
+        try (UploadClient client = client(UploadClient.endpoint(URI.create("https://witnyx.example.com")))) {
             HttpClient http = client.httpClient();
 
             assertThat(http.version()).isEqualTo(HttpClient.Version.HTTP_1_1);

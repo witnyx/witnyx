@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.witnyx.cli.upload.Gap;
 import com.witnyx.cli.upload.GapReason;
 import com.witnyx.cli.upload.GapStore;
+import com.witnyx.cli.upload.ServerAddress;
 import com.witnyx.cli.upload.Sleeper;
 import com.witnyx.cli.upload.UploadInputs;
 import com.witnyx.core.WitnyxVersion;
@@ -1247,24 +1248,133 @@ class UploadCommandTest {
 
     // ---- --api-url ----
 
-    @ParameterizedTest
-    @ValueSource(strings = {"http://example.com", "https://app.witnyx.dev", "http://user:s3cret@127.0.0.1:PORT",
-            "http://127.0.0.1:PORT/?q=1", "http://127.0.0.1:PORT/#top", "http://127.0.0.1:PORT/api",
-            "http://127.0.0.1:PORT/api/v1/deploys", "ftp://127.0.0.1:PORT", "::not a url::"})
-    void apiUrlRefusesAnythingButALoopbackBase(String given) throws IOException {
-        String url = given.replace("PORT", String.valueOf(server.baseUri().getPort()));
+    /** {@code upload} and the test's cache folder, with no address, then {@code more}. */
+    private String[] withoutAnAddress(String... more) {
+        List<String> args = new ArrayList<>(List.of("upload", "--cache-dir", cache().toString()));
+        args.addAll(List.of(more));
+        return args.toArray(String[]::new);
+    }
 
-        CliHarness.Run run = run(keyed(), "upload", "--api-url", url, "--cache-dir", cache().toString(), "--sbom",
-                sbom().toString(), "--env", "production", "--agent");
+    @Test
+    void plainHttpToAServerThatIsNotThisMachineIsRefusedAndNothingIsSent() throws IOException { // review focus 1
+        String[] args = withoutAnAddress("--api-url", "http://server.example.com", "--sbom", sbom().toString(),
+                "--env", "production");
+        CliHarness.Run run = run(args);
+        CliHarness.Run blocking = run(withoutAnAddress("--api-url", "http://server.example.com", "--sbom",
+                sbom().toString(), "--env", "production", "--require-upload"));
 
-        JsonNode document = notUploaded(run, "bad_input", "WX-CONFIG", false);
-        assertThat(document.path("failure").path("message").asText()).startsWith("--api-url accepts only ");
-        assertThat(document.path("failure").path("hint").asText())
-                .isEqualTo("Leave out --api-url; without it Witnyx uses the public service.");
-        assertThat(document.has("endpoint")).isFalse();
-        assertThat(run.out() + run.err()).doesNotContain("s3cret");
+        assertThat(run.exitCode()).isZero();
+        assertThat(run.out()).isEmpty();
+        assertThat(run.err().lines().toList()).containsExactly(
+                "warning WX-CONFIG: The upload was not recorded: --api-url uses http for a server that is not on this machine",
+                "hint: Use https, so that the key and the SBOM never cross a network unencrypted. http is accepted only "
+                        + "for an address on this machine, such as localhost, 127.0.0.1 or [::1].",
+                "note: The deploy is not blocked. " + NOT_REMEMBERED + " Pass --require-upload to fail the build instead.");
+        assertThat(blocking.exitCode()).isEqualTo(2);
+        assertThat(blocking.err().lines().toList().getFirst()).startsWith("error WX-CONFIG: ");
+        assertThat(blocking.err().lines().toList().getLast()).isEqualTo("note: " + NOT_REMEMBERED);
+        assertThat(run.out() + run.err() + blocking.err()).doesNotContain("server.example.com");
         assertThat(server.requests()).isEmpty();
         assertThat(cache()).doesNotExist();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"https://user:s3cret@server.example.com", "http://user:s3cret@127.0.0.1:PORT",
+            "http://127.0.0.1:PORT/prefix", "http://127.0.0.1:PORT/?q=s3cret", "http://127.0.0.1:PORT/#s3cret",
+            "http://127.0.0.1:PORT/api/v1/deploys", "ftp://127.0.0.1:PORT", "::not a url::",
+            "http://server.example.com"})
+    void anAddressThatBreaksTheRuleIsRefusedBeforeAnythingIsReadAndNeverPrinted(String given) throws IOException {
+        String url = given.replace("PORT", String.valueOf(server.baseUri().getPort()));
+        CliHarness.Run run = run(withoutAnAddress("--api-url", url, "--sbom", sbom().toString(), "--env",
+                "production", "--agent"));
+
+        JsonNode document = notUploaded(run, "bad_input", "WX-CONFIG", false);
+        assertThat(document.path("failure").path("message").asText()).startsWith("--api-url ");
+        assertThat(document.has("endpoint")).isFalse();
+        assertThat(run.out() + run.err()).doesNotContain("s3cret", "server.example.com", "prefix");
+        assertThat(server.requests()).isEmpty();
+        assertThat(cache()).doesNotExist();
+    }
+
+    @Test
+    void withoutAServerNothingIsReadOrSentOrRemembered() throws IOException {
+        String[] args = withoutAnAddress("--sbom", dir.resolve("missing.json").toString(), "--env", "x");
+        CliHarness.Run run = run(args);
+        CliHarness.Run blocking = run(withoutAnAddress("--sbom", dir.resolve("missing.json").toString(), "--env",
+                "x", "--require-upload"));
+        CliHarness.Run github = run(keyed("GITHUB_ACTIONS", "true"), args);
+
+        assertThat(run.exitCode()).isZero();
+        assertThat(run.out()).isEmpty();
+        assertThat(run.err().lines().toList()).containsExactly(
+                "warning WX-CONFIG: The upload was not recorded: --api-url is not given and WITNYX_API_URL is not set",
+                "hint: Give the address of your Witnyx server with --api-url or WITNYX_API_URL, for example "
+                        + "https://witnyx.example.com. There is no default server, and nothing is sent without one.",
+                "note: The deploy is not blocked. " + NOT_REMEMBERED + " Pass --require-upload to fail the build instead.");
+        assertThat(server.requests()).isEmpty();
+        assertThat(cache()).doesNotExist();
+        assertThat(blocking.exitCode()).isEqualTo(2);
+        assertThat(blocking.err().lines().toList().getFirst())
+                .startsWith("error WX-CONFIG: The upload was not recorded: --api-url is not given");
+        assertThat(github.out()).isEqualTo("::warning title=Witnyx upload::The upload was not recorded (no_server). "
+                + "The deploy went ahead; see this step's log." + System.lineSeparator());
+    }
+
+    @Test
+    void anAgentWithoutAServer() throws IOException {
+        CliHarness.Run run = run(Map.of(), withoutAnAddress("--sbom", sbom().toString(), "--env", "production",
+                "--agent"));
+
+        JsonNode document = notUploaded(run, "no_server", "WX-CONFIG", false);
+        assertThat(document.path("failure").path("message").asText())
+                .isEqualTo("--api-url is not given and WITNYX_API_URL is not set");
+        assertThat(document.path("failure").path("retryable").asBoolean()).isFalse();
+        assertThat(document.has("endpoint")).isFalse();
+        assertThat(document.has("environment")).isFalse();
+        assertThat(document.has("sbom")).isFalse();
+        assertThat(document.path("notes")).hasSize(1);
+        assertThat(document.path("notes").get(0).asText()).isEqualTo(NOT_REMEMBERED);
+        assertThat(run.err().lines()).hasSize(2);
+        assertThat(server.requests()).isEmpty();
+    }
+
+    @Test
+    void withoutTheOptionTheVariableNamesTheServer() throws IOException {
+        recordedAnswer();
+
+        CliHarness.Run run = run(keyed(ServerAddress.VARIABLE, server.baseUri() + "\n"),
+                withoutAnAddress("--sbom", sbom().toString(), "--env", "production", "--agent"));
+
+        JsonNode document = document(run);
+        assertThat(document.path("status").asText()).isEqualTo("uploaded");
+        assertThat(document.path("endpoint").asText()).isEqualTo(server.baseUri() + DEPLOYS);
+        assertThat(server.requests()).hasSize(1);
+    }
+
+    @Test
+    void aBlankApiUrlFallsBackToTheVariable() throws IOException {
+        recordedAnswer();
+
+        CliHarness.Run run = run(keyed(ServerAddress.VARIABLE, server.baseUri() + "\n"),
+                withoutAnAddress("--api-url", "", "--sbom", sbom().toString(), "--env", "production", "--agent"));
+
+        JsonNode document = document(run);
+        assertThat(document.path("status").asText()).isEqualTo("uploaded");
+        assertThat(document.path("endpoint").asText()).isEqualTo(server.baseUri() + DEPLOYS);
+        assertThat(server.requests()).hasSize(1);
+    }
+
+    @Test
+    void theOptionWinsOverTheVariable() throws IOException {
+        recordedAnswer();
+
+        CliHarness.Run run = run(keyed(ServerAddress.VARIABLE, "http://user:s3cret@b.example.com"),
+                standard("--agent"));
+
+        JsonNode document = document(run);
+        assertThat(document.path("status").asText()).isEqualTo("uploaded");
+        assertThat(server.requests()).hasSize(1);
+        assertThat(run.out() + run.err()).doesNotContain("s3cret", "b.example.com");
     }
 
     @Test

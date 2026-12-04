@@ -5,6 +5,7 @@ import com.witnyx.cli.upload.Gap;
 import com.witnyx.cli.upload.GapReason;
 import com.witnyx.cli.upload.GapStore;
 import com.witnyx.cli.upload.MultipartBody;
+import com.witnyx.cli.upload.ServerAddress;
 import com.witnyx.cli.upload.Sleeper;
 import com.witnyx.cli.upload.UploadClient;
 import com.witnyx.cli.upload.UploadDocument;
@@ -17,7 +18,6 @@ import com.witnyx.cli.upload.UploadPayload;
 import com.witnyx.cli.upload.UploadRules;
 import com.witnyx.cli.upload.UploadTarget;
 import com.witnyx.core.WitnyxVersion;
-import com.witnyx.core.error.ErrorCode;
 import com.witnyx.core.error.WitnyxException;
 import com.witnyx.core.feeds.Deadline;
 import com.witnyx.core.feeds.FileCache;
@@ -33,7 +33,6 @@ import picocli.CommandLine.Spec;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.net.URI;
-import java.net.URISyntaxException;
 import java.nio.file.Path;
 import java.security.SecureRandom;
 import java.time.Clock;
@@ -48,7 +47,7 @@ import java.util.stream.IntStream;
 
 /**
  * {@code witnyx upload} (spec §9; Plan U): sends an SBOM, and the report {@code check} wrote for it, to the
- * hosted service, and remembers an upload that was not recorded until one succeeds.
+ * server named by {@code --api-url} or {@code WITNYX_API_URL}, and remembers an upload that was not recorded until one succeeds.
  *
  * <p>{@link #call()} follows interface 6's order of work, one private method per step. Once picocli has parsed the
  * arguments, nothing that stops the upload is a usage error: it is a failure, which prints a warning and exits 0, or
@@ -56,10 +55,10 @@ import java.util.stream.IntStream;
  * and after a 201 nothing does. The key is never printed, written or put in the document.
  */
 @Command(name = "upload", mixinStandardHelpOptions = true,
-        description = "Send an SBOM, and the report that check wrote for it, to the hosted Witnyx service, which "
-                + "records the deploy. The key is read from WITNYX_API_KEY. A failed upload prints a warning "
-                + "and exits 0, unless --require-upload is given, and is reported with the next upload that "
-                + "succeeds.")
+        description = "Send an SBOM, and the report that check wrote for it, to your Witnyx server, which records "
+                + "the deploy. The server's address is --api-url or WITNYX_API_URL, and the key is read from "
+                + "WITNYX_API_KEY. A failed upload prints a warning and exits 0, unless --require-upload is given, "
+                + "and is reported with the next upload that succeeds.")
 final class UploadCommand implements Callable<Integer> {
 
     /** Ruling 8's note for a 201 whose answer could not be read. */
@@ -69,7 +68,6 @@ final class UploadCommand implements Callable<Integer> {
     static final String NOT_REMEMBERED = "This failure is not remembered: it was found before the key, --env and "
             + "--event it would be filed under were all accepted.";
 
-    private static final String API_URL = "--api-url";
     /** A service field that names one of the gaps sent, such as {@code gaps[3].reason} (ruling 6). */
     private static final Pattern GAP_FIELD = Pattern.compile("gaps\\[([0-9]{1,3})\\].*");
 
@@ -89,6 +87,12 @@ final class UploadCommand implements Callable<Integer> {
 
     @Spec
     CommandSpec spec;
+
+    @Option(names = ServerAddress.OPTION, paramLabel = "URL",
+            description = "Your Witnyx server's address, for example https://witnyx.example.com: https, or http only "
+                    + "for an address on this machine such as localhost or 127.0.0.1; no path, query, user name or "
+                    + "password. Default: the variable WITNYX_API_URL. Without either, nothing is sent.")
+    String apiUrl;
 
     @Option(names = "--sbom", paramLabel = "FILE",
             description = "The SBOM to send: CycloneDX (JSON or XML) or SPDX 2.2/2.3 JSON, at most 50 MiB. Required.")
@@ -129,10 +133,6 @@ final class UploadCommand implements Callable<Integer> {
 
     @Mixin
     CacheDirOption cacheDir = new CacheDirOption();
-
-    /** The hidden test option: the service's address, loopback only (ruling 4). */
-    @Option(names = "--api-url", hidden = true)
-    String apiUrl;
 
     // What the run learned, step by step. Null, or 0, until the step that sets it.
     private final List<String> notes = new ArrayList<>();
@@ -177,7 +177,7 @@ final class UploadCommand implements Callable<Integer> {
      */
     private void upload() {
         deadline = Deadline.after(budget(), clock);
-        endpoint = endpoint();
+        endpoint = ServerAddress.endpoint(apiUrl, environment.variables());
         target = UploadInputs.target(environment.variables(), given(env), event, given(commit), notes);
         openStore();
         payload = UploadInputs.payload(given(sbom), given(report), notes);
@@ -213,45 +213,6 @@ final class UploadCommand implements Callable<Integer> {
         } catch (WitnyxException e) {
             throw new UploadException(UploadFailure.local(Reason.BAD_INPUT, e));
         }
-    }
-
-    /**
-     * Step 2: the endpoint. Without {@code --api-url} it is the public service's. {@code --api-url} accepts only what
-     * ruling 4 allows, because any other host would receive the key and the SBOM: a loopback host, {@code http} or
-     * {@code https}, no user information, query or fragment, and an empty path or {@code /}. Its value is never shown,
-     * since user information may hold a password.
-     */
-    private URI endpoint() {
-        if (apiUrl == null) {
-            return UploadClient.endpoint(UploadClient.DEFAULT_BASE);
-        }
-        URI base;
-        try {
-            base = new URI(apiUrl);
-        } catch (URISyntaxException e) {
-            throw badApiUrl();
-        }
-        try {
-            TestUrls.requireLoopback(API_URL, base);
-        } catch (WitnyxException e) {
-            throw new UploadException(UploadFailure.local(Reason.BAD_INPUT, e));
-        }
-        String path = base.getRawPath();
-        boolean plain = ("http".equals(base.getScheme()) || "https".equals(base.getScheme()))
-                && base.getRawUserInfo() == null && base.getRawQuery() == null && base.getRawFragment() == null
-                && (path == null || path.isEmpty() || path.equals("/"));
-        if (!plain) {
-            throw badApiUrl();
-        }
-        return UploadClient.endpoint(base);
-    }
-
-    private static UploadException badApiUrl() {
-        return new UploadException(new UploadFailure(Reason.BAD_INPUT, ErrorCode.CONFIG,
-                API_URL + " accepts only an http or https address with no user information, path, query or "
-                        + "fragment; it exists for tests.",
-                "Leave out " + API_URL + "; without it Witnyx uses the public service.", false, null, null,
-                null));
     }
 
     /**

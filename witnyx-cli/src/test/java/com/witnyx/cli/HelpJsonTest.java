@@ -144,7 +144,7 @@ class HelpJsonTest {
 
     /** Plan U ruling 14: upload's exit code 0 also covers an upload that was not recorded. */
     @Test
-    void describesUploadWithItsTwoExitCodesAndWithoutItsTestUrl() throws IOException {
+    void describesUploadWithItsTwoExitCodesAndItsServerAddress() throws IOException {
         JsonNode upload = reference("upload");
 
         assertThat(upload.path("command").asText()).isEqualTo("witnyx upload");
@@ -162,8 +162,10 @@ class HelpJsonTest {
         assertThat(option(upload, "--event").path("defaultValue").asText()).isEqualTo("deploy");
         assertThat(option(upload, "--require-upload").has("label")).isFalse();
         assertThat(option(upload, "--agent").path("negatable").asBoolean()).isTrue();
-        assertThat(upload.toString()).doesNotContain("--api-url");
-        assertThat(model("upload").options()).anyMatch(option -> option.hidden());
+        assertThat(option(upload, "--api-url").path("label").asText()).isEqualTo("URL");
+        assertThat(option(upload, "--api-url").path("description").asText())
+                .contains("WITNYX_API_URL", "https", "nothing is sent");
+        assertThat(model("upload").options()).noneMatch(option -> option.hidden());
     }
 
     @ParameterizedTest
@@ -260,7 +262,7 @@ class HelpJsonTest {
         assertThat(longNames(version)).containsExactly("--cache-dir", "--help", "--version", "--format");
         assertThat(longNames(mcp)).containsExactly("--repo-dir", "--cache-dir", "--timeout", "--help", "--version",
                 "--format");
-        assertThat(longNames(upload)).containsExactly("--sbom", "--report", "--env", "--event", "--commit",
+        assertThat(longNames(upload)).containsExactly("--api-url", "--sbom", "--report", "--env", "--event", "--commit",
                 "--require-upload", "--agent", "--timeout", "--cache-dir", "--help", "--version", "--format");
         for (JsonNode reference : List.of(check, init, mcp)) {
             assertThat(option(reference, "--repo-dir").path("label").asText()).isEqualTo("DIR");

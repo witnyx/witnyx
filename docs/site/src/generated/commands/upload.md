@@ -1,13 +1,14 @@
 ## Usage
 
 ```text
-witnyx upload [-hV] [--[no-]agent] [--require-upload] [--cache-dir=DIR] [--commit=SHA] [--env=NAME] [--event=EVENT] [--format=FORMAT] [--report=FILE] [--sbom=FILE] [--timeout=SECONDS]
+witnyx upload [-hV] [--[no-]agent] [--require-upload] [--api-url=URL] [--cache-dir=DIR] [--commit=SHA] [--env=NAME] [--event=EVENT] [--format=FORMAT] [--report=FILE] [--sbom=FILE] [--timeout=SECONDS]
 ```
 
 ## Options
 
 | Option | Value | Default | Description |
 |---|---|---|---|
+| `--api-url` | `URL` |  | Your Witnyx server's address, for example https://witnyx.example.com: https, or http only for an address on this machine such as localhost or 127.0.0.1; no path, query, user name or password. Default: the variable WITNYX\_API\_URL. Without either, nothing is sent. |
 | `--sbom` | `FILE` |  | The SBOM to send: CycloneDX (JSON or XML) or SPDX 2.2/2.3 JSON, at most 50 MiB. Required. |
 | `--report` | `FILE` |  | The report that witnyx check wrote for this SBOM (`--output` json=FILE), at most 8 MiB. A report the service would refuse is left out, with a note, and the SBOM is sent without it. |
 | `--env` | `NAME` |  | The environment of the deploy, for example production: lower-case letters, digits and hyphens, at most 32 characters. Required. |

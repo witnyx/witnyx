@@ -277,10 +277,11 @@ class DocsContentTest {
     void theTestOnlyOptionsAreTheHiddenOnesAndTheRuleFindsThem() {
         Set<String> hidden = hiddenOptions();
 
-        assertThat(hidden).contains("--osv-url", "--kev-url", "--euvd-url", "--eol-url", "--api-url");
+        assertThat(hidden).contains("--osv-url", "--kev-url", "--euvd-url", "--eol-url")
+                .doesNotContain("--api-url");
         assertThat(hidden).doesNotContain("--cache-dir", "--repo-dir", "--fail-on");
-        assertThat(testOnlyOptions("Point `--osv-url` at a stub.\n```bash\nwitnyx upload --api-url=x\n```",
-                hidden)).containsExactly(new Finding(1, "--osv-url"), new Finding(3, "--api-url"));
+        assertThat(testOnlyOptions("Point `--kev-url` at a stub.\n```bash\nwitnyx check --osv-url=x\n```",
+                hidden)).containsExactly(new Finding(1, "--kev-url"), new Finding(3, "--osv-url"));
         assertThat(testOnlyOptions("`--offline` uses the cache; the OSV URL is fixed.", hidden)).isEmpty();
     }
 
