@@ -14,11 +14,24 @@
 
   <properties>
     <native-maven-plugin.version>1.1.18</native-maven-plugin.version>
-    <mcp-sdk.version>2.1.0</mcp-sdk.version>
-    <!-- The slf4j-api version that mcp-core 2.1.0 depends on; slf4j-nop must match it. Dependabot does not propose
+    <mcp-sdk.version>2.2.0</mcp-sdk.version>
+    <!-- The slf4j-api version that mcp-core 2.2.0 depends on; slf4j-nop must match it. Dependabot does not propose
          slf4j-nop updates (.github/dependabot.yml), so check this whenever mcp-sdk.version changes. -->
-    <slf4j.version>2.0.16</slf4j.version>
+    <slf4j.version>2.0.20</slf4j.version>
+    <!-- mcp-core 2.2.0 asks for reactor-core 3.9.0-RC1, a release candidate; the JAR ships the final 3.9.0. Check
+         this too whenever mcp-sdk.version changes, and drop the pin once mcp-core asks for a final release. -->
+    <reactor.version>3.9.0</reactor.version>
   </properties>
+
+  <dependencyManagement>
+    <dependencies>
+      <dependency>
+        <groupId>io.projectreactor</groupId>
+        <artifactId>reactor-core</artifactId>
+        <version>${reactor.version}</version>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
 
   <dependencies>
     <dependency>
@@ -30,7 +43,7 @@
       <artifactId>picocli</artifactId>
     </dependency>
     <!-- The MCP server (Plan 5 rulings 2 to 4): the SDK's core and its Jackson 2 mapper, never the mcp bundle,
-         which brings Jackson 3. Reactor and slf4j-api come with mcp-core. -->
+         which brings Jackson 3. Reactor, JSpecify and slf4j-api come with mcp-core. -->
     <dependency>
       <groupId>io.modelcontextprotocol.sdk</groupId>
       <artifactId>mcp-core</artifactId>
@@ -139,10 +152,10 @@
                   </manifestEntries>
                 </transformer>
                 <transformer implementation="org.apache.maven.plugins.shade.resource.ServicesResourceTransformer"/>
-                <!-- Jackson, SnakeYAML, picocli and Reactor are under the Apache License 2.0, as Witnyx is: drop
-                     their copies of the licence and include ours, the same text, once. The MCP Java SDK and SLF4J
-                     are under MIT and Reactive Streams under MIT-0; NOTICE names every bundled part and carries the
-                     MIT text, and goes into the JAR as META-INF/THIRD-PARTY-NOTICES (spec section 7). -->
+                <!-- Jackson, SnakeYAML, picocli, Reactor and JSpecify are under the Apache License 2.0, as Witnyx
+                     is: drop their copies of the licence and include ours, the same text, once. The MCP Java SDK
+                     and SLF4J are under MIT and Reactive Streams under MIT-0; NOTICE names every bundled part and
+                     carries the MIT text, and goes into the JAR as META-INF/THIRD-PARTY-NOTICES (spec section 7). -->
                 <transformer implementation="org.apache.maven.plugins.shade.resource.ApacheLicenseResourceTransformer"/>
                 <transformer implementation="org.apache.maven.plugins.shade.resource.IncludeResourceTransformer">
                   <resource>META-INF/LICENSE</resource>
