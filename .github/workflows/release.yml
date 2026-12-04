@@ -644,10 +644,17 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          # Only this repository's own run of the tag's commit counts: a fork's pull request can upload an artifact
+          # with this name from a branch with this name.
           run_id=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=central-bundle&per_page=100" \
-            | jq -r --arg tag "$TAG" '[.artifacts[] | select(.expired == false and .workflow_run.head_branch == $tag)] | sort_by(.created_at) | last | .workflow_run.id // empty')
+            | jq -r --arg tag "$TAG" --arg sha "$GITHUB_SHA" '[.artifacts[] | select(.expired == false and .workflow_run.head_branch == $tag and .workflow_run.head_sha == $sha and .workflow_run.head_repository_id == .workflow_run.repository_id)] | sort_by(.created_at) | last | .workflow_run.id // empty')
           if [ -z "$run_id" ]; then
             echo "central-bundle for $TAG has expired or was never built. Run release.yml by hand on the tag $TAG with dry-run ticked (it builds and keeps a new central-bundle and publishes nothing), then re-run this job." >&2
+            exit 1
+          fi
+          path=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id" --jq '.path')
+          if [ "$path" != ".github/workflows/release.yml" ]; then
+            echo "run $run_id, which holds central-bundle, is not a release.yml run (its path is $path)" >&2
             exit 1
           fi
           gh run download "$run_id" --repo "$GITHUB_REPOSITORY" -n central-bundle -D bundle
