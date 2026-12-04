@@ -73,7 +73,7 @@ upload_file() {
   if exists "$1"; then
     aws s3api get-object --endpoint-url "$R2_ENDPOINT" --bucket "$BUCKET" --key "$1" "$tmp/existing" > /dev/null ||
       fail "cannot read $1 from the bucket"
-    cmp -s "$tmp/existing" "$2" || fail "$1 is already in the bucket with different bytes"
+    cmp -s "$tmp/existing" "$2" || fail "$1 is already in the bucket with different bytes. The bucket never lets a file be replaced, so finish this version by hand from the exact bundle that wrote the first files (the oldest central-bundle artifact of the tag). Otherwise the next release gets a new version number."
     echo "same     $1"
   else
     put_new "$1" "$2"
@@ -128,7 +128,7 @@ done
 
 # 3. read everything back through the public URL.
 readback() { # readback KEY LOCALFILE
-  curl -fsS "$PUBLIC_URL/$1${READBACK_QUERY:+?$READBACK_QUERY}" -o "$tmp/readback" 2> "$tmp/curl.err" ||
+  curl -fsS --max-time 60 --retry 3 "$PUBLIC_URL/$1${READBACK_QUERY:+?$READBACK_QUERY}" -o "$tmp/readback" 2> "$tmp/curl.err" ||
     fail "read-back failed for $1: $(tr '\n' ' ' < "$tmp/curl.err")"
   cmp -s "$tmp/readback" "$2" || fail "read-back of $1 differs from what was uploaded"
 }

@@ -72,6 +72,27 @@ esac
 FAKE
 chmod +x "$work/bin/aws"
 
+# Fake curl: logs each URL it is asked for to $FAKE_CURL_LOG, then serves the file:// URL's path with the query cut off
+# (real curl drops the query on file:// too, so only this log can show it).
+cat > "$work/bin/curl" <<'FAKE'
+#!/usr/bin/env bash
+url='' out=''
+while [ "$#" -gt 0 ]; do
+  case $1 in
+    -o) out=$2; shift 2 ;;
+    --max-time | --retry) shift 2 ;;
+    -*) shift ;;
+    *) url=$1; shift ;;
+  esac
+done
+echo "$url" >> "$FAKE_CURL_LOG"
+path=${url#file://}
+path=${path%%\?*}
+[ -f "$path" ] || { echo "curl: (37) Couldn't open file $path" >&2; exit 37; }
+cp "$path" "$out"
+FAKE
+chmod +x "$work/bin/curl"
+
 version=0.10.0
 mktree() { # mktree DIR VERSION: the 60 files with random contents
   local dir=$1 v=$2 stem suffix path
@@ -99,13 +120,14 @@ check 'the test tree is the 60-file set central-bundle-check.sh expects' $?
 
 # run_upload: fresh fake bucket unless NOKEEP; sets $rc, $err; FAKE_* env from caller.
 reset() {
-  rm -rf "$work/bucket" "$work/public" "$work/log"
+  rm -rf "$work/bucket" "$work/public" "$work/log" "$work/curl.log"
   mkdir -p "$work/bucket" "$work/public"
   : > "$work/log"
+  : > "$work/curl.log"
 }
 run_upload() {
   env PATH="$work/bin:$PATH" BUCKET=testbucket R2_ENDPOINT=https://example.invalid \
-    PUBLIC_URL="file://$work/public" FAKE_BUCKET="$work/bucket" FAKE_PUBLIC="$work/public" FAKE_LOG="$work/log" \
+    PUBLIC_URL="file://$work/public" FAKE_BUCKET="$work/bucket" FAKE_PUBLIC="$work/public" FAKE_LOG="$work/log" FAKE_CURL_LOG="$work/curl.log" \
     AWS_ACCESS_KEY_ID=x AWS_SECRET_ACCESS_KEY=y "$@" bash "$here/maven-repo-upload.sh" "$tree" "$version" > "$work/out" 2> "$work/err"
   rc=$?
 }
@@ -243,6 +265,30 @@ reset
 run_upload FAKE_CORRUPT_KEY="com/witnyx/witnyx-core/$version/witnyx-core-$version.jar"
 [ "$rc" -eq 1 ] && grep -q "com/witnyx/witnyx-core/$version/witnyx-core-$version.jar" "$work/err"
 check 'read-back mismatch: exit 1 naming the key' $?
+
+# a corrupted metadata file at the public URL
+reset
+run_upload FAKE_CORRUPT_KEY=com/witnyx/witnyx-cli/maven-metadata.xml
+[ "$rc" -eq 1 ] && grep -q "read-back of com/witnyx/witnyx-cli/maven-metadata.xml differs" "$work/err"
+check 'metadata read-back mismatch: exit 1 naming the key' $?
+
+# the read-back query: every read-back URL carries it, none without
+reset
+run_upload READBACK_QUERY=r=42-2
+total=$(wc -l < "$work/curl.log" | tr -d ' ')
+withq=$(grep -c '?r=42-2$' "$work/curl.log")
+[ "$rc" -eq 0 ] && [ "$total" -eq 75 ] && [ "$withq" -eq 75 ]; st=$?
+check 'read-back: all 75 URLs (60 files, 15 metadata) end in ?READBACK_QUERY' "$st"
+reset
+run_upload
+! grep -q '?' "$work/curl.log" && [ -s "$work/curl.log" ]; st=$?
+check 'read-back: no query when READBACK_QUERY is unset' "$st"
+
+# a different file in the bucket: the error says the way out
+reset
+seed "com/witnyx/witnyx-cli/$version/witnyx-cli-$version.jar" "$work/other"
+run_upload
+grep -q 'oldest central-bundle artifact' "$work/err"; st=$?; check 'a differing file: the error names the way out' "$st"
 
 # usage
 env PATH="$work/bin:$PATH" BUCKET=b R2_ENDPOINT=e PUBLIC_URL=file:///x bash "$here/maven-repo-upload.sh" > /dev/null 2>&1
