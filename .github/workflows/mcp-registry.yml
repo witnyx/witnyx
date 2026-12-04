@@ -1,0 +1,109 @@
+# Publishes server.json, the entry of `witnyx mcp`, to the official MCP registry as io.github.witnyx/witnyx (plan X2).
+# It runs only when started by hand, with a released version: each publish is the owner's decision.
+# - The registry holds metadata only. The entry points at the image ghcr.io/witnyx/witnyx:X.Y.Z, pinned by digest,
+#   and the registry accepts it only when the image's label io.modelcontextprotocol.server.name equals the name in
+#   server.json. Images from before the label (0.1.0, 0.2.0) cannot be listed.
+# - It signs in with this run's OIDC token (mcp-publisher login github-oidc), which grants io.github.witnyx/*: no
+#   secret. Anyone who can start a workflow here can publish under that name, as anyone who can push a tag can
+#   release.
+# - A version is published once and never changed. server.json holds 0.0.0 for the version and the image's tag;
+#   this workflow fills in the real ones from the release's tag.
+name: Publish to the MCP registry
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: The released version to list, such as 0.3.0
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mcp-registry
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      VERSION: ${{ inputs.version }}
+      IMAGE: ghcr.io/witnyx/witnyx
+      NAME: io.github.witnyx/witnyx
+      # mcp-publisher, pinned: its release tag and the SHA-256 GitHub lists for the Linux x64 archive. Change both
+      # together, and only on purpose.
+      MCP_PUBLISHER_VERSION: v1.8.21
+      MCP_PUBLISHER_SHA256: ca2e5b24e8fc2718be4bb58ab086b39b7d60c79840c24b2057bc3f36d6ab2a59
+    steps:
+      - name: Accept only a published release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! [[ "$VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "version must be a released version such as 0.3.0, not '$VERSION'" >&2
+            exit 1
+          fi
+          release=$(gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease) || {
+            echo "v$VERSION has no GitHub release" >&2
+            exit 1
+          }
+          if [ "$(jq -r '.isDraft or .isPrerelease' <<< "$release")" != false ]; then
+            echo "v$VERSION is a draft or a pre-release; publish the release first" >&2
+            exit 1
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/v${{ inputs.version }}
+          persist-credentials: false
+      - name: Check the image's label and fill in the version
+        run: |
+          if [ ! -f server.json ]; then
+            echo "v$VERSION has no server.json, so it cannot be listed" >&2
+            exit 1
+          fi
+          label=$(docker buildx imagetools inspect "$IMAGE:$VERSION" \
+            --format '{{ json (index .Image "linux/amd64").Config.Labels }}' | jq -r '."io.modelcontextprotocol.server.name" // ""')
+          if [ "$label" != "$NAME" ]; then
+            echo "$IMAGE:$VERSION has the label io.modelcontextprotocol.server.name '$label', not '$NAME'" >&2
+            exit 1
+          fi
+          digest=$(docker buildx imagetools inspect "$IMAGE:$VERSION" --format '{{json .Manifest}}' | jq -r .digest)
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+          jq -e --arg name "$NAME" --arg placeholder "$IMAGE:0.0.0" \
+            '.name == $name and .version == "0.0.0" and .packages[0].identifier == $placeholder' server.json > /dev/null || {
+            echo "server.json at v$VERSION does not hold the placeholders this workflow replaces" >&2
+            exit 1
+          }
+          jq --arg version "$VERSION" --arg identifier "$IMAGE:$VERSION@$digest" \
+            '.version = $version | .packages[0].identifier = $identifier' server.json > server.json.new
+          mv server.json.new server.json
+          cat server.json
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - name: Download mcp-publisher and check its checksum and signature
+        run: |
+          archive=mcp-publisher_linux_amd64.tar.gz
+          base="https://github.com/modelcontextprotocol/registry/releases/download/$MCP_PUBLISHER_VERSION"
+          curl -fsSL --retry 3 -o "$archive" "$base/$archive"
+          curl -fsSL --retry 3 -o "$archive.sigstore.json" "$base/$archive.sigstore.json"
+          echo "$MCP_PUBLISHER_SHA256  $archive" | sha256sum --check
+          cosign verify-blob --bundle "$archive.sigstore.json" \
+            --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/$MCP_PUBLISHER_VERSION" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com "$archive"
+          tar xzf "$archive" mcp-publisher
+          rm -f "$archive" "$archive.sigstore.json"
+      - name: Validate server.json
+        run: ./mcp-publisher validate
+      - name: Sign in with this run's OIDC token
+        run: ./mcp-publisher login github-oidc
+      - name: Publish
+        run: ./mcp-publisher publish
+      - name: Show the published entry
+        run: |
+          curl -fsS --retry 3 "https://registry.modelcontextprotocol.io/v0.1/servers?search=$NAME" \
+            | jq --arg version "$VERSION" -e '.servers[] | select(.server.version == $version) | .server'

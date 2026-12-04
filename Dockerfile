@@ -27,14 +27,16 @@ RUN bash scripts/check-glibc.sh witnyx 2.36
 RUN mkdir doc && cp LICENSE doc/LICENSE && bash scripts/notice.sh build witnyx.jar doc/NOTICE
 
 # Stage 2: only the binary and its notices, on distroless base (glibc and CA certificates; no shell, no package
-# manager).
+# manager). The official MCP registry links its entry for `witnyx mcp` to this image by the label
+# io.modelcontextprotocol.server.name, which must equal the name in server.json.
 FROM gcr.io/distroless/base-debian12:nonroot@sha256:7f0c72cd138b442ae0deeb69c08b1acf5525439ba251a49ad93c320a061567e5
 ARG VERSION=dev
 LABEL org.opencontainers.image.source="https://github.com/witnyx/witnyx" \
       org.opencontainers.image.licenses="Apache-2.0" \
       org.opencontainers.image.title="Witnyx" \
       org.opencontainers.image.description="Release security check for SBOMs" \
-      org.opencontainers.image.version="${VERSION}"
+      org.opencontainers.image.version="${VERSION}" \
+      io.modelcontextprotocol.server.name="io.github.witnyx/witnyx"
 COPY --from=build /build/witnyx /usr/local/bin/witnyx
 COPY --from=build /build/doc/ /usr/share/doc/witnyx/
 WORKDIR /work
