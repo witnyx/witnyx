@@ -81,10 +81,16 @@ upload_file() {
   fi
 }
 
-# 1. version files, artifact by artifact: everything else first, then the .pom's .asc and checksums, then the .pom.
+# 0. check the input before the first write: written files can never be replaced.
 for a in $artifacts; do
   vdir="$dir/com/witnyx/$a/$version"
   [ -d "$vdir" ] || { echo "maven-repo-upload: $vdir is missing" >&2; exit 2; }
+  [ -f "$vdir/$a-$version.pom" ] || { echo "maven-repo-upload: $vdir/$a-$version.pom is missing" >&2; exit 2; }
+done
+
+# 1. version files, artifact by artifact: everything else first, then the .pom's .asc and checksums, then the .pom.
+for a in $artifacts; do
+  vdir="$dir/com/witnyx/$a/$version"
   names=$(cd "$vdir" && find . -type f | sed 's|^\./||' | LC_ALL=C sort)
   pom="$a-$version.pom"
   for n in $names; do
@@ -93,7 +99,7 @@ for a in $artifacts; do
   for n in $names; do
     case $n in "$pom") ;; "$pom"*) upload_file "com/witnyx/$a/$version/$n" "$vdir/$n" ;; esac
   done
-  [ ! -f "$vdir/$pom" ] || upload_file "com/witnyx/$a/$version/$pom" "$vdir/$pom"
+  upload_file "com/witnyx/$a/$version/$pom" "$vdir/$pom"
 done
 
 # 2. metadata from the complete versions in the bucket.
@@ -103,7 +109,7 @@ for a in $artifacts; do
   versions=''
   for p in $(printf '%s' "$listing" | tr '\t' '\n'); do
     [ "$p" != None ] || continue
-    v=${p#com/witnyx/$a/}
+    v=${p#com/witnyx/"$a"/}
     v=${v%/}
     [[ "$v" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || continue
     if exists "com/witnyx/$a/$v/$a-$v.pom"; then
