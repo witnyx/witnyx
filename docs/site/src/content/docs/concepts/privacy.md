@@ -1,9 +1,9 @@
 ---
 title: Privacy
-description: Every address witnyx contacts, what each request carries, what it keeps on your machine, and why nothing reaches Witnyx, and where `upload` sends when you run it.
+description: Every address witnyx contacts, what each request carries, what it keeps on your machine, why nothing reaches Witnyx, and where upload sends when you run it.
 ---
 
-`witnyx` runs on your machine. To check a software bill of materials (SBOM), it sends the package IDs and versions of your components to OSV, a public vulnerability database, and downloads three public lists. Nothing else from the SBOM leaves your machine, nothing reaches Witnyx, `witnyx upload` sends only to a server you name, and there is no telemetry. This page lists every request.
+`witnyx` runs on your machine. To check a software bill of materials (SBOM), it sends the package IDs and versions of your components to OSV, a public vulnerability database, and downloads three public lists. During a check, nothing else from the SBOM leaves your machine and nothing reaches Witnyx. `witnyx upload` sends only to a server you name, and there is no telemetry. This page lists every request.
 
 ## What `check` sends
 
@@ -55,7 +55,7 @@ The [Disclosure](/findings/disclosure) check reads `.well-known/security.txt` fr
 
 `witnyx upload` sends something only when it has the address of your server and a key. The address comes from `--api-url`, or else from the variable `WITNYX_API_URL`; the key comes from the variable `WITNYX_API_KEY`. There is no default server: without an address, or without a key, `upload` sends nothing and reads no file.
 
-The address must be `https`; `http` is accepted only for an address on this machine. A refused address is never printed. An accepted one appears only as its host and port in the progress and network messages, and as `endpoint` in the agent document.
+The address must be `https`; `http` is accepted only for an address on this machine. A refused address is never printed; an accepted one appears only as its host and port in the lines `upload` prints, and as `endpoint` in the agent document.
 
 With both, [`upload`](/reference/commands/upload) sends one `POST` to `/api/v1/deploys` at that address, and repeats it at most twice when the server cannot have recorded it. The request carries:
 

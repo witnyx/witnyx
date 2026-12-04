@@ -5,6 +5,7 @@
 Only `upload` sends anything to a server, only to the address you give, and only with a key. `check`, `init`, `cache update`, `version`, `schema` and `mcp` never contact it, and there is no telemetry.
 
 ```bash
+export WITNYX_API_URL="https://witnyx.example.com"
 witnyx upload --sbom "bom.json" --report "witnyx-report.json" --env "$DEPLOY_ENV"
 witnyx upload --sbom "bom.json" --env "production" --event "release" --commit "$RELEASE_SHA"
 witnyx upload --sbom "bom.json" --env "$DEPLOY_ENV" --require-upload
@@ -146,12 +147,12 @@ Nothing else is sent: no other part, header or request, no name of this machine 
 These checks run first, in this order. The first one that fails stops the run, and nothing is sent:
 
 1. `--timeout` must be at least 1 second. Failure `bad_input`.
-2. The server's address: with neither `--api-url` nor `WITNYX_API_URL`, the failure is `no_server`; an address that is refused (not `https`, or `http` to a host that is not on this machine; no host; user information, a path, a query or a fragment) is `bad_input`. The option wins, and the variable is not read when the option is given. A refusal is a fixed text that names only the source, never the address.
+2. The server's address: with neither `--api-url` nor `WITNYX_API_URL`, the failure is `no_server`; an address that is refused (neither `http` nor `https`, or `http` to a host that is not on this machine; no host; user information, a path, a query or a fragment) is `bad_input`. The option wins, and the variable is not read when the option is given. A refusal is a fixed text that names only the source, never the address.
 3. The key: `WITNYX_API_KEY` missing or empty is `no_key`; a value that is not 1 to 256 printable ASCII characters with no space is `bad_input`. With no key, nothing is read either: not the SBOM, not the remembered failures.
 4. `--env` must be given and match the contract's pattern: lower-case letters, digits and hyphens, starting with a letter or a digit, at most 32 characters. Failure `bad_input`.
 5. `--event` must be `deploy` or `release`. Failure `bad_input`.
 6. The commit never stops the run (see above).
-6. The SBOM, failure `sbom`. `--sbom` must be given, with a path: there is no `-` for standard input and no search for an SBOM. It must be a regular file (a symbolic link is followed; a folder, a pipe or a device is refused) of at most 50 MiB, and Witnyx's own SBOM parser, the one the service uses, must read it. A missing file is `WX-SBOM-NOT-FOUND`; a file that is not regular or is too large is `WX-CONFIG`; an SBOM the parser refuses has the parser's code, `WX-SBOM-PARSE`, `WX-SBOM-UNSUPPORTED` or `WX-SBOM-EMPTY`.
+7. The SBOM, failure `sbom`. `--sbom` must be given, with a path: there is no `-` for standard input and no search for an SBOM. It must be a regular file (a symbolic link is followed; a folder, a pipe or a device is refused) of at most 50 MiB, and Witnyx's own SBOM parser, the one the service uses, must read it. A missing file is `WX-SBOM-NOT-FOUND`; a file that is not regular or is too large is `WX-CONFIG`; an SBOM the parser refuses has the parser's code, `WX-SBOM-PARSE`, `WX-SBOM-UNSUPPORTED` or `WX-SBOM-EMPTY`.
 
 The report is checked last, and a report problem never stops the upload. A report that the service would refuse would make it refuse the whole upload, so the SBOM is sent without it, a note says why, and the upload document's `reportLeftOut` holds the reason. The checks match the service's own:
 
