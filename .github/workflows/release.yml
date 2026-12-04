@@ -205,9 +205,10 @@ jobs:
 
   # Maven Central (plan M8, spec D28). Builds, signs and bundles witnyx-parent, witnyx-core and witnyx-cli from the
   # tagged commit with the commit's time as the build time, so its CLI JAR comes out byte for byte the jar job's. It
-  # checks that, and the bundle's file list, before anything leaves the runner. A publishing run then uploads that
-  # same bundle as a user-managed deployment, which waits, validated, in the Central Portal until the owner presses
-  # Publish. A rehearsal tag signs and keeps the bundle and uploads nothing. The four secrets belong to the
+  # checks that, and the bundle's file list, before anything leaves the runner. It keeps the bundle for every tag run,
+  # because the maven job needs it. Only a publishing run of a vX.Y.0 tag, and only while the month has room (step
+  # month), uploads that same bundle as a user-managed deployment, which waits, validated, in the Central Portal until
+  # the owner presses Publish. Every other run uploads nothing to Central. The four secrets belong to the
   # environment maven-central, which admits only v* tags (spec §12), so the job runs on tag runs only. No cache, as
   # in every release job. 30 min: a good run takes about 1 min, but a first run that waits out Maven's retries on
   # Central's 429s can take 10 or more before mvn-retry.sh runs Maven again through Google's mirror.
@@ -276,8 +277,10 @@ jobs:
           path: ${{ env.BUNDLE }}
           if-no-files-found: error
           retention-days: ${{ needs.plan.outputs.publish == 'true' && 30 || 7 }}
-      # Central gets vX.Y.0 releases only, and only while this month has room (plan M10). A count that cannot be read
-      # uploads, because the Portal's own checks and the owner's Publish press are the next guard.
+      # Central gets vX.Y.0 releases only, and only while this month has room (plan M10). The count sees only releases
+      # already published on Central, not deployments still waiting for Publish in the Portal, so the summary says so.
+      # A count that cannot be read uploads, because the Portal's own checks and the owner's Publish press are the
+      # next guard.
       - name: Decide whether this release goes to Maven Central
         id: month
         if: env.PUBLISH == 'true'
@@ -291,10 +294,10 @@ jobs:
           count=$(bash scripts/central-month-count.sh) || rc=$?
           if [ "$rc" -ne 0 ] || ! [[ "$count" =~ ^[0-9]+$ ]]; then
             echo "upload=true" >> "$GITHUB_OUTPUT"
-            echo "Maven Central: this month's count could not be read; uploaded. Check the Usage Center before pressing Publish." >> "$GITHUB_STEP_SUMMARY"
+            echo "Maven Central: this month's count could not be read; uploaded to the Portal. Check the Usage Center before pressing Publish." >> "$GITHUB_STEP_SUMMARY"
           elif [ "$count" -lt "$CENTRAL_MONTHLY_RELEASES" ]; then
             echo "upload=true" >> "$GITHUB_OUTPUT"
-            echo "Maven Central: $count Witnyx releases there this month; uploaded." >> "$GITHUB_STEP_SUMMARY"
+            echo "Maven Central: $count Witnyx releases published there this month; deployments still waiting in the Portal are not counted. Uploaded to the Portal. Check the Usage Center before pressing Publish." >> "$GITHUB_STEP_SUMMARY"
           else
             echo "upload=false" >> "$GITHUB_OUTPUT"
             echo "Maven Central: skipped, $CENTRAL_MONTHLY_RELEASES releases there this month already. It goes to maven.witnyx.dev when the draft is published." >> "$GITHUB_STEP_SUMMARY"
@@ -324,7 +327,7 @@ jobs:
             echo "the Central Portal answered: $id" >&2
             exit 1
           fi
-          echo "Maven Central: deployment witnyx-$VERSION ($id) waits in the Central Portal for Publish." \
+          echo "Maven Central: deployment witnyx-$VERSION ($id) waits in the Central Portal for Publish. Check the Usage Center before pressing Publish." \
             | tee -a "$GITHUB_STEP_SUMMARY"
 
   image:
@@ -615,41 +618,50 @@ jobs:
   # Witnyx's own Maven repository (plan M10): the tag run's signed bundle, checked again, goes to the R2 bucket behind
   # https://maven.witnyx.dev when the owner publishes the draft. The scripts come from the tag's checkout, so they
   # exist only in releases made after plan M10. The environment maven-witnyx holds the R2 key and admits only v* tags.
+  # Checkout comes first and empties the workspace, so every downloaded or extracted file lives under RUNNER_TEMP.
+  # Two jobs at once could drop each other's version from the metadata, so they queue.
   maven:
     needs: plan
     if: needs.plan.outputs.bump == 'true'
     environment: maven-witnyx
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    concurrency:
+      group: maven-witnyx
+      cancel-in-progress: false
     permissions:
       contents: read
       actions: read
+    defaults:
+      run:
+        shell: bash
     env:
       VERSION: ${{ needs.plan.outputs.version }}
       TAG: v${{ needs.plan.outputs.version }}
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
       - name: Download and verify SHA256SUMS of the published release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" -p SHA256SUMS -p SHA256SUMS.sigstore.json -D release
-          cosign verify-blob --bundle release/SHA256SUMS.sigstore.json \
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" -p SHA256SUMS -p SHA256SUMS.sigstore.json -D "$RUNNER_TEMP/release"
+          cosign verify-blob --bundle "$RUNNER_TEMP/release/SHA256SUMS.sigstore.json" \
             --certificate-identity "https://github.com/witnyx/witnyx/.github/workflows/release.yml@refs/tags/$TAG" \
-            --certificate-oidc-issuer https://token.actions.githubusercontent.com release/SHA256SUMS
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com "$RUNNER_TEMP/release/SHA256SUMS"
       - name: Get the signed bundle of the tag run
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           # Only this repository's own run of the tag's commit counts: a fork's pull request can upload an artifact
-          # with this name from a branch with this name.
+          # with this name from a branch with this name. The oldest one is the tag push run's, the very bundle Central
+          # got; a later run's bundle has other .asc bytes, which the upload refuses after a first attempt.
           run_id=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=central-bundle&per_page=100" \
-            | jq -r --arg tag "$TAG" --arg sha "$GITHUB_SHA" '[.artifacts[] | select(.expired == false and .workflow_run.head_branch == $tag and .workflow_run.head_sha == $sha and .workflow_run.head_repository_id == .workflow_run.repository_id)] | sort_by(.created_at) | last | .workflow_run.id // empty')
+            | jq -r --arg tag "$TAG" --arg sha "$GITHUB_SHA" '[.artifacts[] | select(.expired == false and .workflow_run.head_branch == $tag and .workflow_run.head_sha == $sha and .workflow_run.head_repository_id == .workflow_run.repository_id)] | sort_by(.created_at) | first | .workflow_run.id // empty')
           if [ -z "$run_id" ]; then
-            echo "central-bundle for $TAG has expired or was never built. Run release.yml by hand on the tag $TAG with dry-run ticked (it builds and keeps a new central-bundle and publishes nothing), then re-run this job." >&2
+            echo "central-bundle for $TAG has expired or was never built. If the central job of the tag run failed, re-run that job instead (for vX.Y.0 it also retries Central). Otherwise run release.yml by hand on the tag $TAG with dry-run ticked (it builds and keeps a new central-bundle and publishes nothing), then re-run this job." >&2
             exit 1
           fi
           path=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id" --jq '.path')
@@ -657,13 +669,13 @@ jobs:
             echo "run $run_id, which holds central-bundle, is not a release.yml run (its path is $path)" >&2
             exit 1
           fi
-          gh run download "$run_id" --repo "$GITHUB_REPOSITORY" -n central-bundle -D bundle
+          gh run download "$run_id" --repo "$GITHUB_REPOSITORY" -n central-bundle -D "$RUNNER_TEMP/bundle"
       - name: Check the bundle against the signed release
         run: |
-          bash scripts/central-bundle-check.sh bundle/central-bundle.zip "$VERSION"
-          mkdir tree
-          unzip -q bundle/central-bundle.zip -d tree
-          bash scripts/maven-tree-check.sh tree "$VERSION" release/SHA256SUMS scripts/witnyx-release-key.asc
+          bash scripts/central-bundle-check.sh "$RUNNER_TEMP/bundle/central-bundle.zip" "$VERSION"
+          mkdir "$RUNNER_TEMP/tree"
+          unzip -q "$RUNNER_TEMP/bundle/central-bundle.zip" -d "$RUNNER_TEMP/tree"
+          bash scripts/maven-tree-check.sh "$RUNNER_TEMP/tree" "$VERSION" "$RUNNER_TEMP/release/SHA256SUMS" scripts/witnyx-release-key.asc
       - name: Upload to maven.witnyx.dev and read back
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
@@ -671,11 +683,11 @@ jobs:
           R2_ENDPOINT: ${{ vars.R2_ENDPOINT }}
           BUCKET: witnyx-maven
           PUBLIC_URL: https://maven.witnyx.dev
-          READBACK_QUERY: r=${{ github.run_id }}
+          READBACK_QUERY: r=${{ github.run_id }}-${{ github.run_attempt }}
         run: |
           if [ -z "$AWS_ACCESS_KEY_ID" ] || [ -z "$AWS_SECRET_ACCESS_KEY" ] || [ -z "$R2_ENDPOINT" ]; then
             echo "R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY or R2_ENDPOINT is not set in the environment maven-witnyx (plan M10)" >&2
             exit 1
           fi
-          bash scripts/maven-repo-upload.sh tree "$VERSION"
+          bash scripts/maven-repo-upload.sh "$RUNNER_TEMP/tree" "$VERSION"
           echo "maven.witnyx.dev: com.witnyx $VERSION uploaded and read back." | tee -a "$GITHUB_STEP_SUMMARY"

@@ -15,7 +15,7 @@ base=${base%/}
 month=${MONTH:-$(date -u +%Y-%m)}
 dir=$base/com/witnyx/witnyx-parent
 
-if ! metadata=$(curl -fsS "$dir/maven-metadata.xml"); then
+if ! metadata=$(curl -fsS --retry 3 "$dir/maven-metadata.xml"); then
   echo "central-month-count: cannot read $dir/maven-metadata.xml" >&2
   exit 2
 fi
@@ -25,7 +25,7 @@ versions=$(printf '%s\n' "$metadata" | sed -n 's|.*<version>\([^<]*\)</version>.
 count=0
 for v in $versions; do
   pom=$dir/$v/witnyx-parent-$v.pom
-  if ! headers=$(curl -fsSI "$pom"); then
+  if ! headers=$(curl -fsSI --retry 3 "$pom"); then
     echo "central-month-count: cannot read $pom (version $v)" >&2
     exit 2
   fi
