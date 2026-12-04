@@ -68,6 +68,7 @@ The set of finding pages is exactly the set of `FindingKind` ids (`exploited`, `
 | Guides | Configure `.witnyx.yml` | `/guides/configure` | `witnyx init`, the common settings, where the file is looked for |
 | | Choose when the build fails | `/guides/fail-on` | `--fail-on` rules, the default (actively exploited only), `--strict` and incomplete checks |
 | | Mark a finding "not affected" | `/guides/not-affected` | The entry format, the human `approvedBy` rule, pending entries, expiry |
+| | Compare two releases | `/guides/compare-releases` | Keeping each release's SBOM and report, `witnyx diff`, what "new" means, why other vulnerabilities are only counted, no substantial-modification judgement (Plan X1) |
 | | Work offline | `/guides/offline` | `cache update`, `version` cache ages, `--offline`, why OSV makes an offline check incomplete |
 | | Use from an AI agent | `/guides/agents` | Agent mode and how it is detected, the JSON document, `agentNotes`, `regulatoryNote`, the skill |
 | | Connect the MCP server | `/guides/mcp` | `witnyx mcp`, the tools, root confinement, set-up for Claude Code, Cursor and VS Code |
@@ -76,12 +77,12 @@ The set of finding pages is exactly the set of `FindingKind` ids (`exploited`, `
 | | End of life | `/findings/eol` | Permanent. endoflife.date, product mapping, `--fail-on eol` and missing data |
 | | SBOM quality | `/findings/quality` | Permanent. EU legal minimum, BSI TR-03183-2 completeness score, `--fail-on quality:N` |
 | | Disclosure | `/findings/disclosure` | Permanent. `SECURITY.md`, RFC 9116 `security.txt`, `--security-txt-url` |
-| Reference | Commands | `/reference/commands/` and one page per command: `check`, `init`, `cache-update`, `schema`, `version`, `mcp`, `upload` | Generated (§7), with a hand-written introduction per command; `upload` says that the hosted service it sends to is in development |
+| Reference | Commands | `/reference/commands/` and one page per command: `check`, `diff`, `init`, `cache-update`, `schema`, `version`, `mcp`, `upload` | Generated (§7), with a hand-written introduction per command; `upload` says that the hosted service it sends to is in development |
 | | Configuration file | `/config` | Permanent. Every field of `.witnyx.yml`, generated from `config-v1.json` plus hand-written explanations |
 | | Exit codes | `/reference/exit-codes` | Permanent. 0, 1, 2, with `--strict` and incomplete runs |
 | | Error codes | `/reference/errors` | Permanent anchors. One section per `ErrorCode`: what it means, likely causes, the fix, whether it is retryable |
 | | Report formats | `/reference/report-formats` | Text, Markdown, JSON and SARIF, each with a real example (§7) |
-| | JSON schemas | `/reference/schemas/report`, `.../error`, `.../config`, `.../init`, `.../help`, `.../upload` | Each schema's purpose, its ID, `witnyx schema <name>`, and the schema itself |
+| | JSON schemas | `/reference/schemas/report`, `.../error`, `.../config`, `.../init`, `.../help`, `.../upload`, `.../diff` | Each schema's purpose, its ID, `witnyx schema <name>`, and the schema itself |
 | Concepts | How a check works | `/concepts/how-it-works` | The pipeline from SBOM to report, data sources and caching, complete versus incomplete |
 | | EU Cyber Resilience Act basics | `/concepts/eu-cyber-resilience-act` | What the Act asks of software makers, which parts the tool helps with, which it does not, key dates with sources; not legal advice |
 | | Privacy | `/concepts/privacy` | Only component identifiers go to public data sources; nothing reaches Witnyx; no telemetry |

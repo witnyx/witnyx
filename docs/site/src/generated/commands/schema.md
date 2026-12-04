@@ -8,7 +8,7 @@ witnyx schema [-hV] [--format=FORMAT] [NAME]
 
 | Argument | Required | Default | Description |
 |---|---|---|---|
-| `NAME` | no | `report` | report, error, config, init, help or upload (default: report). |
+| `NAME` | no | `report` | report, error, config, init, help, upload or diff (default: report). |
 
 ## Options
 

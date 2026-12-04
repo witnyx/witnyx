@@ -58,6 +58,9 @@ final class DocsGenerator {
         examples.put("html-failing.html", "/golden/html/failing.html");
         examples.put("json-failing.json", "/golden/json/failing.json");
         examples.put("sarif-failing.sarif.json", "/golden/sarif/failing.sarif.json");
+        examples.put("diff-text.txt", "/golden/diff/full.txt");
+        examples.put("diff-markdown.md", "/golden/diff/full.md");
+        examples.put("diff-json.json", "/golden/diff/full.json");
         return examples;
     }
 

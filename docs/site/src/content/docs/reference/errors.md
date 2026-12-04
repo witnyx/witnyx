@@ -37,10 +37,10 @@ Not every command prints every code:
 
 | Code | Reported today by |
 |---|---|
-| `WX-SBOM-NOT-FOUND` | `check`, `upload` and the MCP server's tools |
+| `WX-SBOM-NOT-FOUND` | `check`, `diff`, `upload` and the MCP server's tools |
 | `WX-SBOM-AMBIGUOUS` | `check` and the MCP server's tools, when they look for the SBOM themselves |
-| `WX-SBOM-PARSE`, `WX-SBOM-UNSUPPORTED`, `WX-SBOM-EMPTY` | `check`, `upload` and the MCP server's tools |
-| `WX-CONFIG` | `check`, `init`, `cache update`, `schema`, `mcp`, `upload` and the MCP server's tools |
+| `WX-SBOM-PARSE`, `WX-SBOM-UNSUPPORTED`, `WX-SBOM-EMPTY` | `check`, `diff`, `upload` and the MCP server's tools |
+| `WX-CONFIG` | `check`, `diff`, `init`, `cache update`, `schema`, `mcp`, `upload` and the MCP server's tools |
 | `WX-NET-KEV`, `WX-NET-EUVD`, `WX-NET-EOL` | `cache update` only |
 | `WX-TIMEOUT` | `check` and the MCP server's `check_sbom` tool, while they read the SBOM |
 | `WX-UPLOAD` | `upload` only |
@@ -62,6 +62,7 @@ There is no SBOM to read: the path given does not exist, or `check` looked for a
 - `check` ran without a path in a folder that has none of `bom.json`, `bom.xml`, `*.cdx.json`, `*.cdx.xml`, `*.spdx.json`, `target/bom.json` and `build/reports/bom.json`. The message starts with `No SBOM found in`. Symbolic links are never used, and the message names any it skipped.
 - The SBOM that `check` found is a symbolic link that leads outside the repository, or it is not a regular file. A found SBOM is read only when it is a regular file inside the repository.
 - `upload --sbom` names a file that does not exist.
+- A file given to `diff` does not exist. The message is `File not found:` and the path.
 
 ### How to fix it
 
@@ -99,6 +100,7 @@ The file was found, but it could not be read as a JSON or XML document.
 - The XML is broken or cut off (`is not valid XML`). XML with a `DOCTYPE` declaration or an entity reference is refused too, so that a hostile SBOM can neither read local files nor expand entities. So is XML nested deeper than 256 levels.
 - The file is SPDX tag-value text, such as a `.spdx` file. Only SPDX JSON is read.
 - The file or standard input could not be read, for example for lack of permission. The message starts with `Could not read`.
+- For `diff`: a report that is not complete, such as one cut off or edited by hand. The message names the field that is missing.
 
 ### How to fix it
 
@@ -118,6 +120,7 @@ It reads CycloneDX as JSON or XML and SPDX 2.2 or 2.3 as JSON. Versions 1.4 to 1
 - An SPDX JSON document whose `spdxVersion` is neither `SPDX-2.2` nor `SPDX-2.3`. The message names the version.
 - A JSON document with neither a top-level `"bomFormat": "CycloneDX"` nor a top-level `spdxVersion`.
 - An XML document whose root is not a CycloneDX `bom` element.
+- For `diff`: a JSON file that is neither an SBOM nor a Witnyx report; a Witnyx error document, which `check` wrote because it could not run; a report of a version that this `witnyx` cannot read; or another Witnyx document. The message says which.
 
 ### How to fix it
 
@@ -161,6 +164,7 @@ hint: Supported values: exploited, critical, high, eol, quality:<min %>, none.
 - Another option with a value that cannot work: `--repo-dir` that is not a folder, `--timeout` below 1 second, `--output` that is not `FORMAT=PATH` or names a file that cannot be written, `--security-txt-url` that is not an absolute `https` URL, or an unknown name for `witnyx schema`.
 - Arguments that cannot be parsed, such as an unknown option or an option without its value. A person gets the parser's message and the usage instead of this line; the error document in agent mode, and in `--output json=PATH` files, carries `WX-CONFIG`.
 - `init` could not create a file in `--repo-dir`, for example because the folder is not writable. The files it created before are kept.
+- For `diff`: the two sides given both as `OLD NEW` and with `--old` and `--new`; one side missing; two SBOMs or two reports on one side; or nothing that both sides have, such as only an SBOM on one side and only a report on the other.
 - `witnyx mcp` started in the file-system root, the home folder or a folder that contains it. A tool of the MCP server called with a wrong argument returns the error document with `WX-CONFIG` as a tool error.
 - For `upload`: `WITNYX_API_KEY` is not set or is not a key, `--env` or `--event` is refused, no `--sbom` is given, or the SBOM is not a regular file or is larger than 50 MiB. These are warnings with exit code 0, unless `--require-upload` is given.
 

@@ -7,7 +7,8 @@ import { Code } from '@astrojs/starlight/components';
 import schema from '../../../../generated/schemas/error-v1.json?raw';
 
 The error document takes the place of the report when `witnyx check` cannot run: in each file that `--output json=PATH` names, and on standard output in agent mode.
-`init` prints it in agent mode when it cannot run, and `upload` when its arguments cannot be parsed or it fails before it starts.
+`init` prints it in agent mode when it cannot run, `diff` when it cannot compare the files, and `upload` when its arguments cannot be parsed or it fails before it starts.
+`diff` also writes it in each file that `--output json=PATH` names.
 Arguments that cannot be parsed give it too.
 The exit code is then 2.
 

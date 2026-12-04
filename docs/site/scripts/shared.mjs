@@ -112,5 +112,5 @@ export function isMain(url, argv = process.argv) {
 /** Where the JSON Schemas' `$id`s point: the website host, which redirects /schemas/* to this site. */
 export const SCHEMA_BASE = 'https://witnyx.dev/schemas/';
 
-/** The six schemas the CLI bundles, by the name `witnyx schema` takes. */
-export const SCHEMA_KINDS = ['report', 'error', 'config', 'init', 'help', 'upload'];
+/** The seven schemas the CLI bundles, by the name `witnyx schema` takes, in Schemas.NAMES order (DocsSiteCompleteTest). */
+export const SCHEMA_KINDS = ['report', 'error', 'config', 'init', 'help', 'upload', 'diff'];

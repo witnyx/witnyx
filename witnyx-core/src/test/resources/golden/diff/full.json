@@ -1,0 +1,166 @@
+{
+  "schema" : "https://witnyx.dev/schemas/diff/v1.json",
+  "tool" : {
+    "name" : "witnyx",
+    "version" : "0.3.0-test"
+  },
+  "changed" : true,
+  "old" : {
+    "product" : {
+      "name" : "my-app",
+      "version" : "2.4.0"
+    },
+    "sbom" : {
+      "path" : "release-2.4.0/bom.json",
+      "format" : "cyclonedx",
+      "specVersion" : "1.6",
+      "sha256" : "15c615c394480e115e8a608fe227981d2440b5b825fdcd3e84da298d4c120509",
+      "componentCount" : 5
+    },
+    "report" : {
+      "path" : "release-2.4.0/witnyx-report.json",
+      "sha256" : "75d122141815ab9ef0d60d8b26215f1cad6c9da717ff0a3a943ddbfa2e0f3393",
+      "toolVersion" : "0.2.0",
+      "checkedAt" : "2026-11-02T10:00:00Z",
+      "status" : "pass",
+      "complete" : true
+    }
+  },
+  "new" : {
+    "product" : {
+      "name" : "my-app",
+      "version" : "2.4.1"
+    },
+    "sbom" : {
+      "path" : "bom.json",
+      "format" : "cyclonedx",
+      "specVersion" : "1.6",
+      "sha256" : "96076238d5eb656c4b4cbd3ae080d3e85cb3b65911732de9d9395c8f4cec1560",
+      "componentCount" : 6
+    },
+    "report" : {
+      "path" : "witnyx-report.json",
+      "sha256" : "ce7dd2230aca1c124c1f7405f5e070556d3309943bb5a995d2cc2eac1e6f5097",
+      "toolVersion" : "0.2.0",
+      "checkedAt" : "2026-12-04T09:00:00Z",
+      "status" : "fail",
+      "complete" : true
+    }
+  },
+  "components" : {
+    "added" : [ {
+      "purl" : "pkg:npm/flatmap-stream",
+      "name" : "flatmap-stream",
+      "versions" : [ "0.1.1" ],
+      "licences" : [ "MIT" ]
+    }, {
+      "purl" : "pkg:npm/left-pad",
+      "name" : "left-pad",
+      "versions" : [ "1.3.0" ],
+      "licences" : [ "MIT", "WTFPL" ]
+    } ],
+    "removed" : [ {
+      "purl" : "pkg:npm/request",
+      "name" : "request",
+      "versions" : [ "2.88.2" ],
+      "licences" : [ "Apache-2.0" ]
+    } ],
+    "updated" : [ {
+      "purl" : "pkg:npm/lodash",
+      "name" : "lodash",
+      "oldVersions" : [ "4.17.20" ],
+      "newVersions" : [ "4.17.21" ]
+    }, {
+      "name" : "vendored-lib",
+      "oldVersions" : [ "1.0" ],
+      "newVersions" : [ "1.1" ]
+    } ],
+    "licenceChanges" : [ {
+      "purl" : "pkg:npm/licence-flip",
+      "name" : "licence-flip",
+      "oldLicences" : [ "MIT" ],
+      "newLicences" : [ "GPL-3.0-only" ]
+    } ]
+  },
+  "findings" : {
+    "new" : [ {
+      "kind" : "exploited",
+      "id" : "CVE-2021-44228",
+      "severity" : "critical",
+      "status" : "active",
+      "component" : {
+        "purl" : "pkg:maven/org.apache.logging.log4j/log4j-core@2.14.1",
+        "name" : "org.apache.logging.log4j:log4j-core",
+        "version" : "2.14.1"
+      }
+    }, {
+      "kind" : "vulnerability",
+      "id" : "MAL-2025-20690",
+      "severity" : "critical",
+      "status" : "active",
+      "component" : {
+        "purl" : "pkg:npm/flatmap-stream@0.1.1",
+        "name" : "flatmap-stream",
+        "version" : "0.1.1"
+      },
+      "malicious" : true
+    } ],
+    "gone" : [ {
+      "kind" : "disclosure",
+      "id" : "disclosure:security-md",
+      "severity" : "medium",
+      "status" : "active"
+    } ],
+    "statusChanged" : [ {
+      "kind" : "exploited",
+      "id" : "CVE-2021-45046",
+      "severity" : "critical",
+      "component" : {
+        "purl" : "pkg:maven/org.apache.logging.log4j/log4j-core@2.14.1",
+        "name" : "org.apache.logging.log4j:log4j-core",
+        "version" : "2.14.1"
+      },
+      "oldStatus" : "active",
+      "newStatus" : "not_affected"
+    } ],
+    "vulnerabilities" : {
+      "old" : {
+        "critical" : 0,
+        "high" : 1,
+        "medium" : 0,
+        "low" : 0,
+        "unknown" : 0
+      },
+      "new" : {
+        "critical" : 1,
+        "high" : 0,
+        "medium" : 1,
+        "low" : 0,
+        "unknown" : 0
+      }
+    },
+    "notAffected" : {
+      "old" : 0,
+      "new" : 1
+    },
+    "pendingReview" : {
+      "old" : 0,
+      "new" : 0
+    }
+  },
+  "quality" : {
+    "basis" : "sbom",
+    "old" : {
+      "profile" : "bsi-tr-03183-2@2.1.0",
+      "score" : 20,
+      "euMinimumPass" : false
+    },
+    "new" : {
+      "profile" : "bsi-tr-03183-2@2.1.0",
+      "score" : 20,
+      "euMinimumPass" : false
+    },
+    "note" : "Our reading of the EU Cyber Resilience Act; not legal advice."
+  },
+  "notes" : [ ]
+}

@@ -202,9 +202,10 @@ notAffected:
 | Command | Purpose |
 |---|---|
 | `witnyx check [sbom]` | Run the checks. Without a path, look for `bom.json`, `bom.xml`, `*.cdx.json`, `*.cdx.xml`, `*.spdx.json`, `target/bom.json`, `build/reports/bom.json` (first match wins; ambiguity is an error listing the candidates). `-` reads stdin. None found → error `WX-SBOM-NOT-FOUND` with a syft command to create one |
+| `witnyx diff OLD NEW` | Compare two SBOMs, two JSON reports of `check`, or both (`--old` and `--new`, each given once or twice): components added, removed and updated, licence changes, findings new, gone and changed in status, and the quality. Reads only the files; exits 0 whatever changed, 2 when it cannot compare, never 1 (Plan X1, §10.5) |
 | `witnyx init` | Create `.witnyx.yml`, a `SECURITY.md` template and `.github/workflows/release-security-check.yml`. Never overwrites existing files. In agent mode, prints the planned files and writes only with `--write` |
 | `witnyx cache update` | Download KEV, EUVD and end-of-life data into the cache (for `--offline` and air-gapped use) |
-| `witnyx schema [report\|error\|config\|init\|help]` | Print the JSON Schema |
+| `witnyx schema [report\|error\|config\|init\|help\|upload\|diff]` | Print the JSON Schema |
 | `witnyx version` | Version and cache age |
 
 `check` flags: `--fail-on`, `--output <format>=<path>` (repeatable; formats `text`, `markdown`, `html`, `sarif`, `json`; text to the terminal by default), `--repo-dir` (default `.`), `--security-txt-url`, `--config` (default `.witnyx.yml` in `--repo-dir`), `--product-name`, `--product-version`, `--offline`, `--strict`, `--timeout`, `--cache-dir`, `--agent` / `--no-agent`, `--no-color`.
@@ -291,6 +292,16 @@ Added 2026-12-02 (tools roadmap, item N3). `--output html=PATH` writes one page 
 - **One light layout** with A4 print rules and system fonts. Statuses are words (FAIL, WARN, INCOMPLETE, PASS, INFO), not emoji. Lists are not capped; the report itself keeps only the five most severe other vulnerabilities (§7.5), and the page says so.
 - **Shared wording** with the text and Markdown reports: the headline, the notes, the end-of-life sentences, the assessments and the disclosure lines.
 - **No PDF writer** in the CLI: a browser prints the page to PDF.
+
+### 10.5 Diff document
+
+Added 2026-12-04 (Plan X1). `witnyx diff` writes text by default, and `--output text|markdown|json=PATH`; `html` and `sarif` are refused. In agent mode, standard output carries the diff document, `https://witnyx.dev/schemas/diff/v1.json`, built with Jackson's tree model.
+
+- **Inputs.** Each side is an SBOM, a report v1, or both, told apart by content. Components are compared when both sides have an SBOM, findings when both have a report, quality from both SBOMs (scored again) or else from both reports. Nothing in common is `WX-CONFIG`. No new error code.
+- **Findings.** Matched by kind, ID and component without version. Every kind but ordinary vulnerabilities is listed new, gone or changed in status; ordinary vulnerabilities are compared by count per severity, because a report keeps only five (§7.5).
+- **No network**: a report's findings are as they were when it was written, so "new" means new since the old report.
+- **Markdown** cuts each table at 50 rows, so a pull-request comment stays under GitHub's limit; text and JSON list every row.
+- A diff makes no claim on whether a release is a substantial modification.
 
 ## 11. GitHub Action — `witnyx/check@v1`
 

@@ -25,6 +25,16 @@ Exit codes: `0` the failure rule did not trigger (the report says when the check
 
 `check` sends only package IDs (package URLs) and versions to [OSV](https://osv.dev). The SBOM file leaves your machine only when you run `witnyx upload` (below), and there is no telemetry.
 
+## Comparing two releases
+
+`witnyx diff` compares the SBOM and the JSON report of the last release with those of the new one: the components added, removed and updated, licence changes, the findings new and gone, and the change in SBOM quality. It reads only the files and exits 0 whatever changed.
+
+```bash
+witnyx diff --old last-release/bom.json --old last-release/witnyx-report.json --new bom.json --new witnyx-report.json
+```
+
+Keep `bom.json` and the report that `check` writes with `--output json=witnyx-report.json` with each release ([compare two releases](docs/site/src/content/docs/guides/compare-releases.md)).
+
 ## Uploading to the hosted service
 
 The hosted service is in development: it is not online yet, and its address may change before it is.

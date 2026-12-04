@@ -1,0 +1,229 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://witnyx.dev/schemas/diff/v1.json",
+  "title": "Witnyx diff document, version 1",
+  "description": "Written by `witnyx diff` with --output json=FILE, and printed on standard output in agent mode: two SBOMs, two reports of witnyx check, or both, compared. The comparison reads only the two sides' files and uses no network, so a report's findings are as they were when it was written. A part is left out when it could not be compared; notes then says why. A diff does not say whether a change is a substantial modification under any law. Arguments that cannot be parsed, and files that cannot be read, give the error document instead (exit code 2).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "tool", "changed", "old", "new", "notes"],
+  "properties": {
+    "schema": { "const": "https://witnyx.dev/schemas/diff/v1.json" },
+    "tool": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "version"],
+      "properties": {
+        "name": { "const": "witnyx" },
+        "version": { "type": "string", "minLength": 1 }
+      }
+    },
+    "changed": {
+      "description": "Whether any part that was compared differs. A new product version alone is not a change.",
+      "type": "boolean"
+    },
+    "old": { "$ref": "#/$defs/side" },
+    "new": { "$ref": "#/$defs/side" },
+    "components": {
+      "description": "The components of the two SBOMs compared; left out unless both sides have an SBOM. A component is matched by its package URL without version and qualifiers, or by its name when it has none. Every list is sorted by package URL, then by name.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["added", "removed", "updated", "licenceChanges"],
+      "properties": {
+        "added": { "type": "array", "items": { "$ref": "#/$defs/componentEntry" } },
+        "removed": { "type": "array", "items": { "$ref": "#/$defs/componentEntry" } },
+        "updated": {
+          "description": "Components on both sides whose set of versions changed.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "oldVersions", "newVersions"],
+            "properties": {
+              "purl": { "$ref": "#/$defs/purlWithoutVersion" },
+              "name": { "type": "string" },
+              "oldVersions": { "$ref": "#/$defs/strings" },
+              "newVersions": { "$ref": "#/$defs/strings" }
+            }
+          }
+        },
+        "licenceChanges": {
+          "description": "Components on both sides whose set of licences changed, whether or not their versions did.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "oldLicences", "newLicences"],
+            "properties": {
+              "purl": { "$ref": "#/$defs/purlWithoutVersion" },
+              "name": { "type": "string" },
+              "oldLicences": { "$ref": "#/$defs/strings" },
+              "newLicences": { "$ref": "#/$defs/strings" }
+            }
+          }
+        }
+      }
+    },
+    "findings": {
+      "description": "The findings of the two reports compared; left out unless both sides have a report. A finding is matched by kind, ID and component without version. A report lists at most five active vulnerability findings that are not known malicious packages, so such vulnerabilities are never new or gone here: they change status where both reports list them, and vulnerabilities compares their counts.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["new", "gone", "statusChanged", "vulnerabilities", "notAffected", "pendingReview"],
+      "properties": {
+        "new": { "type": "array", "items": { "$ref": "#/$defs/finding" } },
+        "gone": { "type": "array", "items": { "$ref": "#/$defs/finding" } },
+        "statusChanged": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kind", "id", "oldStatus", "newStatus"],
+            "properties": {
+              "kind": { "type": "string", "minLength": 1 },
+              "id": { "type": "string", "minLength": 1 },
+              "severity": { "type": "string", "minLength": 1 },
+              "component": { "$ref": "#/$defs/component" },
+              "malicious": { "const": true },
+              "oldStatus": { "type": "string", "minLength": 1 },
+              "newStatus": { "type": "string", "minLength": 1 }
+            }
+          }
+        },
+        "vulnerabilities": {
+          "description": "summary.vulnerabilities of each report: vulnerability findings by severity, not counting those assessed as not affected. A side is left out when its report has no counts, because OSV did not answer.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "old": { "$ref": "#/$defs/counts" },
+            "new": { "$ref": "#/$defs/counts" }
+          }
+        },
+        "notAffected": { "$ref": "#/$defs/oldNew" },
+        "pendingReview": { "$ref": "#/$defs/oldNew" }
+      }
+    },
+    "quality": {
+      "description": "The completeness score and the EU legal minimum of each side. basis sbom: both SBOMs scored by this version of Witnyx. basis report: each report's own result. Left out when neither pair has it.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["basis", "old", "new", "note"],
+      "properties": {
+        "basis": { "enum": ["sbom", "report"] },
+        "old": { "$ref": "#/$defs/quality" },
+        "new": { "$ref": "#/$defs/quality" },
+        "note": { "const": "Our reading of the EU Cyber Resilience Act; not legal advice." }
+      }
+    },
+    "notes": {
+      "description": "What was not compared, or may mislead, as fixed sentences.",
+      "$ref": "#/$defs/strings"
+    }
+  },
+  "$defs": {
+    "strings": { "type": "array", "items": { "type": "string" } },
+    "purlWithoutVersion": {
+      "description": "The package URL without version, qualifiers or subpath. Left out when the component has none.",
+      "type": "string",
+      "pattern": "^pkg:"
+    },
+    "side": {
+      "description": "One side: an SBOM, a report, or both.",
+      "type": "object",
+      "additionalProperties": false,
+      "anyOf": [{ "required": ["sbom"] }, { "required": ["report"] }],
+      "properties": {
+        "product": {
+          "description": "The product: the report's, else the SBOM's. Left out when neither names it.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "name": { "type": "string" },
+            "version": { "type": "string" }
+          }
+        },
+        "sbom": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["path", "format", "sha256", "componentCount"],
+          "properties": {
+            "path": { "description": "The path as given.", "type": "string" },
+            "format": { "enum": ["cyclonedx", "spdx"] },
+            "specVersion": { "type": "string" },
+            "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+            "componentCount": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "report": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["path", "sha256", "status", "complete"],
+          "properties": {
+            "path": { "description": "The path as given.", "type": "string" },
+            "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+            "toolVersion": { "description": "The Witnyx version that wrote the report.", "type": "string" },
+            "checkedAt": { "description": "When the report's check ran.", "type": "string" },
+            "status": { "description": "The report's result.status.", "type": "string" },
+            "complete": { "description": "The report's result.complete.", "type": "boolean" }
+          }
+        }
+      }
+    },
+    "componentEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "versions", "licences"],
+      "properties": {
+        "purl": { "$ref": "#/$defs/purlWithoutVersion" },
+        "name": { "type": "string" },
+        "versions": { "$ref": "#/$defs/strings" },
+        "licences": { "$ref": "#/$defs/strings" }
+      }
+    },
+    "component": {
+      "description": "The finding's component as the report gives it.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "purl": { "type": "string" },
+        "name": { "type": "string" },
+        "version": { "type": "string" }
+      }
+    },
+    "finding": {
+      "description": "A finding as its report gives it. kind, severity and status hold the report's values.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "id", "status"],
+      "properties": {
+        "kind": { "type": "string", "minLength": 1 },
+        "id": { "type": "string", "minLength": 1 },
+        "severity": { "type": "string", "minLength": 1 },
+        "status": { "type": "string", "minLength": 1 },
+        "component": { "$ref": "#/$defs/component" },
+        "malicious": { "description": "A known malicious package; left out otherwise.", "const": true }
+      }
+    },
+    "counts": {
+      "type": "object",
+      "additionalProperties": { "type": "integer", "minimum": 0 }
+    },
+    "oldNew": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["old", "new"],
+      "properties": {
+        "old": { "type": "integer", "minimum": 0 },
+        "new": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "quality": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["profile", "score", "euMinimumPass"],
+      "properties": {
+        "profile": { "type": "string", "minLength": 1 },
+        "score": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "euMinimumPass": { "type": "boolean" }
+      }
+    }
+  }
+}

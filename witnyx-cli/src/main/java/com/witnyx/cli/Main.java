@@ -18,8 +18,8 @@ import java.util.List;
         mixinStandardHelpOptions = true,
         versionProvider = Main.VersionProvider.class,
         description = "Release security check for software sold in the EU.",
-        subcommands = {CheckCommand.class, UploadCommand.class, InitCommand.class, McpCommand.class, CacheCommand.class,
-                SchemaCommand.class, VersionCommand.class})
+        subcommands = {CheckCommand.class, DiffCommand.class, UploadCommand.class, InitCommand.class, McpCommand.class,
+                CacheCommand.class, SchemaCommand.class, VersionCommand.class})
 public final class Main implements Runnable {
 
     @Spec

@@ -1,0 +1,13 @@
+Witnyx diff — my-app 2.4.1 → 2.4.1
+Old: bom.json (CycloneDX 1.6, 1 component) · witnyx-report.json (checked 2026-12-04T09:00:00Z, pass)
+New: bom.json (CycloneDX 1.6, 1 component) · witnyx-report.json (checked 2026-12-04T09:00:00Z, pass)
+
+Components: no changes
+
+Findings: no changes
+  Vulnerabilities by severity. A report lists at most five of them, so they are compared by count.
+    critical 0 → 0 · high 0 → 0 · medium 0 → 0 · low 0 → 0 · unknown 0 → 0
+  Assessed as not affected 0 → 0 · pending human review 0 → 0
+
+Completeness 22 → 22 (bsi-tr-03183-2@2.1.0) · EU legal minimum fail → fail
+  Both SBOMs scored by this version of Witnyx. Our reading of the EU Cyber Resilience Act; not legal advice.

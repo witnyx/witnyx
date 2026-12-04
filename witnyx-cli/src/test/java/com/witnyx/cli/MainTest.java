@@ -45,8 +45,8 @@ class MainTest {
             assertThat(root.exitCode()).isZero();
             assertThat(root.out()).startsWith("witnyx ");
 
-            for (String path : new String[] {"check", "upload", "init", "mcp", "cache", "cache update", "schema",
-                    "version"}) {
+            for (String path : new String[] {"check", "diff", "upload", "init", "mcp", "cache", "cache update",
+                    "schema", "version"}) {
                 for (String flag : new String[] {"--version", "-V"}) {
                     CliHarness.Run run = harness.run((path + " " + flag).split(" "));
                     assertThat(run.exitCode()).as(path + " " + flag).isZero();

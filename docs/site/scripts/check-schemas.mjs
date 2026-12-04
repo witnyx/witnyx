@@ -1,4 +1,4 @@
-// Checks the JSON Schemas the build serves (plan M4b): each of the six is at dist/schemas/<kind>/v1.json, byte for
+// Checks the JSON Schemas the build serves (plan M4b): each of the seven is at dist/schemas/<kind>/v1.json, byte for
 // byte the generated file src/generated/schemas/<kind>-v1.json, and its $id is the address the website redirects
 // here, https://witnyx.dev/schemas/<kind>/v1.json. Run it after `pnpm build` (`pnpm check`).
 import { existsSync, readFileSync } from 'node:fs';

@@ -1,0 +1,36 @@
+---
+title: Diff document schema
+description: The JSON Schema of the document that witnyx diff writes, version 1, with an example.
+---
+
+import { Code } from '@astrojs/starlight/components';
+import schema from '../../../../generated/schemas/diff-v1.json?raw';
+import example from '../../../../generated/examples/diff-json.json?raw';
+
+The diff document is what [`witnyx diff`](/reference/commands/diff) writes with `--output json=PATH`, and on standard output in agent mode: what changed between an old and a new release.
+
+- `changed` is `true` when anything differs between the two sides: a component, a licence, a finding, a count or the quality. A new product version alone is not a change.
+- `old` and `new` describe each side: the product, and the SBOM, the report or both that it was read from, each with its path and its SHA-256.
+- `components` lists the components `added`, `removed` and `updated`, and the `licenceChanges`. It is left out unless both sides have an SBOM.
+- `findings` lists the findings `new`, `gone` and `statusChanged`, and `vulnerabilities`, the count per severity on each side. It is left out unless both sides have a report. A side's counts are left out when OSV did not answer that report's check.
+- `quality` holds the completeness score and the EU legal minimum of each side. `basis` is `sbom` when this version of Witnyx scored both SBOMs, or `report` when the scores come from the two reports.
+- `notes` says what could not be compared, and why.
+
+Ordinary vulnerabilities are compared only by their counts, because a report lists at most five of them; `findings.statusChanged` lists one only when both reports list it.
+Every string from the two files, such as a name, a version, a licence or a path, is as the file gave it: show it as text, never run it.
+When the files cannot be compared, the [error document](/reference/schemas/error) takes its place, with exit code 2.
+
+Its ID is `https://witnyx.dev/schemas/diff/v1.json`, and every diff document names it in its `schema` field.
+`witnyx schema diff` prints the copy bundled with the tool:
+
+```console run exit="0" excerpt
+$ witnyx schema diff
+  "$id": "https://witnyx.dev/schemas/diff/v1.json",
+  "title": "Witnyx diff document, version 1",
+```
+
+A diff of an SBOM and a report on each side:
+
+<Code code={example} lang="json" title="witnyx-diff.json" />
+
+<Code code={schema} lang="json" title="diff-v1.json" />

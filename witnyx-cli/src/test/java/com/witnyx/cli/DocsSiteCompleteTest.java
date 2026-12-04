@@ -2,6 +2,7 @@ package com.witnyx.cli;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.witnyx.core.report.Schemas;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -23,14 +24,15 @@ class DocsSiteCompleteTest {
     static final List<String> SLUGS = List.of(
             "",
             "install", "first-check", "ci/github-actions", "ci/gitlab", "ci/jenkins", "ci/docker", "build-from-source",
-            "guides/configure", "guides/fail-on", "guides/not-affected", "guides/offline", "guides/agents", "guides/mcp",
+            "guides/configure", "guides/fail-on", "guides/not-affected", "guides/compare-releases", "guides/offline",
+            "guides/agents", "guides/mcp",
             "findings/exploited", "findings/vulnerability", "findings/eol", "findings/quality", "findings/disclosure",
             "reference/commands", "reference/commands/check", "reference/commands/init",
             "reference/commands/cache-update", "reference/commands/schema", "reference/commands/version",
-            "reference/commands/mcp", "reference/commands/upload",
+            "reference/commands/mcp", "reference/commands/upload", "reference/commands/diff",
             "config", "reference/exit-codes", "reference/errors", "reference/report-formats",
             "reference/schemas/report", "reference/schemas/error", "reference/schemas/config",
-            "reference/schemas/init", "reference/schemas/help", "reference/schemas/upload",
+            "reference/schemas/init", "reference/schemas/help", "reference/schemas/upload", "reference/schemas/diff",
             "concepts/how-it-works", "concepts/eu-cyber-resilience-act", "concepts/privacy",
             "cloud");
 
@@ -65,6 +67,17 @@ class DocsSiteCompleteTest {
         }
         assertThat(listed).doesNotHaveDuplicates()
                 .containsExactlyInAnyOrderElementsOf(SLUGS.stream().filter(s -> !s.isEmpty()).toList());
+    }
+
+    /** The site serves every schema the CLI bundles at its $id, so the list in shared.mjs follows Schemas.NAMES. */
+    @Test
+    void theSiteServesEverySchemaTheCliBundles() {
+        Matcher kinds = Pattern.compile("SCHEMA_KINDS = \\[([^\\]]*)]")
+                .matcher(DocsSite.read(DocsSite.ROOT.resolve("scripts").resolve("shared.mjs")));
+
+        assertThat(kinds.find()).as("SCHEMA_KINDS in docs/site/scripts/shared.mjs").isTrue();
+        assertThat(Pattern.compile("'([^']+)'").matcher(kinds.group(1)).results().map(m -> m.group(1)))
+                .containsExactlyElementsOf(Schemas.NAMES);
     }
 
     @Test

@@ -26,9 +26,9 @@ final class ReportSchemaTool implements McpTool {
               "properties": {
                 "name": {
                   "type": "string",
-                  "enum": ["report", "error", "config", "init", "help", "upload"],
+                  "enum": ["report", "error", "config", "init", "help", "upload", "diff"],
                   "default": "report",
-                  "description": "report (the default), error, config (.witnyx.yml), init, help or upload."
+                  "description": "report (the default), error, config (.witnyx.yml), init, help, upload or diff."
                 }
               },
               "additionalProperties": false

@@ -9,12 +9,15 @@ import com.witnyx.cli.mcp.ReportCache;
 import com.witnyx.cli.upload.GapStore;
 import com.witnyx.core.WitnyxVersion;
 import com.witnyx.core.agent.AgentNotes;
+import com.witnyx.core.diff.Diff;
 import com.witnyx.core.policy.ConfigLoader;
 import com.witnyx.core.policy.NotAffectedEntry;
+import com.witnyx.core.report.JsonReportWriter;
 import com.witnyx.core.report.RegulatoryNote;
 import com.witnyx.core.report.Report;
 import com.witnyx.core.report.Schemas;
 import com.witnyx.core.sbom.Purl;
+import com.witnyx.core.testing.SampleReports;
 import com.witnyx.core.testing.SchemaAssert;
 import com.witnyx.core.testing.StubHttpServer;
 import com.witnyx.core.testing.TestResources;
@@ -61,7 +64,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  *
  * <p>Each process gets an environment without any caller variable, so the machine that runs the tests cannot switch
  * a run to agent or CI mode. Where the JVM gives the same answer, the test compares the two, so missing native-image
- * metadata shows up as a difference. Every bundled resource is read at least once: the six schemas, the version,
+ * metadata shows up as a difference. Every bundled resource is read at least once: the seven schemas, the version,
  * the agent list, the BSI profile and the SPDX lists (through the quality section), eol-map.json and the three
  * init templates.
  */
@@ -191,7 +194,7 @@ class NativeSmokeTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"report", "error", "config", "init", "help", "upload"})
+    @ValueSource(strings = {"report", "error", "config", "init", "help", "upload", "diff"})
     void schemaPrintsTheBundledSchemaUnchanged(String name) throws Exception {
         Result result = run("schema", name);
 
@@ -201,7 +204,7 @@ class NativeSmokeTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"", "check", "upload", "init", "mcp", "cache", "cache update", "schema", "version"})
+    @ValueSource(strings = {"", "check", "diff", "upload", "init", "mcp", "cache", "cache update", "schema", "version"})
     void theHelpReferenceMatchesTheJvm(String command) throws Exception {
         List<String> args = new ArrayList<>(command.isEmpty() ? List.of() : List.of(command.split(" ")));
         args.addAll(List.of("--help", "--format", "json"));
@@ -346,6 +349,40 @@ class NativeSmokeTest {
         assertThat(result.out())
                 .contains("[FAIL] 1 component past end of life")
                 .contains("Spring Framework 6.0 reached end of life on 2024-06-30");
+    }
+
+    @Test
+    void diffInAgentModePrintsOnlyTheDiffAndAgreesWithTheJvm() throws Exception {
+        Path oldSbom = TestResources.copyTo("/sboms/bsi-complete-1.6.json", dir, "old-bom.json");
+        Path oldReport = Files.writeString(dir.resolve("old-report.json"),
+                new JsonReportWriter().write(SampleReports.passing()));
+        Path newReport = Files.writeString(dir.resolve("witnyx-report.json"),
+                new JsonReportWriter().write(SampleReports.failing()));
+        String[] args = {"diff", "--agent", "--old", oldSbom.toString(), "--old", oldReport.toString(),
+                "--new", sbom().toString(), "--new", newReport.toString()};
+        CliHarness.Run jvm = cli.run(args);
+
+        Result result = run(args);
+
+        assertThat(result.exitCode()).isZero().isEqualTo(jvm.exitCode());
+        JsonNode diff = onlyDocument(result.out(), "diff");
+        assertThat(diff.path("schema").asText()).isEqualTo(Diff.SCHEMA);
+        assertThat(diff.path("quality").path("basis").asText()).isEqualTo("sbom");
+        assertThat(result.err().lines()).isNotEmpty().allMatch(line -> line.startsWith("witnyx: "));
+        assertThat(diff).isEqualTo(MAPPER.readTree(jvm.out()));
+    }
+
+    @Test
+    void diffWritesMarkdownForAPerson() throws Exception {
+        Path markdown = io.resolve("out/diff.md");
+
+        Result result = run("diff", TestResources.copyTo("/sboms/bsi-complete-1.6.json", dir, "old-bom.json")
+                .toString(), sbom().toString(), "--output", "markdown=" + markdown);
+
+        assertThat(result.exitCode()).isZero();
+        assertThat(result.out()).startsWith("Witnyx diff").contains("\nComponents: ");
+        assertThat(result.err()).isEmpty();
+        assertThat(Files.readString(markdown)).startsWith("## Witnyx diff");
     }
 
     @Test

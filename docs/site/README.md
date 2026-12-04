@@ -25,7 +25,7 @@ When Astro detects an AI coding agent, `pnpm dev` and `pnpm preview` start their
 | `src/components/Footer.astro` | Starlight's footer followed by the disclaimer that every page carries. |
 | `src/styles/brand.css` | The brand's fonts and colours on Starlight's variables. |
 | `src/styles/contrast-pairs.json` | Every text and background colour pair the site uses, with the contrast ratio each needs. |
-| `src/pages/schemas/[kind]/v1.json.ts` | Serves the six JSON Schemas at `/schemas/<kind>/v1.json`, as `src/generated/schemas/` holds them. Their `$id` is `https://witnyx.dev/schemas/<kind>/v1.json`; the website redirects there to here. |
+| `src/pages/schemas/[kind]/v1.json.ts` | Serves the seven JSON Schemas at `/schemas/<kind>/v1.json`, as `src/generated/schemas/` holds them. Their `$id` is `https://witnyx.dev/schemas/<kind>/v1.json`; the website redirects there to here. |
 | `src/pages/robots.txt.ts` | `/robots.txt`, which depends on launch mode. |
 | `src/assets/brand/`, `public/fonts/`, `public/favicon.svg` | Logo, fonts and favicon, copied from the brand repository. |
 

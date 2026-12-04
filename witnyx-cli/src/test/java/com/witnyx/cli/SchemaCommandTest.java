@@ -40,7 +40,7 @@ class SchemaCommandTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"report", "error", "config", "init", "help", "upload"})
+    @ValueSource(strings = {"report", "error", "config", "init", "help", "upload", "diff"})
     void printsEachSchemaExactlyAsBundled(String name) throws IOException {
         assertThat(run("schema", name)).isZero();
         assertThat(out.toString()).isEqualTo(bundled(name));
@@ -57,7 +57,7 @@ class SchemaCommandTest {
         assertThat(run("schema", "sarif")).isEqualTo(2);
         assertThat(err.toString())
                 .contains("error WX-CONFIG: Unknown schema 'sarif'.")
-                .contains("hint: Use one of: report, error, config, init, help, upload.");
+                .contains("hint: Use one of: report, error, config, init, help, upload, diff.");
         assertThat(out.toString()).isEmpty();
     }
 
@@ -72,7 +72,7 @@ class SchemaCommandTest {
         assertThat(run("schema", "::sarif" + (char) 0x1B)).isEqualTo(2);
         assertThat(err.toString().lines()).containsExactly(
                 "error WX-CONFIG: Unknown schema '" + "\\" + "u003a:sarif" + "\\" + "u001b'.",
-                "hint: Use one of: report, error, config, init, help, upload.");
+                "hint: Use one of: report, error, config, init, help, upload, diff.");
         assertThat(out.toString()).isEmpty();
     }
 }

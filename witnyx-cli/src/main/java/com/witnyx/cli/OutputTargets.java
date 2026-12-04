@@ -10,11 +10,14 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /** Parses {@code --output FORMAT=PATH} (spec §9; Plan 3A ruling 16). */
 final class OutputTargets {
@@ -38,6 +41,14 @@ final class OutputTargets {
      * written once; one file for two formats is refused.
      */
     static Map<Format, List<Path>> parse(List<String> outputs) {
+        return parse(outputs, EnumSet.allOf(Format.class), null);
+    }
+
+    /**
+     * As {@link #parse(List)}, for a command that writes only the {@code allowed} formats; any other known format is
+     * refused with {@code refusal}, such as "diff writes only text, markdown and json".
+     */
+    static Map<Format, List<Path>> parse(List<String> outputs, Set<Format> allowed, String refusal) {
         Map<Format, List<Path>> targets = new LinkedHashMap<>();
         Map<Path, Format> claimed = new HashMap<>();
         for (String output : outputs) {
@@ -55,6 +66,11 @@ final class OutputTargets {
                     .findFirst()
                     .orElseThrow(() -> error("--output '" + output + "' has an unknown format '" + name + "'.",
                             "Supported formats: text, markdown, html, sarif, json."));
+            if (!allowed.contains(format)) {
+                throw error("--output '" + output + "' names a format that " + refusal + ".",
+                        "Write FORMAT=PATH with FORMAT " + allowed.stream().map(Format::id)
+                                .collect(Collectors.joining(", ")) + ".");
+            }
             if (path.isEmpty()) {
                 throw error("--output '" + output + "' has no path.", FORMAT_HINT);
             }

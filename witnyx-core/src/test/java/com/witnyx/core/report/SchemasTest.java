@@ -2,6 +2,7 @@ package com.witnyx.core.report;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.witnyx.core.diff.Diff;
 import com.witnyx.core.error.ErrorReport;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -26,7 +27,7 @@ class SchemasTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"report", "error", "config", "init", "help", "upload"})
+    @ValueSource(strings = {"report", "error", "config", "init", "help", "upload", "diff"})
     void eachSchemaIsDraft202012WithItsVersionedId(String name) throws IOException {
         JsonNode schema = MAPPER.readTree(Schemas.get(name));
 
@@ -39,10 +40,11 @@ class SchemasTest {
     void theIdsAreTheOnesTheDocumentsName() throws IOException {
         assertThat(MAPPER.readTree(Schemas.get("report")).path("$id").asText()).isEqualTo(Report.SCHEMA);
         assertThat(MAPPER.readTree(Schemas.get("error")).path("$id").asText()).isEqualTo(ErrorReport.SCHEMA);
+        assertThat(MAPPER.readTree(Schemas.get("diff")).path("$id").asText()).isEqualTo(Diff.SCHEMA);
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"report", "error", "config", "init", "help", "upload"})
+    @ValueSource(strings = {"report", "error", "config", "init", "help", "upload", "diff"})
     void theBundledTextIsTheSourceFileUnfiltered(String name) throws IOException {
         // Maven filters core resources; the config schema's email pattern would not survive that.
         Path source = Path.of("src/main/resources" + Schemas.resource(name));
@@ -54,7 +56,7 @@ class SchemasTest {
     void rejectsAnUnknownName() {
         assertThatThrownBy(() -> Schemas.get("sarif"))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("Unknown schema 'sarif'; expected one of report, error, config, init, help, upload.");
+                .hasMessage("Unknown schema 'sarif'; expected one of report, error, config, init, help, upload, diff.");
         assertThatThrownBy(() -> Schemas.resource("Report")).isInstanceOf(IllegalArgumentException.class);
     }
 }

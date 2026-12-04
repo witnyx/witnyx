@@ -1,0 +1,10 @@
+Witnyx diff — my-app 1.0 → 2.0\u001b[2K
+Old: old.json (CycloneDX 1.6, 1 component)
+New: new\u001b[31m.json (CycloneDX 1.6, 2 components)
+
+Components: 1 added
+  Added
+    evil\u001b[2K| `tick` <!-- hidden --> @someone 1|2 (MIT|GPL)
+
+Completeness 22 → 21 (bsi-tr-03183-2@2.1.0) · EU legal minimum fail → fail
+  Both SBOMs scored by this version of Witnyx. Our reading of the EU Cyber Resilience Act; not legal advice.

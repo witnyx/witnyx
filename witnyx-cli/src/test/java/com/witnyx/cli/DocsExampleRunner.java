@@ -28,12 +28,13 @@ import java.util.regex.Pattern;
 /**
  * Runs the runnable examples of the docs site (Plan D, "Runnable examples"; ruling 6). A runnable example is a
  * {@code console} block with the flag {@code run}: its first line is {@code $ witnyx ...}, the other lines are
- * the output it shows, and attributes say the exit code, the SBOM, the OSV answer and the stream.
+ * the output it shows, and attributes say the exit code, the SBOM, the old SBOM for diff, the OSV answer and the
+ * stream.
  *
  * <p>The command runs in process through {@link CliHarness}, in a fresh run folder, against stub feeds. It sees the
  * run folder as a reader's shell sees its current folder: the runner appends the options a reader never sees, and a
- * relative path in the command (check's SBOM, {@code --config}, the file of {@code --output}) is taken from the run
- * folder, because the JVM's working folder is {@code witnyx-cli}.
+ * relative path in the command (check's SBOM, {@code --config}, the file of {@code --output}, diff's files) is taken
+ * from the run folder, because the JVM's working folder is {@code witnyx-cli}.
  *
  * <p>The runner serves OSV and endoflife.date itself. OSV's answer fits the SBOM. The end-of-life sample's dates
  * after the day it was taken move to 2099-12-31, because check compares them with the real clock: the sample's
@@ -42,7 +43,7 @@ import java.util.regex.Pattern;
 final class DocsExampleRunner {
 
     private static final String PROMPT = DocsCommandsTest.PROMPT;
-    private static final Set<String> ATTRIBUTES = Set.of("exit", "sbom", "osv", "stream");
+    private static final Set<String> ATTRIBUTES = Set.of("exit", "sbom", "old-sbom", "osv", "stream");
     private static final Set<String> FLAGS = Set.of("run", "excerpt");
     private static final String SBOMS = "/sboms/";
     private static final String LOG4SHELL = "GHSA-jfh8-c2jp-5v3q";
@@ -62,8 +63,8 @@ final class DocsExampleRunner {
     private static final String SHELL_SYNTAX = "|&;<>()$`\\*?[]{}~!";
     private static final String NO_SHELL = "a runnable example runs one witnyx command with no pipe, "
             + "redirection, variable, glob or comment";
-    private static final String MAY_RUN = "runnable examples run check, cache update, init, version and schema, and "
-            + "any command with --help";
+    private static final String MAY_RUN = "runnable examples run check, diff, cache update, init, version and "
+            + "schema, and any command with --help";
 
     /** The commands that may run, with the options the runner appends to each, which a shown command must not give. */
     private static final Map<String, List<String>> APPENDED = Map.of(
@@ -71,12 +72,13 @@ final class DocsExampleRunner {
             "cache update", List.of("--kev-url", "--euvd-url", "--eol-url", "--cache-dir"),
             "init", List.of("--repo-dir"),
             "version", List.of("--cache-dir"),
-            "schema", List.of());
+            "schema", List.of(),
+            "diff", List.of());
 
     /** One example as its block gives it: the command after the prompt and its arguments after "witnyx". */
     private record Example(String command, List<String> arguments, String name, boolean help, int exit,
-                           String sbom, boolean noVulnerabilities, boolean standardError, boolean excerpt,
-                           List<String> shown) {
+                           String sbom, String oldSbom, boolean noVulnerabilities, boolean standardError,
+                           boolean excerpt, List<String> shown) {
     }
 
     private DocsExampleRunner() {
@@ -85,8 +87,8 @@ final class DocsExampleRunner {
     /**
      * Whether the block is meant as a runnable example: it has the flag {@code run}, or {@code run} stands where the
      * language goes, or it has a word that only a runnable example takes ({@code excerpt}, {@code exit}, {@code sbom},
-     * {@code osv}, {@code stream}). {@link #problems} then says what is wrong with it, so a mistyped block fails
-     * instead of being skipped.
+     * {@code old-sbom}, {@code osv}, {@code stream}). {@link #problems} then says what is wrong with it, so a mistyped
+     * block fails instead of being skipped.
      */
     static boolean isExample(DocsSite.Fence fence) {
         return fence.flags().contains("run") || "run".equals(fence.language()) || fence.flags().contains("excerpt")
@@ -194,15 +196,20 @@ final class DocsExampleRunner {
         }
         for (String attribute : fence.attributes().keySet()) {
             if (!ATTRIBUTES.contains(attribute)) {
-                problems.add(at + "unknown attribute '" + attribute + "'; a runnable example takes exit, sbom, osv and "
-                        + "stream");
+                problems.add(at + "unknown attribute '" + attribute + "'; a runnable example takes exit, sbom, "
+                        + "old-sbom, osv and stream");
             }
         }
         int exit = exitCode(fence, at, problems);
         String sbom = fence.attributes().get("sbom");
-        if (sbom != null && (sbom.isEmpty() || sbom.contains("/") || sbom.contains("\\")
-                || DocsExampleRunner.class.getResource(SBOMS + sbom) == null)) {
-            problems.add(at + "sbom=\"" + sbom + "\" is not a file under " + SBOMS + " in the core test resources");
+        String oldSbom = fence.attributes().get("old-sbom");
+        for (String attribute : List.of("sbom", "old-sbom")) {
+            String file = fence.attributes().get(attribute);
+            if (file != null && (file.isEmpty() || file.contains("/") || file.contains("\\")
+                    || DocsExampleRunner.class.getResource(SBOMS + file) == null)) {
+                problems.add(at + attribute + "=\"" + file + "\" is not a file under " + SBOMS
+                        + " in the core test resources");
+            }
         }
         String osv = fence.attributes().get("osv");
         if (osv != null && !osv.equals("none")) {
@@ -242,12 +249,12 @@ final class DocsExampleRunner {
                             + ", so the shown command must not give it");
                 }
             }
-            if (name.equals("check")) {
-                if (gives(arguments, "--security-txt-url")) {
-                    problems.add(at + "--security-txt-url fetches from the network, so a runnable example must not "
-                            + "give it");
-                }
-                checkPaths(arguments, path -> {
+            if (name.equals("check") && gives(arguments, "--security-txt-url")) {
+                problems.add(at + "--security-txt-url fetches from the network, so a runnable example must not "
+                        + "give it");
+            }
+            if (name.equals("check") || name.equals("diff")) {
+                paths(name, arguments, path -> {
                     Path relative = Path.of(path);
                     if (relative.isAbsolute() || relative.normalize().startsWith("..")) {
                         problems.add(at + "the path '" + path + "' must be relative and stay in the run folder");
@@ -256,8 +263,8 @@ final class DocsExampleRunner {
                 });
             }
         }
-        return new Example(command, arguments, name, help, exit, sbom, "none".equals(osv), stream.equals("err"),
-                fence.flags().contains("excerpt"), lines.subList(1, lines.size()));
+        return new Example(command, arguments, name, help, exit, sbom, oldSbom, "none".equals(osv),
+                stream.equals("err"), fence.flags().contains("excerpt"), lines.subList(1, lines.size()));
     }
 
     private static int exitCode(DocsSite.Fence fence, String at, List<String> problems) {
@@ -301,12 +308,13 @@ final class DocsExampleRunner {
     }
 
     /**
-     * check's arguments with each file path passed through {@code path}: the SBOM, the file of {@code --config} and
-     * the PATH of each {@code --output FORMAT=PATH}. Which word is an option's value comes from the command model.
+     * The arguments of check or diff with each file path passed through {@code path}: every positional file, the
+     * file of {@code --config}, {@code --old} and {@code --new}, and the PATH of each {@code --output FORMAT=PATH}.
+     * Which word is an option's value comes from the command model.
      */
-    private static List<String> checkPaths(List<String> arguments, UnaryOperator<String> path) {
-        CommandLine.Model.CommandSpec check =
-                Main.commandLine(CliHarness.plain()).getSubcommands().get("check").getCommandSpec();
+    private static List<String> paths(String name, List<String> arguments, UnaryOperator<String> path) {
+        CommandLine.Model.CommandSpec command =
+                Main.commandLine(CliHarness.plain()).getSubcommands().get(name).getCommandSpec();
         List<String> mapped = new ArrayList<>(arguments);
         for (int i = 1; i < mapped.size(); i++) {
             String word = mapped.get(i);
@@ -322,7 +330,7 @@ final class DocsExampleRunner {
             if (eq > 0) {
                 mapped.set(i, option + "=" + pathIn(option, word.substring(eq + 1), path));
             } else {
-                CommandLine.Model.OptionSpec spec = check.findOption(option);
+                CommandLine.Model.OptionSpec spec = command.findOption(option);
                 if (spec != null && spec.arity().max() > 0 && !spec.typeInfo().isBoolean() && i + 1 < mapped.size()) {
                     i++;
                     mapped.set(i, pathIn(option, mapped.get(i), path));
@@ -334,7 +342,7 @@ final class DocsExampleRunner {
 
     private static String pathIn(String option, String value, UnaryOperator<String> path) {
         return switch (option) {
-            case "--config" -> path.apply(value);
+            case "--config", "--old", "--new" -> path.apply(value);
             case "--output" -> {
                 int eq = value.indexOf('=');
                 yield eq < 0 ? value : value.substring(0, eq + 1) + path.apply(value.substring(eq + 1));
@@ -347,6 +355,9 @@ final class DocsExampleRunner {
         if (example.sbom() != null) {
             TestResources.copyTo(SBOMS + example.sbom(), runFolder, "bom.json");
         }
+        if (example.oldSbom() != null) {
+            TestResources.copyTo(SBOMS + example.oldSbom(), runFolder, "old-bom.json");
+        }
         StubHttpServer feeds = null;
         try (CliHarness harness = new CliHarness(runFolder)) {
             String[] arguments;
@@ -354,7 +365,7 @@ final class DocsExampleRunner {
                 arguments = example.arguments().toArray(String[]::new);
             } else if (example.name().equals("check")) {
                 feeds = feedStub(runFolder.resolve("bom.json"), example.noVulnerabilities());
-                arguments = harness.checkArgs(checkPaths(example.arguments(),
+                arguments = harness.checkArgs(paths("check", example.arguments(),
                         path -> runFolder.resolve(path).toString()).toArray(String[]::new));
                 replaceValue(arguments, "--osv-url", feeds.baseUri().toString());
                 replaceValue(arguments, "--eol-url", feeds.baseUri().resolve("/eol.json").toString());
@@ -362,6 +373,9 @@ final class DocsExampleRunner {
                 feeds = feedStub(runFolder.resolve("bom.json"), example.noVulnerabilities());
                 arguments = harness.cacheArgs(example.arguments().toArray(String[]::new));
                 replaceValue(arguments, "--eol-url", feeds.baseUri().resolve("/eol.json").toString());
+            } else if (example.name().equals("diff")) {
+                arguments = paths("diff", example.arguments(), path -> runFolder.resolve(path).toString())
+                        .toArray(String[]::new);
             } else if (example.name().equals("init")) {
                 arguments = with(example.arguments(), "--repo-dir", runFolder.toString());
             } else {
