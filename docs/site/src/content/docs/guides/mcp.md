@@ -127,7 +127,7 @@ Mount the repository at `/work`, the image's working folder, and give that folde
 ```sh
 docker run -i --rm \
   --mount "type=bind,src=/absolute/path/to/the/repository,dst=/work" \
-  ghcr.io/witnyx/witnyx:0.3.1 \
+  ghcr.io/witnyx/witnyx:0.4.0 \
   mcp --repo-dir /work
 ```
 
@@ -140,7 +140,7 @@ docker run -i --rm \
 In a client, the command is `docker` and the arguments are the rest of the line. For Claude Code, in the root folder of your repository:
 
 ```sh
-claude mcp add --transport stdio witnyx -- docker run -i --rm --mount "type=bind,src=$PWD,dst=/work" ghcr.io/witnyx/witnyx:0.3.1 mcp --repo-dir /work
+claude mcp add --transport stdio witnyx -- docker run -i --rm --mount "type=bind,src=$PWD,dst=/work" ghcr.io/witnyx/witnyx:0.4.0 mcp --repo-dir /work
 ```
 
 ## When the session ends early
