@@ -40,7 +40,7 @@ class DocsCommandsTest {
 
     /** An option of upload whose value is not quoted: the next word does not start with a quote. */
     private static final Pattern UNQUOTED_VALUE =
-            Pattern.compile("\\s--(sbom|report|env|event|commit|timeout|cache-dir)\\s+[^\"'\\s]");
+            Pattern.compile("\\s--(api-url|sbom|report|env|event|commit|timeout|cache-dir)\\s+[^\"'\\s]");
 
     /** The law's three-letter abbreviation as a whole word, spelled in two parts so this file has no bare copy. */
     private static final Pattern BARE_ABBREVIATION = Pattern.compile("\\b" + "C" + "RA" + "\\b");
@@ -213,6 +213,7 @@ class DocsCommandsTest {
         assertThat(uploads).noneMatch(command -> UNQUOTED_VALUE.matcher(command).find());
         assertThat(UNQUOTED_VALUE.matcher("witnyx upload --sbom bom.json --env \"$DEPLOY_ENV\"").find()).isTrue();
         assertThat(UNQUOTED_VALUE.matcher("witnyx upload --sbom \"bom.json\" --env $DEPLOY_ENV").find()).isTrue();
+        assertThat(UNQUOTED_VALUE.matcher("witnyx upload --api-url https://x --sbom \"bom.json\"").find()).isTrue();
     }
 
     @Test

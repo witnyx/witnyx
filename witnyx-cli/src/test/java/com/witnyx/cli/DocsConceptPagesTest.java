@@ -2,7 +2,6 @@ package com.witnyx.cli;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.witnyx.cli.upload.UploadClient;
 import com.witnyx.core.WitnyxVersion;
 import com.witnyx.core.feeds.CachedSource;
 import com.witnyx.core.testing.StubHttpServer;
@@ -264,7 +263,7 @@ class DocsConceptPagesTest {
                 .flatMap(e -> e.getValue().stream()).toList();
     }
 
-    /** The address of each data source of {@link FeedUrls#defaults()}, and of the hosted service. */
+    /** The address of each data source of {@link FeedUrls#defaults()}. */
     private static List<URI> defaultAddresses() {
         FeedUrls defaults = FeedUrls.defaults();
         List<URI> addresses = new ArrayList<>();
@@ -275,7 +274,6 @@ class DocsConceptPagesTest {
                 throw new IllegalStateException(e);
             }
         }
-        addresses.add(UploadClient.DEFAULT_BASE);
         return addresses;
     }
 

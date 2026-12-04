@@ -60,7 +60,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * The native binary, run as a process (spec §16, Plan 4A ruling 15). Skipped unless {@code -Dwitnyx.native}
  * names the binary. The feeds are CliHarness's loopback stub, which the hidden URL options accept (ruling 2). An
- * upload goes to a loopback stub of its own, through the hidden {@code --api-url} (Plan U ruling 16).
+ * upload goes to a loopback stub of its own, through {@code --api-url}, or {@code WITNYX_API_URL} (Plan U ruling 16).
  *
  * <p>Each process gets an environment without any caller variable, so the machine that runs the tests cannot switch
  * a run to agent or CI mode. Where the JVM gives the same answer, the test compares the two, so missing native-image
@@ -506,8 +506,15 @@ class NativeSmokeTest {
 
     /** {@code upload --agent} of {@code sbom} to {@code service} for production, with CliHarness's cache, then more. */
     private String[] uploadArgs(StubHttpServer service, Path sbom, String... more) {
+        List<String> args = new ArrayList<>(List.of("--api-url", service.baseUri().toString()));
+        args.addAll(List.of(more));
+        return uploadArgsWithoutAnAddress(sbom, args.toArray(String[]::new));
+    }
+
+    /** {@link #uploadArgs} without an address: the caller gives one in {@code more}, or in WITNYX_API_URL, or none. */
+    private String[] uploadArgsWithoutAnAddress(Path sbom, String... more) {
         List<String> args = new ArrayList<>(List.of("upload", "--agent", "--sbom", sbom.toString(), "--env",
-                "production", "--cache-dir", cli.cacheDir().toString(), "--api-url", service.baseUri().toString()));
+                "production", "--cache-dir", cli.cacheDir().toString()));
         args.addAll(List.of(more));
         return args.toArray(String[]::new);
     }
@@ -601,10 +608,12 @@ class NativeSmokeTest {
         try (StubHttpServer service = StubHttpServer.start()) {
             service.on("POST", DEPLOYS, 503, "{\"error\":{\"code\":\"unavailable\",\"message\":\"down\"}}");
             service.on("POST", DEPLOYS, 201, receipt(sha256(sbom), null, 1));
-            String[] args = uploadArgs(service, sbom);
+            String[] args = uploadArgsWithoutAnAddress(sbom);
+            Map<String, String> variables = Map.of("WITNYX_API_KEY", KEY, "WITNYX_API_URL",
+                    service.baseUri().toString());
 
-            Result failed = run(Map.of("WITNYX_API_KEY", KEY), "", args);
-            Result recorded = run(Map.of("WITNYX_API_KEY", KEY), "", args);
+            Result failed = run(variables, "", args);
+            Result recorded = run(variables, "", args);
 
             assertThat(failed.exitCode()).isZero();
             JsonNode notUploaded = onlyDocument(failed.out(), "upload");
@@ -635,6 +644,26 @@ class NativeSmokeTest {
                 }
             }
             assertThat(failed.out() + failed.err() + recorded.out() + recorded.err()).doesNotContain(KEY);
+        }
+    }
+
+    /** Without an address nothing is sent, and the binary's document is the JVM's. */
+    @Test
+    void withoutAServerTheBinarySendsNothingAndAgreesWithTheJvm() throws Exception {
+        Path sbom = sbom();
+        try (StubHttpServer service = StubHttpServer.start()) {
+            String[] args = uploadArgsWithoutAnAddress(sbom);
+
+            Result result = run(Map.of("WITNYX_API_KEY", KEY), "", args);
+            CliHarness.Run jvm = cli.run(CliHarness.env(Map.of("WITNYX_API_KEY", KEY)), args);
+
+            assertThat(result.exitCode()).isZero().isEqualTo(jvm.exitCode());
+            JsonNode document = onlyDocument(result.out(), "upload");
+            assertThat(document.path("status").asText()).isEqualTo("not_uploaded");
+            assertThat(document.path("failure").path("reason").asText()).isEqualTo("no_server");
+            assertThat(document).isEqualTo(MAPPER.readTree(jvm.out()));
+            assertThat(service.requests()).isEmpty();
+            assertThat(result.out() + result.err()).doesNotContain(KEY);
         }
     }
 

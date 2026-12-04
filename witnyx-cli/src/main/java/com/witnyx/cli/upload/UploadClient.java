@@ -50,8 +50,6 @@ import java.util.regex.Pattern;
  */
 public final class UploadClient implements AutoCloseable {
 
-    /** The hosted service. The host is decided, {@code app.witnyx.dev}; the cloud's plan K4 puts it online. */
-    public static final URI DEFAULT_BASE = URI.create("https://app.witnyx.dev");
     public static final String PATH = "/api/v1/deploys";
     /** The most bytes of an answer that are read, whatever its status; a larger answer is not read at all. */
     public static final int ANSWER_CAP = 64 * 1024;
@@ -414,7 +412,7 @@ public final class UploadClient implements AutoCloseable {
     /**
      * Whether {@code host} is {@code localhost} in any letter case, or an IP
      * address literal (IPv6 in brackets or not) that is a loopback address, parsed and never resolved. This is the one
-     * rule: {@code TestUrls.isLoopback} in {@code com.witnyx.cli} delegates here, so the URLs the command admits
+     * rule: {@code TestUrls.isLoopback} in {@code com.witnyx.cli} delegates here, and so does {@link ServerAddress}, so the URLs the command admits
      * as loopback are exactly the ones this client sends without a proxy.
      */
     public static boolean isLoopback(String host) {

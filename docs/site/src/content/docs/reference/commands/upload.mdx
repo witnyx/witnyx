@@ -1,15 +1,24 @@
 ---
 title: witnyx upload
-description: Send a software bill of materials and its check report to the hosted Witnyx service, which is in development.
+description: Send a software bill of materials and its check report to your Witnyx server, which records the deploy.
 ---
 
 import { Content as UploadReference } from '../../../../generated/commands/upload.md';
 
-`witnyx upload` sends a software bill of materials (SBOM), and the report that `witnyx check` wrote for it, to the hosted Witnyx service, which records the deploy.
-The hosted service is in development: it is not online yet, and its address may change before it is.
+`witnyx upload` sends a software bill of materials (SBOM), and the report that `witnyx check` wrote for it, to the Witnyx server whose address you give, which records the deploy.
 
 Use it in a deploy job, after `check`, to keep a record of what each deploy shipped.
-It is the only command that sends anything to Witnyx; the other commands never contact the service.
+It is the only command that sends your SBOM anywhere; the other commands never contact the server.
+
+**The server's address.**
+`upload` sends only to the server that you name: the address in `--api-url`, or else the variable `WITNYX_API_URL`, and the option wins.
+There is no default server.
+Without either, nothing is read or sent, and the failure `no_server` is a warning with exit code 0, unless `--require-upload` is given.
+The address is `https` and a host, with a port when needed, for example `https://witnyx.example.com`.
+Plain `http` is accepted only on this machine, for example `http://127.0.0.1:8080`, so that the key and the SBOM never cross a network unencrypted.
+The address has no path, query, user name or password.
+`upload` adds `/api/v1/deploys`, so the server must answer at the root of its address.
+The address is never printed.
 
 **The key.**
 `upload` reads the key only from the variable `WITNYX_API_KEY`.
@@ -23,10 +32,10 @@ When the service does not record the upload, `upload` prints a warning on standa
 With `--require-upload`, the warning becomes an error and the exit code is 2.
 `upload` never exits with 1.
 A failure is remembered in the folder `uploads` of the cache folder and reported with the next upload from this machine that succeeds, if the folder is kept.
-A missing key, and a value that `upload` refused before sending, are not remembered.
+A missing address or key, and a value that `upload` refused before sending, are not remembered.
 
 **What is sent.**
-One `POST` to `https://app.witnyx.dev/api/v1/deploys` per attempt, and at most three attempts, with these parts:
+One `POST` to `/api/v1/deploys` at the server's address per attempt, and at most three attempts, with these parts:
 
 - `metadata`: the environment (`--env`), the event (`--event`), the commit, this machine's clock, the name and version of `witnyx`, and the failures remembered from earlier uploads;
 - `sbom`: the bytes of the `--sbom` file, unchanged;
@@ -44,6 +53,7 @@ A variable that is not set then becomes an empty value, which `upload` reports a
 Unquoted, it would become a missing value, which stops the command before it starts, with exit code 2.
 
 ```sh
+export WITNYX_API_URL="https://witnyx.example.com"
 witnyx check bom.json --output json=witnyx-report.json
 witnyx upload --sbom "bom.json" --report "witnyx-report.json" --env "production"
 ```
@@ -51,7 +61,7 @@ witnyx upload --sbom "bom.json" --report "witnyx-report.json" --env "production"
 A release, with the commit given, where a failed upload fails the job:
 
 ```sh
-witnyx upload --sbom "bom.json" --env "$DEPLOY_ENV" --event "release" --commit "$RELEASE_SHA" --require-upload
+witnyx upload --api-url "https://witnyx.example.com" --sbom "bom.json" --env "$DEPLOY_ENV" --event "release" --commit "$RELEASE_SHA" --require-upload
 ```
 
 When the upload is recorded, standard output gets one line that starts with `Uploaded` and names the deploy.
@@ -64,10 +74,10 @@ note: The deploy is not blocked. <memory sentence> Pass --require-upload to fail
 ```
 
 With `--require-upload`, the first line starts with `error` instead, and the `note:` line holds only the memory sentence, which says whether and where the failure is remembered.
-The code is `WX-UPLOAD` for what the network or the service did; `WX-CONFIG` for a missing key, a value that `upload` refused, no `--sbom`, or an SBOM that is not a regular file or is larger than 50 MiB; a `WX-SBOM` code for an SBOM file that does not exist or cannot be read as an SBOM; and `WX-INTERNAL` for a fault in `witnyx`.
+The code is `WX-UPLOAD` for what the network or the service did; `WX-CONFIG` for a missing address or key, a value that `upload` refused, no `--sbom`, or an SBOM that is not a regular file or is larger than 50 MiB; a `WX-SBOM` code for an SBOM file that does not exist or cannot be read as an SBOM; and `WX-INTERNAL` for a fault in `witnyx`.
 [Error codes](/reference/errors#wx-upload) explains each.
 In agent mode, standard output carries the [upload document](/reference/schemas/upload) instead, and every line on standard error starts with `witnyx: `.
 
-**See also:** [Hosted service](/cloud) and [Privacy](/concepts/privacy).
+**See also:** [Witnyx server](/cloud) and [Privacy](/concepts/privacy).
 
 <UploadReference />
