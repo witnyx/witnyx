@@ -17,4 +17,6 @@
 
 Checked 2026-11-14 09:12 UTC · 3 components
 
+Not checked: `nested-lib 1.0.0`
+
 Why this matters: products sold in the EU must meet the EU Cyber Resilience Act → witnyx.dev

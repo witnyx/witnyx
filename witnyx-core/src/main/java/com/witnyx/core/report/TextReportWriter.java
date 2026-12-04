@@ -144,6 +144,10 @@ public final class TextReportWriter {
         if (result.complete() && report.sbom().notChecked() > 0) {
             b.append(" (").append(report.sbom().notChecked()).append(" not checked: no package ID or version)");
         }
+        String notChecked = ReportHeadline.notCheckedNames(report, TerminalText::safe);
+        if (notChecked != null) {
+            b.append("\nNot checked: ").append(notChecked);
+        }
         b.append("\nContinuous monitoring and 24-hour reporting alerts → witnyx.dev\n");
         return finish(b);
     }

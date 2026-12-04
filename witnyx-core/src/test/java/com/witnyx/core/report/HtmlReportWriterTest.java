@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -222,5 +223,40 @@ class HtmlReportWriterTest {
             n++;
         }
         return n;
+    }
+
+    // Spec §6, matching rules: components without a purl are counted as "not checked" and named in the report.
+    @Test
+    void namesTheComponentsThatWereNotChecked() {
+        assertThat(writer.write(SampleReports.failing()))
+                .contains("3 components, 1 not checked (no package ID or version)</dd></div>")
+                .contains("<div><dt>Not checked</dt><dd><code>nested-lib 1.0.0</code></dd></div>");
+    }
+
+    @Test
+    void namesTenComponentsThatWereNotCheckedAndCountsTheRest() {
+        List<ComponentRef> components = IntStream.rangeClosed(1, 12)
+                .mapToObj(i -> new ComponentRef(null, "lib-" + i, null))
+                .toList();
+
+        assertThat(writer.write(SampleReports.passingWithout(components)))
+                .contains("<code>lib-9</code>, <code>lib-10</code> and 2 more</dd>")
+                .doesNotContain("lib-11");
+    }
+
+    @Test
+    void anIncompleteCheckGivesNoPackageUrlReasonAndNamesNoComponent() {
+        // A required source failed, so every component is not checked, whatever its package URL.
+        assertThat(writer.write(SampleReports.incomplete()))
+                .doesNotContain("(no package ID or version)")
+                .doesNotContain("<dt>Not checked</dt>");
+    }
+
+    @Test
+    void aComponentNameIsEscaped() {
+        assertThat(writer.write(SampleReports.passingWithout(
+                List.of(new ComponentRef(null, "<script>alert(1)</script>", null)))))
+                .contains("<code>&lt;script&gt;alert(1)&lt;/script&gt;</code>")
+                .doesNotContain("<script>alert(1)");
     }
 }

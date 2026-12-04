@@ -18,6 +18,7 @@ import com.witnyx.core.policy.NotAffectedEntry;
 import com.witnyx.core.policy.ProductOverride;
 import com.witnyx.core.policy.WitnyxConfig;
 import com.witnyx.core.report.Caller;
+import com.witnyx.core.report.ComponentRef;
 import com.witnyx.core.report.DataSourceStatus;
 import com.witnyx.core.report.Finding;
 import com.witnyx.core.report.FindingKind;
@@ -145,6 +146,29 @@ class ReleaseCheckTest {
         assertThat(report.result().complete()).isTrue();
         assertThat(report.result().status()).isEqualTo("pass");
         assertThat(report.result().exitCode()).isZero();
+    }
+
+    @Test
+    void theReportNamesTheComponentsWithoutAVersionedPurl() {
+        // Spec §6, matching rules: components without a purl are counted as "not checked" and named in the report.
+        stubFeeds();
+
+        Report report = check.run(sbom, options(FailOnRule.NONE, false, false));
+
+        assertThat(report.sbom().withoutPackageUrl()).containsExactly(new ComponentRef(null, "nested-lib", "1.0.0"));
+        assertThat(report.sbom().withoutPackageUrl()).hasSize(report.sbom().notChecked());
+    }
+
+    @Test
+    void whenOsvFailsTheListStillHoldsOnlyTheComponentsWithoutAVersionedPurl() {
+        server.on("POST", "/v1/querybatch", 503, "{}");
+        server.on("GET", "/kev.json", 200, TestResources.text("/kev/kev-sample.json"));
+
+        Report report = check.run(sbom, options(FailOnRule.NONE, false, false));
+
+        assertThat(report.result().complete()).isFalse();
+        assertThat(report.sbom().notChecked()).isEqualTo(3);
+        assertThat(report.sbom().withoutPackageUrl()).extracting(ComponentRef::name).containsExactly("nested-lib");
     }
 
     @Test

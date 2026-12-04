@@ -75,6 +75,7 @@ Disclosure: SECURITY.md missing · security.txt missing
 An actively exploited vulnerability is in a component you ship. If it affects your product and the product is sold in the EU, reporting under the EU Cyber Resilience Act (Article 14) may apply. This check recorded when you were made aware. This is not legal advice.
 
 Checked 2026-11-18T09:12:03Z · 3 components (1 not checked: no package ID or version)
+Not checked: nested-lib 1.0.0
 Continuous monitoring and 24-hour reporting alerts → witnyx.dev
 ```
 
@@ -99,7 +100,7 @@ The report has one part per question, from the top:
 4. **SBOM quality.** Whether the SBOM holds the EU legal minimum, and how complete it is against TR-03183-2, the technical guideline of Germany's Federal Office for Information Security (BSI). `Biggest gaps` names up to three fields that the most components lack. See [SBOM quality](/findings/quality).
 5. **Disclosure.** Whether the project has a `SECURITY.md` with a security contact, and a valid `.well-known/security.txt` (RFC 9116). The check looks in `--repo-dir`, the current folder by default. See [Disclosure](/findings/disclosure).
 6. **The reporting note.** It appears when the check finds an actively exploited vulnerability that is not assessed as not affected. It says that reporting duties under the EU Cyber Resilience Act may apply, and that the check recorded when you were made aware. [EU Cyber Resilience Act basics](/concepts/eu-cyber-resilience-act) explains what the Act asks of software makers.
-7. **The last lines.** `Checked` gives the time of the check in UTC and the number of components in the SBOM. A component without a package URL and version cannot be looked up, so the report counts it as not checked. The final line points to Witnyx's hosted service, which is in development.
+7. **The last lines.** `Checked` gives the time of the check in UTC and the number of components in the SBOM. A component without a package URL and version cannot be looked up, so the report counts it as not checked and names it on the `Not checked` line, up to ten names. The final line points to Witnyx's hosted service, which is in development.
 
 Other parts appear when they apply: `Other known vulnerabilities` from OSV, with the most severe listed ([Other known vulnerabilities](/findings/vulnerability)); components past their end of life ([End of life](/findings/eol)); findings `Assessed as not affected` and those `Pending human review` ([Mark a finding not affected](/guides/not-affected)); and a `Note:` line for each data source that could not be reached.
 

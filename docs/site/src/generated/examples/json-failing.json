@@ -18,7 +18,11 @@
     "specVersion" : "1.6",
     "sha256" : "abababababababababababababababababababababababababababababababab",
     "componentCount" : 3,
-    "notChecked" : 1
+    "notChecked" : 1,
+    "withoutPackageUrl" : [ {
+      "name" : "nested-lib",
+      "version" : "1.0.0"
+    } ]
   },
   "result" : {
     "status" : "fail",

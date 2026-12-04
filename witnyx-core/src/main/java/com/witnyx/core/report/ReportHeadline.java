@@ -3,6 +3,8 @@ package com.witnyx.core.report;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
  * One line of a report's headline (Plan 3A ruling 7). The text and Markdown writers share it so they cannot
@@ -65,6 +67,26 @@ public record ReportHeadline(Kind kind, String text) {
             }
         }
         return List.copyOf(reasons);
+    }
+
+    /** How many components without a versioned package URL a report names before it counts the rest. */
+    public static final int MAX_NOT_CHECKED_NAMES = 10;
+
+    /**
+     * The components named after "Not checked:", each escaped by the writer, or null when the report names none:
+     * those without a package URL with a version, only in a complete run (otherwise every component is not checked).
+     * The first {@link #MAX_NOT_CHECKED_NAMES}, then "and N more".
+     */
+    public static String notCheckedNames(Report report, Function<String, String> escape) {
+        List<ComponentRef> components = report.sbom().withoutPackageUrl();
+        if (!report.result().complete() || components.isEmpty()) {
+            return null;
+        }
+        int shown = Math.min(components.size(), MAX_NOT_CHECKED_NAMES);
+        String names = components.subList(0, shown).stream()
+                .map(c -> escape.apply(c.label()))
+                .collect(Collectors.joining(", "));
+        return shown < components.size() ? names + " and " + (components.size() - shown) + " more" : names;
     }
 
     /** "1 component not checked" or "N components not checked". */

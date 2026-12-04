@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -545,5 +546,37 @@ class TextReportWriterTest {
 
         assertThat(text).contains("[FAIL] 1 known malicious package — build failed");
         assertThat(text).contains("MAL-2025-20690  flatmap-stream 0.1.1 (critical, known malicious package) -> remove it");
+    }
+
+    // Spec §6, matching rules: components without a purl are counted as "not checked" and named in the report.
+    @Test
+    void namesTheComponentsThatWereNotChecked() {
+        assertThat(writer.write(SampleReports.failing()))
+                .contains("3 components (1 not checked: no package ID or version)\nNot checked: nested-lib 1.0.0\n");
+    }
+
+    @Test
+    void namesTenComponentsThatWereNotCheckedAndCountsTheRest() {
+        List<ComponentRef> components = IntStream.rangeClosed(1, 12)
+                .mapToObj(i -> new ComponentRef(null, "lib-" + i, null))
+                .toList();
+
+        assertThat(writer.write(SampleReports.passingWithout(components)))
+                .contains("14 components (12 not checked: no package ID or version)\n"
+                        + "Not checked: lib-1, lib-2, lib-3, lib-4, lib-5, lib-6, lib-7, lib-8, lib-9, lib-10 and 2 more\n");
+    }
+
+    @Test
+    void namesNoComponentWhenARequiredSourceFailed() {
+        // Then every component is not checked, so a list of the ones without a package URL would mislead.
+        assertThat(writer.write(SampleReports.incomplete())).doesNotContain("Not checked:");
+    }
+
+    @Test
+    void aComponentNameCannotStartANewLine() {
+        String text = writer.write(SampleReports.passingWithout(
+                List.of(new ComponentRef(null, "evil\n::error::forged\u001b[2K", "1.0\r"))));
+
+        assertThat(text).contains("Not checked: evil").doesNotContain("\n::error::", "\u001b", "\r");
     }
 }
