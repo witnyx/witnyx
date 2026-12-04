@@ -100,6 +100,7 @@ $ witnyx check bom.json --agent --fail-on exploitd
 | `result.status` | `pass`, `fail` or `incomplete`. A failed check can be incomplete too. |
 | `result.complete` | `false` when a required source, OSV or CISA KEV, was not checked. [Complete and incomplete checks](/concepts/how-it-works#complete-and-incomplete-checks) says when. |
 | `sbom.notChecked` | The components that were not looked up. A component without a package URL with a version counts here, but on its own it leaves the check complete. |
+| `sbom.withoutPackageUrl` | The components without a package URL with a version, by `name` and `version`. Left out when there are none. |
 | `result.triggeredBy` | The failure rules that triggered. |
 | `result.exitCode` | The exit code of the run. |
 | `findings` | Every finding, each with a `fix` (what to change; `fix.files` names the manifest files when Witnyx found them) and a `docsUrl`. |

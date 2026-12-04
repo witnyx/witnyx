@@ -133,7 +133,11 @@ public final class HtmlReportWriter {
         }
         b.append("</ul>\n<dl class=\"facts\">\n");
         fact(b, "Checked", checkedAt(report.checkedAt()));
-        fact(b, "SBOM", sbom(report.sbom()));
+        fact(b, "SBOM", sbom(report.sbom(), report.result().complete()));
+        String notChecked = ReportHeadline.notCheckedNames(report, HtmlReportWriter::code);
+        if (notChecked != null) {
+            fact(b, "Not checked", notChecked);
+        }
         if (report.sbom().sha256() != null) {
             fact(b, "SBOM SHA-256", code(report.sbom().sha256()));
         }
@@ -167,7 +171,8 @@ public final class HtmlReportWriter {
         };
     }
 
-    private static String sbom(SbomInfo sbom) {
+    /** The SBOM fact; a complete run says how many components had no package URL with a version. */
+    private static String sbom(SbomInfo sbom, boolean complete) {
         List<String> parts = new ArrayList<>();
         if (sbom.path() != null) {
             parts.add(code(sbom.path()));
@@ -183,7 +188,7 @@ public final class HtmlReportWriter {
         }
         int components = sbom.componentCount();
         parts.add(components + (components == 1 ? " component" : " components"));
-        if (sbom.notChecked() > 0) {
+        if (complete && sbom.notChecked() > 0) {
             parts.add(sbom.notChecked() + " not checked (no package ID or version)");
         }
         return String.join(", ", parts);

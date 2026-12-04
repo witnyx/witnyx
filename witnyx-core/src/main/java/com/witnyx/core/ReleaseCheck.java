@@ -32,6 +32,7 @@ import com.witnyx.core.policy.NotAffectedPolicy;
 import com.witnyx.core.policy.ProductOverride;
 import com.witnyx.core.policy.WitnyxConfig;
 import com.witnyx.core.repo.ManifestIndex;
+import com.witnyx.core.report.ComponentRef;
 import com.witnyx.core.report.DataSourceStatus;
 import com.witnyx.core.report.Finding;
 import com.witnyx.core.report.FindingKind;
@@ -221,7 +222,7 @@ public final class ReleaseCheck {
                 options.caller(),
                 product(sbom, options.config().product()),
                 new SbomInfo(options.sbomPath(), sbom.format().id(), sbom.specVersion(), sbom.sha256(),
-                        sbom.components().size(), coverage.notChecked),
+                        sbom.components().size(), coverage.notChecked, coverage.withoutPackageUrl),
                 result,
                 summary,
                 quality,
@@ -623,14 +624,18 @@ public final class ReleaseCheck {
 
         final List<DataSourceStatus> sources = new ArrayList<>();
         final int total;
+        /** The components never looked up, named in the report (spec §6, matching rules). */
+        final List<ComponentRef> withoutPackageUrl;
         int notChecked;
         boolean complete = true;
 
         Coverage(Sbom sbom) {
             total = sbom.components().size();
-            notChecked = (int) sbom.components().stream()
+            withoutPackageUrl = sbom.components().stream()
                     .filter(c -> !c.hasVersionedPurl())
-                    .count();
+                    .map(ComponentRef::of)
+                    .toList();
+            notChecked = withoutPackageUrl.size();
         }
 
         void add(DataSourceStatus status) {

@@ -108,16 +108,33 @@ public final class SampleReports {
                 List.of(), RegulatoryNote.standard(), new ProductInfo("app\u001b]0;title\u0007", "1\n::error::x"));
     }
 
+    /**
+     * A passing report whose SBOM has these components without a package URL with a version, and two more
+     * components that were checked.
+     */
+    public static Report passingWithout(List<ComponentRef> withoutPackageUrl) {
+        List<DataSourceStatus> sources = List.of(DataSourceStatus.required("osv", "ok", null, null),
+                DataSourceStatus.required("cisa-kev", "ok", null, null));
+        return new Report(Report.SCHEMA, new ToolInfo("witnyx", "0.1.0-test"), "2026-11-14T09:12:03Z",
+                Caller.unknown(), new ProductInfo("my-app", "2.4.1"),
+                new SbomInfo("bom.json", "cyclonedx", "1.6", "ab".repeat(32), withoutPackageUrl.size() + 2,
+                        withoutPackageUrl.size(), withoutPackageUrl),
+                new Result("pass", true, List.of("exploited"), List.of(), 0), summary(List.of(), sources), List.of(),
+                sources, List.of(), null, List.of());
+    }
+
     private static Report report(Result result, int notChecked, List<Finding> findings, List<DataSourceStatus> sources,
                                  List<String> nextActions, RegulatoryNote note) {
         return report(result, notChecked, findings, sources, nextActions, note, new ProductInfo("my-app", "2.4.1"));
     }
 
+    /** Each sample SBOM has three components; nested-lib has no package URL, as in cyclonedx-1.6-minimal.json. */
     private static Report report(Result result, int notChecked, List<Finding> findings, List<DataSourceStatus> sources,
                                  List<String> nextActions, RegulatoryNote note, ProductInfo product) {
         return new Report(Report.SCHEMA, new ToolInfo("witnyx", "0.1.0-test"), "2026-11-14T09:12:03Z",
                 Caller.unknown(), product,
-                new SbomInfo("bom.json", "cyclonedx", "1.6", "ab".repeat(32), 3, notChecked),
+                new SbomInfo("bom.json", "cyclonedx", "1.6", "ab".repeat(32), 3, notChecked,
+                        List.of(new ComponentRef(null, "nested-lib", "1.0.0"))),
                 result, summary(findings, sources), findings, sources, nextActions, note, List.of());
     }
 

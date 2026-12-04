@@ -344,6 +344,10 @@ public final class MarkdownReportWriter {
         if (report.result().complete() && report.sbom().notChecked() > 0) {
             s.append(" (").append(report.sbom().notChecked()).append(" not checked: no package ID or version)");
         }
+        String notChecked = ReportHeadline.notCheckedNames(report, MarkdownText::code);
+        if (notChecked != null) {
+            s.append("\n\nNot checked: ").append(notChecked);
+        }
         return s.append("\n\n").append(WHY).append('\n').toString();
     }
 

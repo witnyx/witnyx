@@ -6,4 +6,5 @@ Witnyx release security check — my-app 2.4.1
 An actively exploited vulnerability is in a component you ship. If it affects your product and the product is sold in the EU, reporting under the EU Cyber Resilience Act (Article 14) may apply. This check recorded when you were made aware. This is not legal advice.
 
 Checked 2026-11-14T09:12:03Z · 3 components (1 not checked: no package ID or version)
+Not checked: nested-lib 1.0.0
 Continuous monitoring and 24-hour reporting alerts → witnyx.dev

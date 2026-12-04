@@ -65,6 +65,11 @@
           "description": "Components that could not be checked: no package URL with a version, or a required data source failed.",
           "type": "integer",
           "minimum": 0
+        },
+        "withoutPackageUrl": {
+          "description": "The components that have no package URL with a version, so they are never looked up, in SBOM order. Left out when there are none. In a complete check, notChecked counts exactly these.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/component" }
         }
       }
     },
@@ -211,6 +216,15 @@
     }
   },
   "$defs": {
+    "component": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "purl": { "type": "string" },
+        "name": { "type": "string" },
+        "version": { "type": "string" }
+      }
+    },
     "rule": {
       "description": "A --fail-on value.",
       "type": "string",
@@ -237,15 +251,7 @@
         "kind": { "enum": ["exploited", "eol", "quality", "disclosure", "vulnerability"] },
         "severity": { "enum": ["critical", "high", "medium", "low", "info", "unknown"] },
         "status": { "enum": ["active", "not_affected", "pending_review"] },
-        "component": {
-          "type": "object",
-          "additionalProperties": false,
-          "properties": {
-            "purl": { "type": "string" },
-            "name": { "type": "string" },
-            "version": { "type": "string" }
-          }
-        },
+        "component": { "$ref": "#/$defs/component" },
         "details": {
           "description": "Kind-specific details, such as euvdId and kevDateAdded for exploited findings, or the assessment of a not-affected finding.",
           "type": "object"
