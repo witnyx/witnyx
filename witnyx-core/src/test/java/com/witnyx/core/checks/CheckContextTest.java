@@ -3,9 +3,11 @@ package com.witnyx.core.checks;
 import com.witnyx.core.checks.disclosure.DisclosureSources;
 import com.witnyx.core.checks.quality.QualityResult;
 import com.witnyx.core.feeds.kev.KevCatalog;
+import com.witnyx.core.feeds.osv.OsvAffected;
 import com.witnyx.core.feeds.osv.OsvVulnerability;
 import com.witnyx.core.sbom.Component;
 import com.witnyx.core.sbom.Purl;
+import com.witnyx.core.sbom.PurlQualifiers;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
@@ -38,6 +40,31 @@ class CheckContextTest {
         assertThat(context.vulnerabilitiesOf(LODASH)).containsExactly(VULN);
         assertThat(context.kev()).isSameAs(kev);
         assertThat(context.now()).isEqualTo(NOW);
+    }
+
+    @Test
+    void givesAComponentOnlyTheRecordsThatApplyToItsRelease() {
+        Purl openssl = Purl.parse("pkg:deb/debian/openssl@3.0.11-1~deb12u2");
+        OsvVulnerability fixedInBookworm = new OsvVulnerability("DEBIAN-CVE-2023-5363", List.of(), null, List.of(),
+                List.of(new OsvAffected("Debian:12", "openssl", null, List.of("3.0.11-1~deb12u2"),
+                        List.of(new OsvAffected.Range("ECOSYSTEM", List.of(new OsvAffected.Event("introduced", "0"),
+                                new OsvAffected.Event("fixed", "3.0.11-1~deb12u2")))), List.of()),
+                        new OsvAffected("Debian:13", "openssl", null, List.of("3.0.12-1"))));
+        Component bookworm = new Component("c", "openssl", null, openssl, null, List.of(), Map.of(),
+                new PurlQualifiers("debian-12", null));
+        Component trixie = new Component("c", "openssl", null, openssl, null, List.of(), Map.of(),
+                new PurlQualifiers("debian-13", null));
+        Component unknown = new Component("c", "openssl", null, openssl, null, List.of(), Map.of());
+        Component noPurl = new Component("c", "openssl", null, null, null, List.of(), Map.of());
+
+        CheckContext context = CheckContext.of(List.of(bookworm, trixie, unknown, noPurl), NOW)
+                .withVulnerabilities(Map.of(openssl, List.of(fixedInBookworm)));
+
+        assertThat(context.vulnerabilitiesOf(bookworm)).isEmpty();
+        assertThat(context.vulnerabilitiesOf(trixie)).containsExactly(fixedInBookworm);
+        assertThat(context.vulnerabilitiesOf(unknown)).containsExactly(fixedInBookworm);
+        assertThat(context.vulnerabilitiesOf(noPurl)).isEmpty();
+        assertThat(context.vulnerabilitiesOf(openssl)).containsExactly(fixedInBookworm);
     }
 
     @Test

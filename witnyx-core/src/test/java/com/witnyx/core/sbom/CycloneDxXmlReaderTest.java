@@ -40,6 +40,27 @@ class CycloneDxXmlReaderTest {
     }
 
     @Test
+    void readsTheDistroQualifierBesideThePackageUrl() {
+        Sbom sbom = read("""
+                <?xml version="1.0" encoding="UTF-8"?>
+                <bom xmlns="http://cyclonedx.org/schema/bom/1.6" version="1">
+                  <components>
+                    <component type="library">
+                      <name>openssl</name>
+                      <version>3.0.11-1~deb12u2</version>
+                      <purl>pkg:deb/debian/openssl@3.0.11-1~deb12u2?arch=amd64&amp;distro=debian-12</purl>
+                    </component>
+                  </components>
+                </bom>
+                """);
+
+        assertThat(sbom.components()).singleElement().satisfies(c -> {
+            assertThat(c.purl()).isEqualTo(Purl.parse("pkg:deb/debian/openssl@3.0.11-1~deb12u2"));
+            assertThat(c.qualifiers()).isEqualTo(new PurlQualifiers("debian-12", null));
+        });
+    }
+
+    @Test
     void readsTheCycloneDx14ToolList() {
         Sbom sbom = read(TestResources.text("/sboms/cyclonedx-1.4-tools.xml"));
 

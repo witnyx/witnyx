@@ -79,6 +79,22 @@ class CycloneDxJsonReaderTest {
     }
 
     @Test
+    void readsTheDistroAndEpochQualifiersBesideThePackageUrl() throws Exception {
+        Sbom sbom = read("""
+                {"bomFormat": "CycloneDX", "specVersion": "1.6",
+                 "components": [
+                   {"type": "library", "name": "openssl-libs", "version": "1:1.1.1k-9.el8_7",
+                    "purl": "pkg:rpm/redhat/openssl-libs@1.1.1k-9.el8_7?arch=x86_64&epoch=1&distro=rhel-8.7"},
+                   {"type": "library", "name": "a", "version": "1", "purl": "pkg:npm/a@1"}]}
+                """);
+
+        assertThat(sbom.components()).extracting(Component::qualifiers)
+                .containsExactly(new PurlQualifiers("rhel-8.7", "1"), PurlQualifiers.NONE);
+        assertThat(sbom.components().getFirst().purl())
+                .isEqualTo(Purl.parse("pkg:rpm/redhat/openssl-libs@1.1.1k-9.el8_7"));
+    }
+
+    @Test
     void readsADocumentWithoutMetadata() throws Exception {
         Sbom sbom = read("""
                 {"bomFormat": "CycloneDX", "specVersion": "1.6",

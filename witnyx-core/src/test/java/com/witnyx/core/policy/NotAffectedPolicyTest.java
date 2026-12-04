@@ -121,6 +121,24 @@ class NotAffectedPolicyTest {
     }
 
     @Test
+    void theDistroAndEpochQualifiersOfAnEntryDoNotChangeWhatItMatches() {
+        Finding openssl = new Finding("DEBIAN-CVE-2023-5363", FindingKind.VULNERABILITY, Severity.HIGH,
+                FindingStatus.ACTIVE, new ComponentRef("pkg:deb/debian/openssl@3.0.11-1~deb12u1", "openssl",
+                        "3.0.11-1~deb12u1"), Map.of(), new Fix("upgrade", "3.0.11-1~deb12u2", List.of()),
+                "https://docs.witnyx.dev/findings/vulnerability");
+
+        assertThat(apply(openssl, approved("DEBIAN-CVE-2023-5363",
+                "pkg:deb/debian/openssl@3.0.11-1~deb12u1?arch=amd64&distro=debian-12", "2027-05-01")).status())
+                .isEqualTo(FindingStatus.NOT_AFFECTED);
+        assertThat(apply(openssl, approved("DEBIAN-CVE-2023-5363",
+                "pkg:deb/debian/openssl?distro=debian-13&epoch=1#sub", "2027-05-01")).status())
+                .isEqualTo(FindingStatus.NOT_AFFECTED);
+        assertThat(apply(openssl, approved("DEBIAN-CVE-2023-5363",
+                "pkg:deb/debian/openssl@3.0.11-1~deb12u2?distro=debian-12", "2027-05-01")).status())
+                .isEqualTo(FindingStatus.ACTIVE);
+    }
+
+    @Test
     void otherVulnerabilityFindingsCanBeAssessedToo() {
         Finding lodash = new Finding("CVE-2020-8203", FindingKind.VULNERABILITY, Severity.HIGH, FindingStatus.ACTIVE,
                 new ComponentRef("pkg:npm/lodash@4.17.20", "lodash", "4.17.20"),

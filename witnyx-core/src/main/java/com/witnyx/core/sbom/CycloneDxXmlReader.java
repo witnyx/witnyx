@@ -99,14 +99,17 @@ public final class CycloneDxXmlReader {
                 hashes.put(HashAlgorithms.normalize(algorithm), hash.text());
             }
         }
+        String purl = node.childText("purl");
+        Purl parsed = Purl.tryParse(purl).orElse(null);
         return new Component(
                 node.attribute("bom-ref"),
                 node.childText("name"),
                 node.childText("version"),
-                Purl.tryParse(node.childText("purl")).orElse(null),
+                parsed,
                 supplier,
                 licenses,
-                hashes);
+                hashes,
+                parsed == null ? PurlQualifiers.NONE : PurlQualifiers.parse(purl));
     }
 
     /** CycloneDX 1.4 lists {@code <tool>} elements; 1.5+ uses {@code <components>} and {@code <services>}. */

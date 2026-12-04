@@ -100,6 +100,18 @@ class SbomDiffTest {
     }
 
     @Test
+    void theDistroAndEpochQualifiersDoNotCountEither() {
+        Sbom old = TestSboms.sbom(cdx("1",
+                component("openssl", "1.1.1k-9.el8_7", "pkg:rpm/redhat/openssl@1.1.1k-9.el8_7?epoch=1&distro=rhel-8.6"),
+                component("curl", "7.88.1-10", "pkg:deb/debian/curl@7.88.1-10?arch=amd64&distro=debian-12")));
+        Sbom now = TestSboms.sbom(cdx("2",
+                component("openssl", "1.1.1k-9.el8_7", "pkg:rpm/redhat/openssl@1.1.1k-9.el8_7?distro=rhel-8.7"),
+                component("curl", "7.88.1-10", "pkg:deb/debian/curl@7.88.1-10?distro=bookworm#usr")));
+
+        assertThat(SbomDiff.of(old, now).isEmpty()).isTrue();
+    }
+
+    @Test
     void theSameComponentsAsCycloneDxAndAsSpdxAreTheSame() {
         Sbom cyclonedx = TestSboms.sbom(cdx("1",
                 component("lodash", "4.17.21", "pkg:npm/lodash@4.17.21", "MIT"),

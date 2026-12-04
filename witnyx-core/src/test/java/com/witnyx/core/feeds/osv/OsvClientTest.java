@@ -1,5 +1,6 @@
 package com.witnyx.core.feeds.osv;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.witnyx.core.feeds.FeedException;
 import com.witnyx.core.feeds.HttpTransport;
 import com.witnyx.core.sbom.Purl;
@@ -53,6 +54,18 @@ class OsvClientTest {
     }
 
     @Test
+    void sendsThePackageUrlWithoutItsQualifiers() throws Exception {
+        // OSV answers distro=debian-12, as syft writes it, with no vulnerabilities at all, and ignores epoch=1.
+        server.on("POST", "/v1/querybatch", 200, "{\"results\":[{}]}");
+
+        client.queryIds(List.of(Purl.parse("pkg:deb/debian/openssl@3.0.11-1~deb12u2?arch=amd64&distro=debian-12")));
+
+        assertThat(server.requests().getFirst().body())
+                .contains("\"purl\":\"pkg:deb/debian/openssl@3.0.11-1~deb12u2\"")
+                .doesNotContain("distro");
+    }
+
+    @Test
     void followsPageTokens() throws Exception {
         server.on("POST", "/v1/querybatch", 200, "{\"results\":[{\"vulns\":[{\"id\":\"OSV-1\"}],\"next_page_token\":\"t1\"}]}")
                 .on("POST", "/v1/querybatch", 200, "{\"results\":[{\"vulns\":[{\"id\":\"OSV-2\"}]}]}");
@@ -97,6 +110,34 @@ class OsvClientTest {
         assertThat(v.affected()).hasSize(1);
         assertThat(v.affected().getFirst().fixedVersions()).containsExactly("1.11.29");
         assertThat(v.fixedVersionFor(Purl.parse("pkg:pypi/django@1.11.0"))).isEqualTo("1.11.29");
+    }
+
+    @Test
+    void keepsTheRangesAndListedVersionsOfEachEntry() {
+        OsvVulnerability v = OsvClient.parseVulnerability(TestResources.json("/osv/DEBIAN-CVE-2023-5363.json"));
+
+        OsvAffected bookworm = v.affected().getFirst();
+        assertThat(bookworm.ecosystem()).isEqualTo("Debian:12");
+        assertThat(bookworm.purl()).isEqualTo("pkg:deb/debian/openssl?arch=source&distro=bookworm");
+        assertThat(bookworm.fixedVersions()).containsExactly("3.0.11-1~deb12u2");
+        assertThat(bookworm.ranges()).containsExactly(new OsvAffected.Range("ECOSYSTEM", List.of(
+                new OsvAffected.Event("introduced", "0"), new OsvAffected.Event("fixed", "3.0.11-1~deb12u2"))));
+        assertThat(bookworm.versions()).contains("3.0.11-1~deb12u1").hasSize(4);
+        assertThat(v.affected()).extracting(OsvAffected::ecosystem).containsExactly("Debian:12", "Debian:13", "Debian:14");
+    }
+
+    @Test
+    void keepsEveryRangeTypeAndEveryEventKind() throws Exception {
+        OsvVulnerability v = OsvClient.parseVulnerability(new ObjectMapper().readTree("""
+                {"id": "OSV-GIT-2", "affected": [{"ranges": [{"type": "GIT", "events": [
+                  {"introduced": "abc"}, {"limit": "def"}, {"odd": 1}]}]}]}
+                """));
+
+        assertThat(v.affected().getFirst().ranges()).containsExactly(new OsvAffected.Range("GIT", List.of(
+                new OsvAffected.Event("introduced", "abc"), new OsvAffected.Event("limit", "def"),
+                new OsvAffected.Event("odd", null))));
+        assertThat(v.affected().getFirst().fixedVersions()).isEmpty();
+        assertThat(v.affected().getFirst().versions()).isEmpty();
     }
 
     @Test

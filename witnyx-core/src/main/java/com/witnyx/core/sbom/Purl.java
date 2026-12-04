@@ -9,7 +9,8 @@ import java.util.Optional;
 
 /**
  * A package URL (https://github.com/package-url/purl-spec), reduced to the parts Witnyx matches on.
- * Qualifiers and subpath are dropped; namespace, name and version are stored decoded.
+ * Qualifiers and subpath are dropped; namespace, name and version are stored decoded. {@link PurlQualifiers} reads the
+ * two qualifiers Witnyx uses beside it, so they never change equality or the canonical form.
  */
 public record Purl(String type, String namespace, String name, String version) {
 
@@ -125,7 +126,8 @@ public record Purl(String type, String namespace, String name, String version) {
         return -1;
     }
 
-    private static String decode(String s) {
+    /** Percent-decodes, keeping a plus sign literal. Throws IllegalArgumentException on a broken escape. */
+    static String decode(String s) {
         return URLDecoder.decode(s.replace("+", "%2B"), StandardCharsets.UTF_8);
     }
 
