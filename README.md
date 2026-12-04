@@ -23,6 +23,8 @@ java -jar witnyx-cli/target/witnyx-cli-0.1.0-SNAPSHOT.jar check path/to/bom.json
 
 Exit codes: `0` the failure rule did not trigger (the report says when the check was incomplete), `1` a `--fail-on` rule triggered (by default: an actively exploited vulnerability or a known malicious package), `2` the check could not run, or was incomplete with `--strict`.
 
+`witnyx vex export` writes the approved "not affected" assessments of `.witnyx.yml` as an OpenVEX document to publish with a release, and `witnyx vex import` turns a supplier's OpenVEX or CycloneDX VEX statements into entries that a person approves ([Export and import VEX](docs/site/src/content/docs/guides/vex.md)). Both work offline.
+
 `check` sends only package IDs (package URLs) and versions to [OSV](https://osv.dev). The SBOM file leaves your machine only when you run `witnyx upload` (below), and there is no telemetry.
 
 ## Comparing two releases

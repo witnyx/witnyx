@@ -64,7 +64,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  *
  * <p>Each process gets an environment without any caller variable, so the machine that runs the tests cannot switch
  * a run to agent or CI mode. Where the JVM gives the same answer, the test compares the two, so missing native-image
- * metadata shows up as a difference. Every bundled resource is read at least once: the seven schemas, the version,
+ * metadata shows up as a difference. Every bundled resource is read at least once: the eight schemas, the version,
  * the agent list, the BSI profile and the SPDX lists (through the quality section), eol-map.json and the three
  * init templates.
  */
@@ -194,7 +194,7 @@ class NativeSmokeTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"report", "error", "config", "init", "help", "upload", "diff"})
+    @ValueSource(strings = {"report", "error", "config", "init", "help", "upload", "diff", "vex"})
     void schemaPrintsTheBundledSchemaUnchanged(String name) throws Exception {
         Result result = run("schema", name);
 
@@ -204,7 +204,8 @@ class NativeSmokeTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"", "check", "diff", "upload", "init", "mcp", "cache", "cache update", "schema", "version"})
+    @ValueSource(strings = {"", "check", "diff", "upload", "init", "mcp", "cache", "cache update", "vex", "vex export",
+            "vex import", "schema", "version"})
     void theHelpReferenceMatchesTheJvm(String command) throws Exception {
         List<String> args = new ArrayList<>(command.isEmpty() ? List.of() : List.of(command.split(" ")));
         args.addAll(List.of("--help", "--format", "json"));
@@ -412,6 +413,72 @@ class NativeSmokeTest {
         assertThat(repo.resolve("SECURITY.md")).hasContent(InitCommand.template("SECURITY.md"));
         assertThat(repo.resolve(".github/workflows/release-security-check.yml"))
                 .hasContent(InitCommand.template("release-security-check.yml"));
+    }
+
+    /**
+     * Plan X3: export and import in agent mode, each compared with the JVM, so that a Jackson type or a command
+     * constructor that the native-image metadata lacks shows up as a difference.
+     */
+    @Test
+    void vexExportAndImportAgreeWithTheJvm() throws Exception {
+        LocalDate today = LocalDate.now(ZoneOffset.UTC);
+        Path repo = Files.createDirectory(dir.resolve("repo"));
+        TestResources.copyTo("/sboms/cyclonedx-1.6-minimal.json", repo, "bom.json");
+        Files.writeString(repo.resolve(".witnyx.yml"), """
+                version: 1
+                notAffected:
+                  - id: CVE-2021-44228
+                    component: pkg:maven/org.apache.logging.log4j/log4j-core
+                    justification: vulnerable_code_not_in_execute_path
+                    note: JNDI lookups are disabled
+                    assessedBy: Security team
+                    approvedBy: Jane Doe
+                    approvedOn: %s
+                    expires: %s
+                """.formatted(today.minusDays(1), today.plusDays(30)));
+        Path nativeFile = io.resolve("native.openvex.json");
+        Path jvmFile = io.resolve("jvm.openvex.json");
+
+        Result export = run("vex", "export", "--agent", "--repo-dir", repo.toString(), "--author", "Example Corp",
+                "--output", nativeFile.toString());
+        CliHarness.Run jvmExport = cli.run(CliHarness.env(Map.of("CLAUDECODE", "1")), "vex", "export",
+                "--repo-dir", repo.toString(), "--author", "Example Corp", "--output", jvmFile.toString());
+
+        assertThat(export.exitCode()).as(export.err()).isZero();
+        assertThat(export.err()).isEmpty();
+        ObjectNode summary = (ObjectNode) onlyDocument(export.out(), "vex");
+        assertThat(summary.remove("file").asText()).isEqualTo(nativeFile.toString());
+        ObjectNode jvmSummary = (ObjectNode) MAPPER.readTree(jvmExport.out());
+        jvmSummary.remove("file");
+        jvmSummary.set("nextActions", summary.get("nextActions")); // they name the file
+        assertThat(summary).isEqualTo(jvmSummary);
+        ObjectNode document = (ObjectNode) MAPPER.readTree(nativeFile.toFile());
+        ObjectNode jvmDocument = (ObjectNode) MAPPER.readTree(jvmFile.toFile());
+        document.remove("timestamp");
+        jvmDocument.remove("timestamp");
+        assertThat(document).isEqualTo(jvmDocument);
+        SchemaAssert.assertValid("/openvex/openvex_json_schema_0.2.0.json", Files.readString(nativeFile));
+
+        Path imported = Files.createDirectory(dir.resolve("imported"));
+        TestResources.copyTo("/sboms/cyclonedx-1.6-minimal.json", imported, "bom.json");
+        Result preview = run("vex", "import", nativeFile.toString(), "--agent", "--repo-dir", imported.toString());
+        CliHarness.Run jvmPreview = cli.run(CliHarness.env(Map.of("CLAUDECODE", "1")), "vex", "import",
+                nativeFile.toString(), "--repo-dir", imported.toString());
+
+        assertThat(preview.exitCode()).as(preview.err()).isZero();
+        assertThat(onlyDocument(preview.out(), "vex")).isEqualTo(MAPPER.readTree(jvmPreview.out()));
+        assertThat(imported.resolve(".witnyx.yml")).doesNotExist();
+
+        Result write = run("vex", "import", nativeFile.toString(), "--write", "--repo-dir", imported.toString());
+
+        assertThat(write.exitCode()).as(write.err()).isZero();
+        List<NotAffectedEntry> entries = new ConfigLoader().load(imported.resolve(".witnyx.yml")).notAffected();
+        assertThat(entries).singleElement().satisfies(entry -> {
+            assertThat(entry.component().canonical())
+                    .isEqualTo("pkg:maven/org.apache.logging.log4j/log4j-core@2.14.1");
+            assertThat(entry.assessedBy()).isEqualTo("Example Corp (OpenVEX)");
+            assertThat(entry.approved()).isFalse();
+        });
     }
 
     @Test

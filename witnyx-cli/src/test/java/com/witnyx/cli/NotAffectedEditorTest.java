@@ -1,4 +1,4 @@
-package com.witnyx.cli.mcp;
+package com.witnyx.cli;
 
 import com.fasterxml.jackson.dataformat.yaml.YAMLMapper;
 import com.witnyx.core.error.ErrorCode;

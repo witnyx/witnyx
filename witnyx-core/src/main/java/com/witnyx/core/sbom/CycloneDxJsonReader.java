@@ -41,7 +41,8 @@ public final class CycloneDxJsonReader {
                 ProductParts.join(components, parts),
                 dependencies,
                 tools(metadata.path("tools")),
-                CycloneDxJsonFacts.extract(root, dependencies));
+                CycloneDxJsonFacts.extract(root, dependencies),
+                Sbom.purlOrNull(JsonFields.textOrNull(product, "purl")));
     }
 
     private static void collect(JsonNode array, List<Component> out) {

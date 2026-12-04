@@ -61,7 +61,7 @@ In agent mode:
 
 ### "Not affected" assessments
 
-`.witnyx.yml` can list vulnerabilities assessed as not affecting the product, under `notAffected`. An entry counts only when a person fills in `approvedBy` and `approvedOn`. `approvedBy` is for people only: an agent never fills it in. With the user's agreement, an agent may add an entry with `assessedBy` set to its own name and `approvedBy` left empty. The finding then shows as pending human review and still counts for `failOn`. The MCP server's `propose_not_affected` tool writes such an entry; "MCP server" below shows the full entry.
+`.witnyx.yml` can list vulnerabilities assessed as not affecting the product, under `notAffected`. An entry counts only when a person fills in `approvedBy` and `approvedOn`. `approvedBy` is for people only: an agent never fills it in. With the user's agreement, an agent may add an entry with `assessedBy` set to its own name and `approvedBy` left empty. The finding then shows as pending human review and still counts for `failOn`. The MCP server's `propose_not_affected` tool writes such an entry; "MCP server" below shows the full entry. `witnyx vex import` adds such entries from a supplier's VEX document; see "VEX documents" below.
 
 ### Setting up a repository
 
@@ -104,6 +104,21 @@ In agent mode, standard output carries the diff document; `witnyx schema diff` p
 
 The exit code is 0 whenever the files were compared, whatever changed, and 2 when they could not be; standard output then carries the error document. `diff` never exits 1.
 
+### VEX documents
+
+`witnyx vex export` writes the approved "not affected" entries that apply to the SBOM as an OpenVEX document, to publish with a release. `witnyx vex import` turns a supplier's OpenVEX or CycloneDX VEX statements about SBOM components into pending entries in `.witnyx.yml`, each for the version the SBOM ships. Both work offline. In agent mode each prints one JSON summary; `witnyx schema vex` prints its schema.
+
+```bash
+witnyx vex export --agent --author "<author>" --output vex.openvex.json
+witnyx vex import --agent supplier.openvex.json
+witnyx vex import --agent supplier.openvex.json --write
+```
+
+- `--author` names the person or organisation that speaks for the product, and it is published. Ask the user for it; never invent one.
+- `export` writes only approved entries that apply today, and leaves out the others with a reason in `skipped`. Each entry's `note` is published as the impact statement; `approvedBy` and `assessedBy` never are. When nothing applies, it writes no file, `written` is false and the exit code is still 0.
+- `import` never approves. Every entry it adds has `assessedBy` naming the supplier and the format, and `approvedBy` and `approvedOn` empty. Run it without `--write` first, show the user the entries in `statements` and the reasons in `skipped`, and add `--write` only when the user agrees. Never fill in `approvedBy` or `approvedOn` afterwards: a person checks that each supplier statement fits how the product uses the component, then approves it.
+- `import` changes only `.witnyx.yml` at the top of `--repo-dir`, never through a symbolic link, and keeps its comments. When it cannot change the file safely, it writes nothing, and the error's hint holds the entries as YAML for a person to paste.
+
 ### Uploading to the hosted service
 
 `witnyx upload` sends an SBOM, and the report that `check` wrote for it, to the hosted Witnyx service, which records the deploy. Run it only when the user asks: it sends the SBOM and the report off the machine. No other command contacts the service. [docs/upload-contract-v1.md](docs/upload-contract-v1.md) lists exactly what is sent.
@@ -140,6 +155,7 @@ The JSON documents have versioned schemas. `witnyx schema` prints the bundled co
 | Command reference | `https://witnyx.dev/schemas/help/v1.json` |
 | Upload document | `https://witnyx.dev/schemas/upload/v1.json` |
 | Diff document | `https://witnyx.dev/schemas/diff/v1.json` |
+| VEX summary (`vex export`, `vex import`) | `https://witnyx.dev/schemas/vex/v1.json` |
 
 `--help --format json` prints a machine-readable reference of any command: its options, parameters, subcommands and exit codes.
 
@@ -148,6 +164,7 @@ witnyx schema report
 witnyx schema init
 witnyx schema upload
 witnyx schema diff
+witnyx schema vex
 witnyx check --help --format json
 witnyx upload --help --format json
 witnyx cache update --help --format json

@@ -117,6 +117,28 @@ The SARIF report turns each finding into a code scanning alert on the SBOM file,
 
 Code scanning is available for public repositories, and for private repositories of organizations that have GitHub Code Security. Without it, remove the last step and the `security-events` and `actions` permissions.
 
+## Publish a VEX document with a release
+
+[`witnyx vex export`](/reference/commands/vex-export) writes the approved "not affected" assessments of `.witnyx.yml` that apply to the SBOM as an OpenVEX document.
+To attach it to each GitHub release, add these steps to a job that runs when a release is published (`on: release: types: [published]`), after the steps that install witnyx and write the release's SBOM to `bom.json`, as in the workflow above.
+`WITNYX_VERSION` must name a release that has `witnyx vex`, and the job needs the permission `contents: write` to attach a file:
+
+```yaml
+      - name: Export the approved assessments
+        run: |
+          witnyx vex export --author "Example Corp PSIRT" --output vex.openvex.json --sbom bom.json
+
+      - name: Attach the VEX document to the release
+        if: ${{ hashFiles('vex.openvex.json') != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" vex.openvex.json --repo "$GITHUB_REPOSITORY"
+```
+
+When no approved entry applies, `export` writes no file and exits with code 0, so the second step is skipped and the release has no VEX document.
+[Export and import VEX](/guides/vex) says what is exported and what is published.
+
 ## Witnyx's own Action
 
 The Action [`witnyx/check`](https://github.com/witnyx/check) does what the workflow above does, in one step. It downloads the release binary for the runner and checks it against the release's signed `SHA256SUMS`, runs `witnyx check` from the workspace root, adds the Markdown report to the run's summary, uploads the SARIF report to code scanning and keeps the reports as an artifact. `witnyx init` writes a workflow that uses it.

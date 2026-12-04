@@ -26,6 +26,7 @@ class CycloneDxJsonReaderTest {
         assertThat(sbom.productName()).isEqualTo("my-app");
         assertThat(sbom.productVersion()).isEqualTo("2.4.1");
         assertThat(sbom.rootRef()).isEqualTo("pkg:maven/com.example/my-app@2.4.1");
+        assertThat(sbom.productPurl()).isEqualTo("pkg:maven/com.example/my-app@2.4.1");
         assertThat(sbom.components()).extracting(Component::name).containsExactly("log4j-core", "nested-lib", "core");
         assertThat(sbom.tools()).containsExactly("cyclonedx-maven-plugin");
     }
@@ -86,8 +87,26 @@ class CycloneDxJsonReaderTest {
 
         assertThat(sbom.productName()).isNull();
         assertThat(sbom.rootRef()).isNull();
+        assertThat(sbom.productPurl()).isNull();
         assertThat(sbom.tools()).isEmpty();
         assertThat(sbom.components()).extracting(Component::name).containsExactly("a");
+    }
+
+    @Test
+    void keepsTheProductPurlAsWrittenWithItsQualifiersAndDropsOneThatIsNoPackageUrl() throws Exception {
+        Sbom image = read("""
+                {"bomFormat": "CycloneDX", "specVersion": "1.6",
+                 "metadata": {"component": {"name": "app", "purl": " pkg:oci/app@sha256%3Aabc?repository_url=ghcr.io/acme/app "}},
+                 "components": [{"type": "library", "name": "a", "version": "1"}]}
+                """);
+        Sbom broken = read("""
+                {"bomFormat": "CycloneDX", "specVersion": "1.6",
+                 "metadata": {"component": {"name": "app", "purl": "not a package URL"}},
+                 "components": [{"type": "library", "name": "a", "version": "1"}]}
+                """);
+
+        assertThat(image.productPurl()).isEqualTo("pkg:oci/app@sha256%3Aabc?repository_url=ghcr.io/acme/app");
+        assertThat(broken.productPurl()).isNull();
     }
 
     @Test

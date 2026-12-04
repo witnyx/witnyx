@@ -1,0 +1,50 @@
+---
+title: witnyx vex import
+description: Turn the not_affected statements of a supplier's OpenVEX or CycloneDX VEX document into entries of .witnyx.yml that a person approves.
+---
+
+import { Content as VexImportReference } from '../../../../generated/commands/vex-import.md';
+
+`witnyx vex import` reads a supplier's VEX document, OpenVEX or a CycloneDX BOM in JSON with a `vulnerabilities` list, and turns its `not_affected` statements about components in the software bill of materials (SBOM) into "not affected" entries of `.witnyx.yml`.
+It only reads and writes files: it makes no network request.
+
+**It never approves.**
+Each new entry is pending human review: `approvedBy` and `approvedOn` stay empty for a person to fill in after checking that the supplier's statement fits how the product uses the component.
+`assessedBy` names the supplier and the format, such as `Acme PSIRT (OpenVEX)`, and `note` says where the statement came from and keeps the supplier's reason.
+`expires` is `--expires`, after today and at most 12 months away, or 12 months from today.
+
+Without `--write`, `import` only shows what it would add, for people and agents alike.
+With `--write`, it adds the entries to `.witnyx.yml` in `--repo-dir`: it changes the file as text, so its comments stay, never writes through a symbolic link, and replaces the file in one step.
+When it cannot change the file safely, it writes nothing, and the error holds the entries as YAML for a person to paste.
+
+A statement is skipped, with the reason, when its status is not `not_affected`, a later statement about the same vulnerability and component replaces it, it has no justification, it names its component without a package URL or with CycloneDX `versions`, the component is not in the SBOM, or an entry of `.witnyx.yml` already covers it.
+Each entry names the version the SBOM ships, also when the statement names the package without a version.
+[Export and import VEX](/guides/vex#what-is-imported) explains each rule, and how CycloneDX justifications become OpenVEX ones.
+
+## Examples
+
+Show what a supplier's document would add:
+
+```sh
+witnyx vex import acme.openvex.json
+```
+
+```text
+would add CVE-2021-44228 for pkg:maven/org.apache.logging.log4j/log4j-core@2.14.1: vulnerable_code_not_in_execute_path, assessed by Acme PSIRT (OpenVEX), expires 2027-12-04
+skipped CVE-2024-0001 for pkg:npm/%40angular/core@17.0.0: its status is affected; only not_affected statements are imported
+nothing written: without --write, witnyx vex import only shows what it would add
+next: Run witnyx vex import again with --write to add 1 pending entry to .witnyx.yml
+```
+
+Add the entries, reviewed again in six months, with the SBOM named:
+
+```sh
+witnyx vex import acme.openvex.json --write --expires 2027-06-04 --sbom target/bom.json
+```
+
+In agent mode, it prints a summary as one JSON document, described by the [VEX summary schema](/reference/schemas/vex).
+An agent passes `--write` only when the user agrees.
+
+**See also:** [Export and import VEX](/guides/vex) and [Mark a finding "not affected"](/guides/not-affected#pending-entries).
+
+<VexImportReference />

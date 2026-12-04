@@ -9,7 +9,7 @@ This page is for the people who set up an agent. The agent's own instructions ar
 
 ## How agent mode is detected
 
-`check`, `init` and `upload` decide whether an agent runs them. The first match wins:
+`check`, `init`, `upload`, `vex export` and `vex import` decide whether an agent runs them. The first match wins:
 
 1. `--agent` turns agent mode on, and `--no-agent` turns it off.
 2. `WITNYX_AGENT`: `1` or `true` means an agent, and `0` or `false` means not an agent. Any other value is ignored.
@@ -30,11 +30,12 @@ A check through the [MCP server](/guides/mcp) always runs as an agent, with `det
 
 ## What agent mode changes
 
-- **Standard output** carries exactly one JSON document: the report, or the error document when the check cannot run. Invalid arguments to `check`, `init` and `upload` give the error document too. `upload` prints its own document; see [its reference page](/reference/commands/upload).
+- **Standard output** carries exactly one JSON document: the report, or the error document when the check cannot run. Invalid arguments to `check`, `init`, `upload` and the `vex` commands give the error document too. `upload` prints its own document; see [its reference page](/reference/commands/upload).
 - **The JSON is ASCII only**, so any JSON parser reads it.
 - **Standard error** carries short progress lines that start with `witnyx: `. There is no colour and no prompt.
 - **The exit codes are the same**: 0 when no failure rule triggered, 1 when one did, 2 when the check could not run.
 - **`init`** prints its plan and writes only with `--write`.
+- **`vex export` and `vex import`** print a summary, described by the [VEX summary schema](/reference/schemas/vex). `vex import` writes only with `--write`, for people too, and an agent passes it only when the user agrees; see [Export and import VEX](/guides/vex).
 
 Put `--agent` after the command name, as in `witnyx check --agent`. An error that comes before the command name, such as a misspelt command, is printed as plain text.
 

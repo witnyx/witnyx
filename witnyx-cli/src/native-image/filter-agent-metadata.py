@@ -58,6 +58,8 @@ DATABIND_TYPES = [
     "com.witnyx.core.policy.ConfigLoader$RawConfig",
     "com.witnyx.cli.mcp.ProposeNotAffectedTool$Proposal",
     "com.witnyx.cli.mcp.ProposeNotAffectedTool$Entry",
+    "com.witnyx.cli.VexSummary",
+    "com.witnyx.core.vex.OpenVexDocument",
 ]
 
 # The MCP SDK's message records that Jackson reads or writes in every MCP session (Plan 5 ruling 5). Each must

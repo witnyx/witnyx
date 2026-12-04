@@ -62,7 +62,8 @@ public final class CycloneDxXmlReader {
                 ProductParts.join(components, parts),
                 dependencies,
                 tools(metadata.child("tools")),
-                CycloneDxXmlFacts.extract(root, dependencies));
+                CycloneDxXmlFacts.extract(root, dependencies),
+                Sbom.purlOrNull(product.childText("purl")));
     }
 
     private static void collect(XmlNode container, List<Component> out) {

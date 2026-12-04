@@ -22,7 +22,8 @@ witnyx [-hV] [--format=FORMAT] [COMMAND]
 | `init` | Create .witnyx.yml, a SECURITY.md template and a GitHub workflow in the repository. Existing files are never changed. |
 | `mcp` | Start an MCP server for coding agents on standard input and output. It runs until the client closes standard input. |
 | `cache` | Manage the cache of public data. |
-| `schema` | Print the JSON Schema of the report, the error document, .witnyx.yml, the init plan, the command reference, the upload document or the diff document. |
+| `vex` | Export approved "not affected" assessments as OpenVEX, or import a supplier's VEX statements as entries pending human review. |
+| `schema` | Print the JSON Schema of the report, the error document, .witnyx.yml, the init plan, the command reference, the upload document, the diff document or the VEX summary. |
 | `version` | Print the version, the cache folder and the age of each cached data source. |
 
 ## Exit codes

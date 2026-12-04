@@ -180,8 +180,9 @@ class DocsGeneratedTest {
     void thereIsAFragmentForTheRootAndEveryCommandWithoutSubcommands() {
         assertThat(files.keySet().stream().filter(name -> name.startsWith("commands/")))
                 .containsExactlyInAnyOrder("commands/witnyx.md", "commands/check.md", "commands/init.md",
-                        "commands/cache-update.md", "commands/schema.md", "commands/version.md", "commands/mcp.md",
-                        "commands/upload.md", "commands/diff.md");
+                        "commands/cache-update.md", "commands/vex-export.md", "commands/vex-import.md",
+                        "commands/schema.md", "commands/version.md", "commands/mcp.md", "commands/upload.md",
+                        "commands/diff.md");
     }
 
     @Test
@@ -221,7 +222,7 @@ class DocsGeneratedTest {
         assertThat(firstCells(section(text, "Options"))).containsExactly("`-h`, `--help`", "`-V`, `--version`",
                 "`--format`");
         assertThat(firstCells(section(text, "Subcommands")))
-                .containsExactly("`check`", "`diff`", "`upload`", "`init`", "`mcp`", "`cache`", "`schema`",
+                .containsExactly("`check`", "`diff`", "`upload`", "`init`", "`mcp`", "`cache`", "`vex`", "`schema`",
                         "`version`");
         assertThat(section(text, "Subcommands")).contains("| `cache` | Manage the cache of public data. |");
     }
@@ -289,7 +290,7 @@ class DocsGeneratedTest {
         }
 
         assertThat(hidden).contains("--osv-url", "--api-url");
-        assertThat(files.keySet()).filteredOn(name -> name.endsWith(".md")).hasSize(12);
+        assertThat(files.keySet()).filteredOn(name -> name.endsWith(".md")).hasSize(14);
         files.forEach((name, content) -> {
             if (name.endsWith(".md")) {
                 assertThat(content).as(name).doesNotContain(hidden);

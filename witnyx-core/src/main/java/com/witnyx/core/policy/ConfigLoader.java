@@ -46,7 +46,8 @@ public final class ConfigLoader {
     static final int MAX_BYTES = 256 * 1024;
     /** The config file read from the root of --repo-dir when --config is not given. */
     public static final String DEFAULT_FILE = ".witnyx.yml";
-    static final List<String> JUSTIFICATIONS = List.of("component_not_present", "vulnerable_code_not_present",
+    /** The five OpenVEX justifications an entry may give, as config-v1.json lists them. */
+    public static final List<String> JUSTIFICATIONS = List.of("component_not_present", "vulnerable_code_not_present",
             "vulnerable_code_not_in_execute_path", "vulnerable_code_cannot_be_controlled_by_adversary",
             "inline_mitigations_already_exist");
 

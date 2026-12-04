@@ -1,0 +1,50 @@
+---
+title: witnyx vex export
+description: Write the approved "not affected" assessments of .witnyx.yml that apply to the SBOM as an OpenVEX document, to publish with a release.
+---
+
+import { Content as VexExportReference } from '../../../../generated/commands/vex-export.md';
+
+`witnyx vex export` writes the approved "not affected" entries of `.witnyx.yml` as an OpenVEX v0.2.0 document, to publish with a release.
+It only reads and writes files: it makes no network request.
+
+- **Exported:** each entry that a check would apply: approved, with `approvedOn` today or earlier, not expired, and for a component in the software bill of materials (SBOM). Each becomes a `not_affected` statement about the product, with the matching SBOM components as its subcomponents.
+- **Left out, with the reason:** pending entries, expired ones, ones approved for a day in the future, and ones for a component the SBOM does not hold.
+- **Never exported:** `approvedBy` and `assessedBy`, which hold people's names and email addresses. The note is exported, as the statement's impact statement.
+
+The product is `--product`, a package URL or another absolute IRI, or else the package URL that the SBOM gives the product itself.
+`--author` names the person or organisation that speaks for the product; Witnyx cannot know who that is.
+
+An OpenVEX document needs at least one statement.
+When no approved entry applies, `export` writes no file, says so, and exits with code 0.
+
+## Examples
+
+With the SBOM that `witnyx check` would find and `.witnyx.yml` in the current folder:
+
+```sh
+witnyx vex export --author "Example Corp PSIRT" --output vex.openvex.json
+```
+
+With the SBOM, the configuration file and the product named:
+
+```sh
+witnyx vex export --author "Example Corp PSIRT" --output dist/vex.openvex.json --sbom target/bom.json --config security/witnyx.yml --product pkg:maven/com.example/my-app@2.4.1
+```
+
+The output lists each exported statement and each entry that was left out, then the file:
+
+```text
+exported CVE-2021-44228 for pkg:maven/org.apache.logging.log4j/log4j-core@2.14.1: vulnerable_code_not_in_execute_path
+left out CVE-2024-0001 for pkg:npm/%40angular/core: pending human review: approvedBy is empty
+wrote vex.openvex.json: 1 statement about pkg:maven/com.example/my-app@2.4.1
+next: Publish vex.openvex.json with the release
+next: Have a person review the pending entries in .witnyx.yml; approved entries are exported the next time
+```
+
+In agent mode, it prints the same as one JSON document, described by the [VEX summary schema](/reference/schemas/vex).
+An empty `--author`, a `--product` that is no package URL or IRI, or an SBOM without a package URL for the product and no `--product` stops it with [`WX-CONFIG`](/reference/errors#wx-config).
+
+**See also:** [Export and import VEX](/guides/vex) and [Mark a finding "not affected"](/guides/not-affected).
+
+<VexExportReference />

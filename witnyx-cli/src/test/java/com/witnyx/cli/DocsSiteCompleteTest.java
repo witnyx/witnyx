@@ -24,15 +24,17 @@ class DocsSiteCompleteTest {
     static final List<String> SLUGS = List.of(
             "",
             "install", "first-check", "ci/github-actions", "ci/gitlab", "ci/jenkins", "ci/docker", "build-from-source",
-            "guides/configure", "guides/fail-on", "guides/not-affected", "guides/compare-releases", "guides/offline",
-            "guides/agents", "guides/mcp",
+            "guides/configure", "guides/fail-on", "guides/not-affected", "guides/vex", "guides/compare-releases",
+            "guides/offline", "guides/agents", "guides/mcp",
             "findings/exploited", "findings/vulnerability", "findings/eol", "findings/quality", "findings/disclosure",
             "reference/commands", "reference/commands/check", "reference/commands/init",
-            "reference/commands/cache-update", "reference/commands/schema", "reference/commands/version",
+            "reference/commands/cache-update", "reference/commands/vex-export", "reference/commands/vex-import",
+            "reference/commands/schema", "reference/commands/version",
             "reference/commands/mcp", "reference/commands/upload", "reference/commands/diff",
             "config", "reference/exit-codes", "reference/errors", "reference/report-formats",
             "reference/schemas/report", "reference/schemas/error", "reference/schemas/config",
             "reference/schemas/init", "reference/schemas/help", "reference/schemas/upload", "reference/schemas/diff",
+            "reference/schemas/vex",
             "concepts/how-it-works", "concepts/eu-cyber-resilience-act", "concepts/privacy",
             "cloud");
 

@@ -108,6 +108,16 @@ The MCP server's `propose_not_affected` tool writes such an entry, and nothing e
 
 [Connect the MCP server](/guides/mcp) shows how to set up the server.
 
+## Publish assessments and import a supplier's
+
+`witnyx vex export` writes the approved entries as an OpenVEX document, to publish with a release: the people and tools that use your product can then read your assessments.
+The note of each entry is published with it, as the statement's impact statement; `approvedBy` and `assessedBy` are not.
+
+`witnyx vex import` reads a supplier's OpenVEX or CycloneDX VEX document and adds its "not affected" statements about the components you ship as pending entries, with the supplier in `assessedBy`.
+A person approves each one, as above: import never fills in `approvedBy` or `approvedOn`.
+
+[Export and import VEX](/guides/vex) shows both.
+
 ## What the report shows
 
 Here is a text report with two assessments: an approved one for an actively exploited vulnerability, which no longer counts for the failure rules, and one pending human review. The check passes, and the report keeps both as evidence:

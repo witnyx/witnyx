@@ -88,7 +88,21 @@ public final class SpdxJsonReader {
                 components,
                 dependencies,
                 tools,
-                SpdxJsonFacts.extract(root, rootRef, edges));
+                SpdxJsonFacts.extract(root, rootRef, edges),
+                rootPackage == null ? null : productPurl(rootPackage));
+    }
+
+    /** The first purl external reference of the product package that is a package URL, as written. */
+    private static String productPurl(JsonNode p) {
+        for (JsonNode ref : p.path("externalRefs")) {
+            if ("purl".equals(JsonFields.textOrNull(ref, "referenceType"))) {
+                String purl = Sbom.purlOrNull(JsonFields.textOrNull(ref, "referenceLocator"));
+                if (purl != null) {
+                    return purl;
+                }
+            }
+        }
+        return null;
     }
 
     private static Component component(JsonNode p) {

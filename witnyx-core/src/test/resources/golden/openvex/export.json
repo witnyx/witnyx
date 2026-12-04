@@ -1,0 +1,38 @@
+{
+  "@context" : "https://openvex.dev/ns/v0.2.0",
+  "@id" : "urn:uuid:64aeebd5-2cc0-391f-af79-932482351eb0",
+  "author" : "Acme GmbH <security@acme.example>",
+  "timestamp" : "2026-12-04T10:15:30Z",
+  "version" : 1,
+  "tooling" : "witnyx 1.2.3",
+  "statements" : [ {
+    "vulnerability" : {
+      "name" : "CVE-2021-44228"
+    },
+    "timestamp" : "2026-11-01T00:00:00Z",
+    "products" : [ {
+      "@id" : "pkg:maven/com.example/my-app@2.4.1",
+      "subcomponents" : [ {
+        "@id" : "pkg:maven/org.apache.logging.log4j/log4j-core@2.14.1"
+      }, {
+        "@id" : "pkg:maven/org.apache.logging.log4j/log4j-core@2.17.1"
+      } ]
+    } ],
+    "status" : "not_affected",
+    "justification" : "vulnerable_code_not_in_execute_path",
+    "impact_statement" : "We never log user-controlled input."
+  }, {
+    "vulnerability" : {
+      "name" : "GHSA-jfh8-c2jp-5v3q"
+    },
+    "timestamp" : "2026-11-01T00:00:00Z",
+    "products" : [ {
+      "@id" : "pkg:maven/com.example/my-app@2.4.1",
+      "subcomponents" : [ {
+        "@id" : "pkg:npm/lodash@4.17.20"
+      } ]
+    } ],
+    "status" : "not_affected",
+    "justification" : "vulnerable_code_not_in_execute_path"
+  } ]
+}

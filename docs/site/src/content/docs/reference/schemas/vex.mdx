@@ -1,0 +1,32 @@
+---
+title: VEX summary schema
+description: The JSON Schema of the summary that witnyx vex export and witnyx vex import print in agent mode, version 1.
+---
+
+import { Code } from '@astrojs/starlight/components';
+import schema from '../../../../generated/schemas/vex-v1.json?raw';
+
+The VEX summary schema describes what [`witnyx vex export`](/reference/commands/vex-export) and [`witnyx vex import`](/reference/commands/vex-import) print on standard output in agent mode.
+`command` says which one printed it.
+
+- `file` is the OpenVEX file that `export` writes, or the `.witnyx.yml` that `import` changes.
+- `written` says whether the file was written. `export` writes nothing when no approved entry applies, since an OpenVEX document needs at least one statement; `import` writes only with `--write`, and only when there is an entry to add.
+- `document` (export, when it wrote the file) holds the OpenVEX document's ID, author and product.
+- `source` (import) names the supplier's file, its format (`openvex` or `cyclonedx`), and its ID and author when it has them.
+- `statements` lists the exported statements, each with its `components`, or the entries that `import` adds or would add, each with its `component`, `assessedBy` and `expires`. Every imported entry is pending human review.
+- `skipped` lists each entry that `export` left out, or each statement that `import` skipped, with the `reason`.
+- `nextActions` lists what to do next, in order.
+
+Neither command approves an entry, and the summary never holds `approvedBy` or `approvedOn`.
+When a command cannot run, it prints the [error document](/reference/schemas/error) instead, with exit code 2.
+
+Its ID is `https://witnyx.dev/schemas/vex/v1.json`, and every summary names it in its `schema` field.
+`witnyx schema vex` prints the copy bundled with the tool:
+
+```console run exit="0" excerpt
+$ witnyx schema vex
+  "$id": "https://witnyx.dev/schemas/vex/v1.json",
+  "title": "Witnyx VEX summary, version 1",
+```
+
+<Code code={schema} lang="json" title="vex-v1.json" />

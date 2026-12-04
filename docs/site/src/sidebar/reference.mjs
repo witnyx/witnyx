@@ -8,6 +8,8 @@ export default [
       { label: 'diff', slug: 'reference/commands/diff' },
       { label: 'init', slug: 'reference/commands/init' },
       { label: 'cache update', slug: 'reference/commands/cache-update' },
+      { label: 'vex export', slug: 'reference/commands/vex-export' },
+      { label: 'vex import', slug: 'reference/commands/vex-import' },
       { label: 'schema', slug: 'reference/commands/schema' },
       { label: 'version', slug: 'reference/commands/version' },
       { label: 'mcp', slug: 'reference/commands/mcp' },
@@ -28,6 +30,7 @@ export default [
       { label: 'Command reference', slug: 'reference/schemas/help' },
       { label: 'Upload document', slug: 'reference/schemas/upload' },
       { label: 'Diff document', slug: 'reference/schemas/diff' },
+      { label: 'VEX summary', slug: 'reference/schemas/vex' },
     ],
   },
 ];

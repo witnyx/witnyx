@@ -19,6 +19,7 @@ class SpdxJsonReaderTest {
         assertThat(sbom.productName()).isEqualTo("com.github.example/my-app");
         assertThat(sbom.productVersion()).isNull();
         assertThat(sbom.rootRef()).isEqualTo("SPDXRef-com.github.example-my-app");
+        assertThat(sbom.productPurl()).isEqualTo("pkg:github/example/my-app");
         assertThat(sbom.tools()).containsExactly("protobom-v0.0.0", "GitHub.com-Dependency-Graph");
     }
 
@@ -116,6 +117,7 @@ class SpdxJsonReaderTest {
 
         assertThat(sbom.productName()).isNull();
         assertThat(sbom.rootRef()).isNull();
+        assertThat(sbom.productPurl()).isNull();
         assertThat(sbom.components()).extracting(Component::name).containsExactly("app", "a", "b");
     }
 

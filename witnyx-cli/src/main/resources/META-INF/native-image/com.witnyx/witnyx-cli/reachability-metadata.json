@@ -444,6 +444,215 @@
       ]
     },
     {
+      "type": "com.witnyx.cli.VexCommand",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.witnyx.cli.VexExportCommand",
+      "fields": [
+        {
+          "name": "agent"
+        },
+        {
+          "name": "author"
+        },
+        {
+          "name": "configFile"
+        },
+        {
+          "name": "output"
+        },
+        {
+          "name": "product"
+        },
+        {
+          "name": "repo"
+        },
+        {
+          "name": "sbom"
+        },
+        {
+          "name": "spec"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "com.witnyx.cli.Environment"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "com.witnyx.cli.VexImportCommand",
+      "fields": [
+        {
+          "name": "agent"
+        },
+        {
+          "name": "expires"
+        },
+        {
+          "name": "repo"
+        },
+        {
+          "name": "sbom"
+        },
+        {
+          "name": "spec"
+        },
+        {
+          "name": "vex"
+        },
+        {
+          "name": "write"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "com.witnyx.cli.Environment"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "com.witnyx.cli.VexSummary",
+      "methods": [
+        {
+          "name": "command",
+          "parameterTypes": []
+        },
+        {
+          "name": "document",
+          "parameterTypes": []
+        },
+        {
+          "name": "file",
+          "parameterTypes": []
+        },
+        {
+          "name": "nextActions",
+          "parameterTypes": []
+        },
+        {
+          "name": "schema",
+          "parameterTypes": []
+        },
+        {
+          "name": "skipped",
+          "parameterTypes": []
+        },
+        {
+          "name": "source",
+          "parameterTypes": []
+        },
+        {
+          "name": "statements",
+          "parameterTypes": []
+        },
+        {
+          "name": "written",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.witnyx.cli.VexSummary$Document",
+      "methods": [
+        {
+          "name": "author",
+          "parameterTypes": []
+        },
+        {
+          "name": "id",
+          "parameterTypes": []
+        },
+        {
+          "name": "product",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.witnyx.cli.VexSummary$Skipped",
+      "methods": [
+        {
+          "name": "component",
+          "parameterTypes": []
+        },
+        {
+          "name": "id",
+          "parameterTypes": []
+        },
+        {
+          "name": "reason",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.witnyx.cli.VexSummary$Source",
+      "methods": [
+        {
+          "name": "author",
+          "parameterTypes": []
+        },
+        {
+          "name": "file",
+          "parameterTypes": []
+        },
+        {
+          "name": "format",
+          "parameterTypes": []
+        },
+        {
+          "name": "id",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.witnyx.cli.VexSummary$Statement",
+      "methods": [
+        {
+          "name": "assessedBy",
+          "parameterTypes": []
+        },
+        {
+          "name": "component",
+          "parameterTypes": []
+        },
+        {
+          "name": "components",
+          "parameterTypes": []
+        },
+        {
+          "name": "expires",
+          "parameterTypes": []
+        },
+        {
+          "name": "id",
+          "parameterTypes": []
+        },
+        {
+          "name": "justification",
+          "parameterTypes": []
+        },
+        {
+          "name": "note",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
       "type": "com.witnyx.cli.mcp.McpCommand",
       "fields": [
         {
@@ -1134,6 +1343,99 @@
         },
         {
           "name": "version",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.witnyx.core.vex.OpenVexDocument",
+      "methods": [
+        {
+          "name": "author",
+          "parameterTypes": []
+        },
+        {
+          "name": "context",
+          "parameterTypes": []
+        },
+        {
+          "name": "id",
+          "parameterTypes": []
+        },
+        {
+          "name": "statements",
+          "parameterTypes": []
+        },
+        {
+          "name": "timestamp",
+          "parameterTypes": []
+        },
+        {
+          "name": "tooling",
+          "parameterTypes": []
+        },
+        {
+          "name": "version",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.witnyx.core.vex.OpenVexDocument$Product",
+      "methods": [
+        {
+          "name": "id",
+          "parameterTypes": []
+        },
+        {
+          "name": "subcomponents",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.witnyx.core.vex.OpenVexDocument$Statement",
+      "methods": [
+        {
+          "name": "impactStatement",
+          "parameterTypes": []
+        },
+        {
+          "name": "justification",
+          "parameterTypes": []
+        },
+        {
+          "name": "products",
+          "parameterTypes": []
+        },
+        {
+          "name": "status",
+          "parameterTypes": []
+        },
+        {
+          "name": "timestamp",
+          "parameterTypes": []
+        },
+        {
+          "name": "vulnerability",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.witnyx.core.vex.OpenVexDocument$Subcomponent",
+      "methods": [
+        {
+          "name": "id",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.witnyx.core.vex.OpenVexDocument$Vulnerability",
+      "methods": [
+        {
+          "name": "name",
           "parameterTypes": []
         }
       ]
