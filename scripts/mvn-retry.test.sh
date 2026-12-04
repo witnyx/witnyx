@@ -7,8 +7,10 @@ trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/bin"
 failures=0
 
-# The stand-in mvn reads one outcome per run from $work/plan (ok, download, metadata or test), counts its runs in
-# $work/runs and keeps its last arguments, one per line, in $work/args.
+# The stand-in mvn reads one outcome per run from $work/plan (ok, download, metadata, import, test or warned-test),
+# counts its runs in $work/runs and keeps its last arguments, one per line, in $work/args. import is CI's first
+# failure on HTTP 429 (run 47354715146); warned-test is a failing test in a run where Maven retried a download itself
+# and then got it.
 cat > "$work/bin/mvn" <<'EOF'
 #!/usr/bin/env bash
 runs=$(( $(cat "$STUB/runs" 2>/dev/null || echo 0) + 1 ))
@@ -18,7 +20,12 @@ case "$(sed -n "${runs}p" "$STUB/plan")" in
   ok) echo "[INFO] BUILD SUCCESS"; exit 0 ;;
   download) echo "[ERROR] Could not transfer artifact org.example:x:jar:1 from/to central (https://repo.maven.apache.org/maven2): Read timed out"; exit 1 ;;
   metadata) echo "[ERROR] Could not transfer metadata org.example:x/maven-metadata.xml from/to central: status code: 429"; exit 1 ;;
+  import) echo "[ERROR] Non-resolvable import POM: The following artifacts could not be resolved: org.example:bom:pom:1 (absent): Could not transfer artifact org.example:bom:pom:1 from/to central (https://repo.maven.apache.org/maven2): HTTP Status: 429 @ line 62, column 19"; exit 1 ;;
   test) echo "[ERROR] Tests run: 3, Failures: 1"; exit 1 ;;
+  warned-test)
+    echo "[WARNING] Could not transfer metadata /.meta/prefixes.txt from/to central (https://repo.maven.apache.org/maven2): HTTP Status: 429"
+    echo "[ERROR] Tests run: 3, Failures: 1"
+    exit 1 ;;
   *) echo "mvn stand-in: no outcome for run $runs"; exit 3 ;;
 esac
 EOF
@@ -46,7 +53,9 @@ expect() {
 expect 'a build that passes runs once' 0 1 ok
 expect 'a failed download runs Maven again' 0 2 download ok
 expect 'a failed metadata download runs Maven again' 0 3 metadata download ok
+expect 'an import POM that failed to download runs Maven again' 0 2 import ok
 expect 'a failing test is not run again' 1 1 test ok
+expect 'a failing test is not run again after a warning about a download' 1 1 warned-test ok
 expect 'a test that fails after a failed download is not run a third time' 1 2 download test ok
 expect 'downloads that keep failing stop after MVN_TRIES runs' 1 3 download download download ok
 
@@ -64,9 +73,9 @@ fi
 printf '%s\n' download ok > "$work/plan"
 rm -f "$work/runs"
 out=$(STUB="$work" MVN_RETRY_WAIT=0 PATH="$work/bin:$PATH" bash "$here/mvn-retry.sh" -B verify 2>&1)
-if printf '%s\n' "$out" | grep -q 'Could not transfer artifact' &&
-   printf '%s\n' "$out" | grep -q '^mvn-retry: Maven failed on a download in run 1 of 3; running it again in 0 s$' &&
-   printf '%s\n' "$out" | grep -q 'BUILD SUCCESS'; then
+if grep -q 'Could not transfer artifact' <<< "$out" &&
+   grep -q '^mvn-retry: Maven failed on a download in run 1 of 3; running it again in 0 s$' <<< "$out" &&
+   grep -q 'BUILD SUCCESS' <<< "$out"; then
   echo "ok   the log keeps Maven's output and says why Maven runs again"
 else
   echo "FAIL the log keeps Maven's output and says why Maven runs again"
