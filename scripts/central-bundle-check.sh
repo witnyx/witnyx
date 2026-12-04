@@ -1,15 +1,21 @@
 #!/usr/bin/env bash
-# Checks the Maven Central bundle before it is kept or uploaded (plan M8). The bundle must hold exactly: the parent
+# Checks the Maven Central bundle, or a Maven tree, before it is kept or uploaded (plans M8, M10). The bundle must hold exactly: the parent
 # POM; for witnyx-core and witnyx-cli the POM, the JAR, the sources JAR and the Javadoc JAR; witnyx-core's tests JAR;
 # and for each of those ten files its signature (.asc) and its four checksums (.md5, .sha1, .sha256, .sha512).
-#   scripts/central-bundle-check.sh ZIP VERSION
-# Exit codes: 0 as expected, 1 a file is missing or extra, 2 the zip cannot be read.
+#   scripts/central-bundle-check.sh ZIP|DIR VERSION
+# DIR is a folder holding com/witnyx/... (the unzipped bundle, or a downloaded tree).
+# Exit codes: 0 as expected, 1 a file is missing or extra, 2 the zip or folder cannot be read.
 set -euo pipefail
 
-zip=${1:?usage: central-bundle-check.sh ZIP VERSION}
-version=${2:?usage: central-bundle-check.sh ZIP VERSION}
+zip=${1:?usage: central-bundle-check.sh ZIP|DIR VERSION}
+version=${2:?usage: central-bundle-check.sh ZIP|DIR VERSION}
 
-if ! listed=$(unzip -Z1 "$zip" 2>/dev/null); then
+if [ -d "$zip" ]; then
+  if ! listed=$(cd "$zip" && { find com -type f 2>/dev/null || true; }); then
+    echo "central-bundle-check: cannot read $zip" >&2
+    exit 2
+  fi
+elif ! listed=$(unzip -Z1 "$zip" 2>/dev/null); then
   echo "central-bundle-check: cannot read $zip" >&2
   exit 2
 fi

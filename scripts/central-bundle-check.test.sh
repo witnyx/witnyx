@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
-# Tests scripts/central-bundle-check.sh with bundles made of empty files: bash scripts/central-bundle-check.test.sh
+# Tests scripts/central-bundle-check.sh (zips and folders) with bundles made of empty files: bash scripts/central-bundle-check.test.sh
 set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 failures=0
 
-# bundle NAME VERSION [DROP] [ADD]: zips the 60 files of VERSION into NAME.zip, without DROP and with ADD.
+# bundle NAME VERSION [DROP] [ADD]: writes the 60 files of VERSION into folder $work/dir/NAME and zips them into
+# $work/NAME.zip (a different name: unzip would find NAME.zip for NAME), without DROP and with ADD.
 bundle() {
   local name=$1 version=$2 drop=${3:-} add=${4:-} file suffix
-  rm -rf "${work:?}/${name:?}" && mkdir -p "$work/$name"
+  rm -rf "${work:?}/dir/${name:?}" && mkdir -p "$work/dir/$name"
   for file in \
     "witnyx-parent/$version/witnyx-parent-$version.pom" \
     "witnyx-core/$version/witnyx-core-$version.pom" \
@@ -22,13 +23,13 @@ bundle() {
     "witnyx-cli/$version/witnyx-cli-$version-sources.jar" \
     "witnyx-cli/$version/witnyx-cli-$version-javadoc.jar"; do
     for suffix in '' .asc .md5 .sha1 .sha256 .sha512; do
-      mkdir -p "$work/$name/com/witnyx/$(dirname "$file")"
-      : > "$work/$name/com/witnyx/$file$suffix"
+      mkdir -p "$work/dir/$name/com/witnyx/$(dirname "$file")"
+      : > "$work/dir/$name/com/witnyx/$file$suffix"
     done
   done
-  [ -z "$drop" ] || rm "$work/$name/$drop"
-  [ -z "$add" ] || : > "$work/$name/$add"
-  (cd "$work/$name" && zip -qr "../$name.zip" com)
+  [ -z "$drop" ] || rm "$work/dir/$name/$drop"
+  [ -z "$add" ] || : > "$work/dir/$name/$add"
+  (cd "$work/dir/$name" && zip -qr "../../$name.zip" com)
 }
 
 # expect NAME CODE MESSAGE ZIP VERSION: runs the check and compares the exit code and the output.
@@ -66,6 +67,16 @@ else
 fi
 printf 'not a zip' > "$work/broken.zip"
 expect 'an unreadable zip cannot be judged' 2 "central-bundle-check: cannot read $work/broken.zip" "$work/broken.zip" 0.1.0
+
+# The same cases on the folders the zips were made from.
+expect 'a complete folder passes' 0 "central-bundle-check: $work/dir/complete holds the 60 files of Witnyx 0.1.0" \
+  "$work/dir/complete" 0.1.0
+expect 'a folder with a missing signature fails' 1 \
+  'central-bundle-check: missing com/witnyx/witnyx-cli/0.1.0/witnyx-cli-0.1.0.jar.asc' "$work/dir/unsigned" 0.1.0
+expect 'a folder with an extra file fails' 1 \
+  'central-bundle-check: not expected com/witnyx/witnyx-cli/0.1.0/witnyx-cli-0.1.0-cyclonedx.json' "$work/dir/sbom" 0.1.0
+expect 'a folder that does not exist cannot be judged' 2 "central-bundle-check: cannot read $work/nowhere" \
+  "$work/nowhere" 0.1.0
 
 if [ "$failures" -gt 0 ]; then
   echo "central-bundle-check.test: $failures failed"
