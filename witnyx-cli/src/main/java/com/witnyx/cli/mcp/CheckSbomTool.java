@@ -21,6 +21,7 @@ import java.util.Arrays;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * {@code check_sbom} (Plan 5 ruling 8): the release security check through {@link CheckRun}, as an agent, with the v1
@@ -38,6 +39,8 @@ final class CheckSbomTool implements McpTool {
 
     private static final Set<String> ARGUMENTS = Set.of("sbom", "repoDir", "failOn", "offline", "timeoutSeconds");
     private static final String ARGUMENT_LIST = "sbom, repoDir, failOn, offline and timeoutSeconds";
+    /** The longest time budget an agent may ask for: ten minutes, five times the default --timeout. */
+    static final int MAX_TIMEOUT_SECONDS = 600;
     private static final String SCHEMA_HINT = "tools/list gives every argument of the tool and its type.";
 
     private static final Map<String, Object> INPUT_SCHEMA = schema("""
@@ -63,7 +66,8 @@ final class CheckSbomTool implements McpTool {
                 "timeoutSeconds": {
                   "type": "integer",
                   "minimum": 1,
-                  "description": "Time budget for the network requests, in seconds (default: the server's --timeout)."
+                  "maximum": 600,
+                  "description": "Time budget for the network requests, in seconds, at most 600 (default: the server's --timeout)."
                 }
               },
               "additionalProperties": false
@@ -113,17 +117,23 @@ final class CheckSbomTool implements McpTool {
 
     /**
      * Runs the check on {@code target} through {@link CheckRun}, keeps the report in the session's cache under the
-     * SBOM it checked, and returns it. Nothing is printed: in {@code mcp} mode standard output is JSON-RPC only. The
-     * cache keeps the report only if no {@code propose_not_affected} call changed the folder while the check ran
-     * (see {@link ReportCache}).
+     * SBOM it checked, with how the SBOM and {@code .witnyx.yml} stood before the check read them, and returns it.
+     * Nothing is printed: in {@code mcp} mode standard output is JSON-RPC only. The cache keeps the report only if no
+     * {@code propose_not_affected} call changed the folder while the check ran (see {@link ReportCache}).
      */
     static Report check(McpContext context, Target target, Caller caller, String failOn, boolean offline,
                         Duration timeout) {
         long generation = context.cache().generation(target.repoDir()); // before .witnyx.yml is read
+        // How the files stood before they were read: a change during the check makes the report stale too.
+        ReportCache.FileStamp config = ReportCache.FileStamp.of(ReportCache.configOf(target.repoDir()));
+        AtomicReference<ReportCache.FileStamp> sbom = new AtomicReference<>(
+                target.sbom() == null ? null : ReportCache.FileStamp.of(target.sbom()));
         CheckRun.Loaded loaded = CheckRun.load(new CheckRequest(target.source(), target.repoDir(), null, failOn, null,
-                null, null, false, offline, timeout, context.cacheDir(), context.feeds(), caller));
+                null, null, false, offline, timeout, context.cacheDir(), context.feeds(), caller),
+                found -> sbom.set(ReportCache.FileStamp.of(found)));
         Report report = loaded.run(context.clock());
-        context.cache().put(Path.of(loaded.sbomName()), target.repoDir(), generation, report);
+        context.cache().put(Path.of(loaded.sbomName()), target.repoDir(), generation,
+                new ReportCache.Basis(sbom.get(), config), report);
         return report;
     }
 
@@ -205,16 +215,20 @@ final class CheckSbomTool implements McpTool {
         return flag;
     }
 
-    /** A whole number of seconds, at least 1; {@code fallback} when it is left out or null. */
+    /**
+     * A whole number of seconds from 1 to {@link #MAX_TIMEOUT_SECONDS}; {@code fallback} when it is left out or null.
+     * The maximum keeps an agent from holding a check open for days (audit 2026-12-02); the operator's own --timeout
+     * has none.
+     */
     private static Duration seconds(Map<String, Object> arguments, String name, Duration fallback) {
         Object value = arguments.get(name);
         if (value == null) {
             return fallback;
         }
-        if (value instanceof Integer seconds && seconds >= 1) {
+        if (value instanceof Integer seconds && seconds >= 1 && seconds <= MAX_TIMEOUT_SECONDS) {
             return Duration.ofSeconds(seconds);
         }
-        throw invalid(name + " must be a whole number of seconds, at least 1.",
+        throw invalid(name + " must be a whole number of seconds from 1 to " + MAX_TIMEOUT_SECONDS + ".",
                 "For example 120, or leave " + name + " out to use the server's --timeout.");
     }
 

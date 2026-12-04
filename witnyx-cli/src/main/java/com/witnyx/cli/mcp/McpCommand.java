@@ -133,32 +133,36 @@ public final class McpCommand implements Callable<Integer> {
     }
 
     /**
-     * {@code root}, unless it is the file-system root, the user's home folder ({@code HOME}, or {@code USERPROFILE}
-     * on Windows, from the command's environment) or a folder that contains it, such as {@code /Users}, compared by
-     * real path. Without that variable only the file-system root is refused.
+     * {@code root}, unless it is the file-system root, the user's home folder or a folder that contains it, such as
+     * {@code /Users}, compared by real path. The home folder is {@code HOME} (or {@code USERPROFILE} on Windows) from
+     * the command's environment, and also the account's home folder as Java knows it ({@code user.home}), so a client
+     * that starts the server without the variable is refused too (audit 2026-12-02).
      */
     private Path repositoryRoot(Path root) {
         if (root.getParent() == null) {
             throw notARepository(root, "is the file-system root");
         }
-        Path home = homeFolder();
-        if (root.equals(home)) {
-            throw notARepository(root, "is the home folder");
-        }
-        if (home != null && home.startsWith(root)) {
-            throw notARepository(root, "contains the home folder");
+        for (String home : new String[] {
+                environment.variables().get(File.separatorChar == '\\' ? "USERPROFILE" : "HOME"),
+                System.getProperty("user.home")}) {
+            Path folder = realFolder(home);
+            if (root.equals(folder)) {
+                throw notARepository(root, "is the home folder");
+            }
+            if (folder != null && folder.startsWith(root)) {
+                throw notARepository(root, "contains the home folder");
+            }
         }
         return root;
     }
 
-    /** The real path of the user's home folder; null when the variable is unset or names no folder. */
-    private Path homeFolder() {
-        String home = environment.variables().get(File.separatorChar == '\\' ? "USERPROFILE" : "HOME");
-        if (home == null || home.isBlank()) {
+    /** The real path of {@code path}; null when it is unset, blank or names no folder. */
+    private static Path realFolder(String path) {
+        if (path == null || path.isBlank()) {
             return null;
         }
         try {
-            return Path.of(home).toRealPath();
+            return Path.of(path).toRealPath();
         } catch (IOException | InvalidPathException e) {
             return null;
         }

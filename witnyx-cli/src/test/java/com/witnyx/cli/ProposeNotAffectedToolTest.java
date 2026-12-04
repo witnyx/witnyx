@@ -331,6 +331,28 @@ class ProposeNotAffectedToolTest {
         assertThat(repo.resolve(".witnyx.yml")).doesNotExist();
     }
 
+    /**
+     * Audit 2026-12-02: the component must be one package URL, with nothing after it, and no field may be longer
+     * than a person can review.
+     */
+    @Test
+    void refusesAComponentWithMoreAfterItAndOverlongValues() throws IOException {
+        assertThat(refused(with("component", LOG4J + " and more")).path("message").asText())
+                .isEqualTo("component: '" + LOG4J + " and more' is not a package URL (pkg:type/namespace/name).");
+        assertThat(refused(with("id", "C".repeat(129))).path("message").asText())
+                .isEqualTo("id is longer than 128 characters.");
+        assertThat(refused(with("component", LOG4J + "x".repeat(512))).path("message").asText())
+                .isEqualTo("component is longer than 512 characters.");
+        assertThat(refused(with("assessedBy", "a".repeat(201))).path("message").asText())
+                .isEqualTo("assessedBy is longer than 200 characters.");
+        assertThat(refused(with("note", "n".repeat(2001))).path("message").asText())
+                .isEqualTo("note is longer than 2000 characters.");
+        assertThat(repo.resolve(".witnyx.yml")).doesNotExist();
+
+        assertThat(client.call("propose_not_affected", with("note", "n".repeat(2000))).path("isError").asBoolean())
+                .isFalse();
+    }
+
     @Test
     void repoDirMustStayInsideTheServersFolder() throws IOException {
         Path outside = Files.createDirectory(dir.resolve("outside"));

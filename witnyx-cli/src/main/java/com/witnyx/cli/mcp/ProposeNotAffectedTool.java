@@ -51,8 +51,17 @@ final class ProposeNotAffectedTool implements McpTool {
     private static final String ARGUMENTS_HINT =
             "The arguments are id, component, justification, expires and assessedBy, and optionally note and repoDir.";
     private static final Pattern DATE = Pattern.compile("[0-9]{4}-[0-9]{2}-[0-9]{2}");
-    /** The start of a package URL, as config-v1.json's component pattern requires it. */
-    private static final Pattern PURL = Pattern.compile("pkg:/*[A-Za-z0-9.+-]+/[^/\\s#?]");
+    /**
+     * A package URL: the start that config-v1.json's component pattern requires, then no white space to the end, so
+     * nothing can follow it (audit 2026-12-02).
+     */
+    private static final Pattern PURL = Pattern.compile("pkg:/*[A-Za-z0-9.+-]+/[^/\\s#?]\\S*");
+    /**
+     * The longest value of each text argument, in characters: far above real ones, short enough for a person to
+     * review (audit 2026-12-02).
+     */
+    private static final Map<String, Integer> MAX_LENGTH =
+            Map.of("id", 128, "component", 512, "assessedBy", 200, "note", 2000);
 
     /** What the tool returns: the entry, that it was written, where, and the diff. */
     @JsonPropertyOrder({"entry", "written", "file", "diff", "nextActions"})
@@ -79,6 +88,7 @@ final class ProposeNotAffectedTool implements McpTool {
     }
 
     @Override
+    @SuppressWarnings("unchecked")
     public McpSchema.Tool definition() {
         Map<String, Object> properties = new LinkedHashMap<>();
         properties.put("id", text("The vulnerability ID, for example a CVE ID. A finding matches it, or one of its "
@@ -94,6 +104,7 @@ final class ProposeNotAffectedTool implements McpTool {
         properties.put("note", text("Optional: a short reason a person can check."));
         properties.put("repoDir", text("Optional: the repository folder, inside the folder the server was started "
                 + "for (default: that folder). A relative path is taken from that folder."));
+        MAX_LENGTH.forEach((name, max) -> ((Map<String, Object>) properties.get(name)).put("maxLength", max));
         Map<String, Object> schema = new LinkedHashMap<>();
         schema.put("type", "object");
         schema.put("properties", properties);
@@ -187,11 +198,20 @@ final class ProposeNotAffectedTool implements McpTool {
         if (!(value instanceof String text)) {
             throw invalid(name + " must be text.", ARGUMENTS_HINT);
         }
-        return text.isBlank() ? null : text.strip();
+        if (text.isBlank()) {
+            return null;
+        }
+        String stripped = text.strip();
+        Integer max = MAX_LENGTH.get(name);
+        if (max != null && stripped.length() > max) {
+            throw invalid(name + " is longer than " + max + " characters.",
+                    "Shorten it: a person reviews every entry, and the reason fits in a few sentences.");
+        }
+        return stripped;
     }
 
     private static Purl component(String text) {
-        if (PURL.matcher(text).lookingAt()) {
+        if (PURL.matcher(text).matches()) {
             var purl = Purl.tryParse(text);
             if (purl.isPresent()) {
                 return purl.get();

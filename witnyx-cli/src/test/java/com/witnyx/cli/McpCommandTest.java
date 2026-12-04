@@ -225,6 +225,24 @@ class McpCommandTest {
         }
     }
 
+    /**
+     * Audit 2026-12-02: a client may start the server with no HOME at all. The account's home folder, as Java knows
+     * it, is refused then too. Nothing is read or written before the refusal.
+     */
+    @Test
+    void withoutTheVariableTheAccountsHomeFolderIsStillRefused() throws IOException {
+        Path home = Path.of(System.getProperty("user.home")).toRealPath();
+        try (CliHarness cli = new CliHarness(dir)) {
+            CliHarness.Run run = cli.run(CliHarness.env(Map.of()), "mcp",
+                    "--repo-dir", home.toString(), "--cache-dir", dir.resolve("cache").toString());
+
+            assertThat(run.exitCode()).isEqualTo(2);
+            assertThat(run.err().lines().toList()).containsExactly(
+                    "error WX-CONFIG: witnyx mcp needs a repository folder; " + home + " is the home folder.",
+                    "hint: Pass --repo-dir with the repository the agent works on.");
+        }
+    }
+
     /** The working folder of a client that starts servers in the file-system root, or --repo-dir naming it. */
     @Test
     void theFileSystemRootIsRefusedAsTheRoot() throws IOException {
