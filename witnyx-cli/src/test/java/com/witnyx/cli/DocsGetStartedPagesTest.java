@@ -224,7 +224,7 @@ class DocsGetStartedPagesTest {
     void theInstallPageNamesTheMavenCentralCoordinatesAndTheReleaseKey() {
         String install = DocsSite.read(DocsSite.page("install"));
         assertThat(install).contains("## Maven Central", "com.witnyx:witnyx-cli",
-                "gpg --verify witnyx-cli-0.4.1.jar.asc witnyx-cli-0.4.1.jar");
+                "gpg --verify witnyx-cli-0.4.2.jar.asc witnyx-cli-0.4.2.jar");
         assertThat(install).containsPattern("release key, `[0-9A-F]{40}`");
     }
 

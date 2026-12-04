@@ -28,7 +28,7 @@ jobs:
       security-events: write # upload the SARIF report to code scanning
       actions: read # the SARIF upload needs it in a private repository
     env:
-      WITNYX_VERSION: 0.4.1
+      WITNYX_VERSION: 0.4.2
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
