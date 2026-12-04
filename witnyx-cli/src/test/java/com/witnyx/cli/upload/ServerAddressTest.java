@@ -39,6 +39,7 @@ class ServerAddressTest {
             "https://witnyx.example.com,       https://witnyx.example.com/api/v1/deploys",
             "https://witnyx.example.com/,      https://witnyx.example.com/api/v1/deploys",
             "HTTPS://witnyx.example.com:8443,  https://witnyx.example.com:8443/api/v1/deploys",
+            "https://witnyx.example.com:65535,  https://witnyx.example.com:65535/api/v1/deploys",
             "https://10.0.0.5,                 https://10.0.0.5/api/v1/deploys",
             "http://127.0.0.1:8080,            http://127.0.0.1:8080/api/v1/deploys",
             "http://127.9.9.9,                 http://127.9.9.9/api/v1/deploys",
@@ -65,7 +66,11 @@ class ServerAddressTest {
             "server.example.com,                         address",
             "https://,                                   address",
             "::not a url::,                              address",
-            "https://under_score.example,                address"})
+            "https://under_score.example,                address",
+            "https://server.example.com:65536,           address",
+            "https://server.example.com:99999,           address",
+            "https://server.example.com:0,               address",
+            "http://127.0.0.1:99999,                     address"})
     void refusesWhatBreaksTheRule(String given, String kind) {
         UploadFailure failure = catchThrowableOfType(UploadException.class,
                 () -> ServerAddress.endpoint(given, Map.of())).failure();

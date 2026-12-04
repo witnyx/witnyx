@@ -341,12 +341,10 @@ public final class UploadClient implements AutoCloseable {
 
     /** Whether an {@link SSLException} is anywhere in the chain of causes. */
     private static boolean tls(Throwable cause) {
-        for (Throwable t = cause; t != null; t = t.getCause()) {
+        Throwable t = cause;
+        for (int links = 0; t != null && links < 32; links++, t = t.getCause()) {
             if (t instanceof SSLException) {
                 return true;
-            }
-            if (t.getCause() == t) {
-                break;
             }
         }
         return false;

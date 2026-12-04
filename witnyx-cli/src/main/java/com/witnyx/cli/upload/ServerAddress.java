@@ -49,7 +49,8 @@ public final class ServerAddress {
             throw notAnAddress(source);
         }
         String scheme = base.getScheme() == null ? null : base.getScheme().toLowerCase(Locale.ROOT);
-        if (!"http".equals(scheme) && !"https".equals(scheme) || base.getHost() == null) {
+        boolean portOutOfRange = base.getPort() != -1 && (base.getPort() < 1 || base.getPort() > 65535);
+        if ((!"http".equals(scheme) && !"https".equals(scheme)) || base.getHost() == null || portOutOfRange) {
             throw notAnAddress(source);
         }
         if (base.getRawUserInfo() != null) {

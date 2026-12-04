@@ -64,7 +64,7 @@ final class UploadCommand implements Callable<Integer> {
     /** Ruling 8's note for a 201 whose answer could not be read. */
     static final String UNREADABLE = "The service recorded the upload, but its answer could not be read.";
 
-    /** Ruling 11's memory sentence for a failure that is not remembered: no_key and bad_input. */
+    /** Ruling 11's memory sentence for a failure that is not remembered: no_server, no_key and bad_input. */
     static final String NOT_REMEMBERED = "This failure is not remembered: it was found before the key, --env and "
             + "--event it would be filed under were all accepted.";
 
@@ -173,7 +173,8 @@ final class UploadCommand implements Callable<Integer> {
 
     /**
      * Steps 2 to 8 of interface 6, in order. A failure found before the request is thrown as UploadException. A blank
-     * {@code --sbom}, {@code --report}, {@code --env} or {@code --commit} counts as not given (ruling 1).
+     * {@code --api-url} (the variable is used then), {@code --sbom}, {@code --report}, {@code --env} or
+     * {@code --commit} counts as not given (ruling 1).
      */
     private void upload() {
         deadline = Deadline.after(budget(), clock);
