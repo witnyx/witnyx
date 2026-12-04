@@ -4,12 +4,13 @@ description: What exit codes 0, 1 and 2 mean for each witnyx command, and how in
 ---
 
 Every `witnyx` command exits with 0, 1 or 2.
-Only `check` exits with 1, and only `check` and `upload` give the codes a meaning of their own:
+Only `check` exits with 1, and only `check`, `diff` and `upload` give the codes a meaning of their own:
 
 | Command | 0 | 1 | 2 |
 |---|---|---|---|
 | `check` | The check ran, and no `--fail-on` rule triggered. | The check ran, and a `--fail-on` rule triggered. | The check could not run, or it was incomplete and `--strict` was set. |
 | `upload` | The service recorded the upload, or it did not and `--require-upload` was not given. | Never. | The service did not record the upload and `--require-upload` was given, or the arguments could not be parsed. |
+| `diff` | Compared the two sides, whatever changed. | Never. | Could not compare: a usage error, a file that could not be read, or nothing that both sides have. |
 | `init`, `cache update`, `schema`, `version`, `mcp` | Done. | Never. | Could not run: a usage error, an input error or a failed download. |
 
 Each [command's page](/reference/commands) lists its exit codes too, from the same reference as `--help --format json`.
@@ -30,6 +31,9 @@ The report says so: read `result.status` in the JSON report, or the `[INCOMPLETE
 
 For `upload`, 0 also covers an upload that the service did not record, because a failed upload never blocks a deploy unless `--require-upload` is given.
 Read the warning on standard error, or `status` in the upload document.
+
+For `diff`, 0 means that the two sides were compared, whether or not anything changed.
+Read `changed` in the [diff document](/reference/schemas/diff), or the output, to know what did.
 
 ## Exit code 1
 

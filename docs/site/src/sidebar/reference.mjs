@@ -5,6 +5,7 @@ export default [
     items: [
       { label: 'All commands', slug: 'reference/commands' },
       { label: 'check', slug: 'reference/commands/check' },
+      { label: 'diff', slug: 'reference/commands/diff' },
       { label: 'init', slug: 'reference/commands/init' },
       { label: 'cache update', slug: 'reference/commands/cache-update' },
       { label: 'schema', slug: 'reference/commands/schema' },
@@ -26,6 +27,7 @@ export default [
       { label: 'Init plan', slug: 'reference/schemas/init' },
       { label: 'Command reference', slug: 'reference/schemas/help' },
       { label: 'Upload document', slug: 'reference/schemas/upload' },
+      { label: 'Diff document', slug: 'reference/schemas/diff' },
     ],
   },
 ];

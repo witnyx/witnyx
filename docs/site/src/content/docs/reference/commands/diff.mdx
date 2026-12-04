@@ -1,0 +1,110 @@
+---
+title: witnyx diff
+description: Compare two software bills of materials, two check reports, or both, and see what changed between two releases.
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { Content as DiffReference } from '../../../../generated/commands/diff.md';
+import diffText from '../../../../generated/examples/diff-text.txt?raw';
+import diffMarkdown from '../../../../generated/examples/diff-markdown.md?raw';
+
+`witnyx diff` compares two releases: the old one and the new one.
+Each side is a software bill of materials (SBOM), a report that `witnyx check` wrote with `--output json=FILE`, or both.
+It shows:
+
+- the components added, removed and updated, and the components whose licences changed, when both sides have an SBOM;
+- the findings that are new, the ones that are gone, and the ones whose status changed, when both sides have a report;
+- the change in SBOM quality: the completeness score and the EU legal minimum.
+
+`diff` reads only the files.
+It makes no network request and reads no cache, so it gives the same answer on every machine and on every day.
+It exits with 0 whenever it compared the files, whatever changed, and with 2 when it could not; never with 1.
+To fail a build on a finding, use [`witnyx check`](/reference/commands/check) and its `--fail-on` rules.
+
+## Examples
+
+Two SBOMs, the old one first:
+
+```console run exit="0" sbom="cyclonedx-1.6-minimal.json" old-sbom="cyclonedx-1.6-previous.json"
+$ witnyx diff old-bom.json bom.json
+Witnyx diff — my-app 2.4.0 → 2.4.1
+Old: old-bom.json (CycloneDX 1.6, 3 components)
+New: bom.json (CycloneDX 1.6, 3 components)
+
+Components: 1 added, 1 removed, 2 updated, 1 licence change
+  Added
+    nested-lib 1.0.0
+  Removed
+    pkg:npm/left-pad 1.3.0 (MIT)
+  Updated
+    pkg:maven/org.apache.logging.log4j/log4j-core 2.14.0 → 2.14.1
+    pkg:npm/%40angular/core 16.2.0 → 17.0.0
+  Licence changed
+    pkg:npm/%40angular/core MIT → MIT OR Apache-2.0
+
+Completeness 21 → 21 (bsi-tr-03183-2@2.1.0) · EU legal minimum pass → pass
+  Both SBOMs scored by this version of Witnyx. Our reading of the EU Cyber Resilience Act; not legal advice.
+```
+
+An SBOM and a report on each side, with `--old` and `--new` given twice, and the diff also written as Markdown for a pull-request comment:
+
+```sh
+witnyx diff --old release-2.4.0/bom.json --old release-2.4.0/witnyx-report.json --new bom.json --new witnyx-report.json --output markdown=witnyx-diff.md
+```
+
+```console run exit="0" sbom="cyclonedx-1.6-minimal.json" old-sbom="cyclonedx-1.6-previous.json" excerpt
+$ witnyx diff --old old-bom.json --new bom.json --output markdown=witnyx-diff.md
+Witnyx diff — my-app 2.4.0 → 2.4.1
+Components: 1 added, 1 removed, 2 updated, 1 licence change
+```
+
+The order of the files on one side does not matter: `diff` tells an SBOM from a report by its content.
+With an SBOM and a report on both sides, the output has every part:
+
+<Code code={diffText} lang="text" title="An SBOM and a report on each side" />
+
+One file is not enough:
+
+```console run exit="2" stream="err" sbom="cyclonedx-1.6-minimal.json"
+$ witnyx diff bom.json
+error WX-CONFIG: diff needs two sides: the old one and the new one.
+hint: Give the old file, then the new one: witnyx diff OLD NEW. For an SBOM and a report on each side, use --old OLD-SBOM --old OLD-REPORT --new NEW-SBOM --new NEW-REPORT.
+```
+
+## What it compares
+
+**Components** are matched by their package URL without the version, or by name when a component has no package URL.
+A component on both sides whose versions differ is updated; one on a single side is added or removed.
+Its licences are compared even when its version stayed the same.
+The CycloneDX and SPDX readers take licences from different fields, so comparing a CycloneDX SBOM with an SPDX one can show licence changes that come only from the format.
+
+**Findings** are matched by their kind, their ID and their component.
+`diff` lists the new, gone and changed findings of every kind but ordinary vulnerabilities: actively exploited vulnerabilities, known malicious packages, end of life, SBOM quality and disclosure.
+A report lists at most five ordinary vulnerabilities, so `diff` compares them by their count per severity, and lists one only when both reports list it and its status changed.
+A finding is as it was when its report was written: "new" means new since the old report, not caused by the change between the two releases.
+To see what the new release's components have today, run `witnyx check` on its SBOM.
+
+**Quality** is scored again, by this version of Witnyx, when both sides have an SBOM, so the two scores are comparable.
+With reports only, `diff` shows the score that each report gave its SBOM, which may come from different versions of Witnyx.
+
+When one side has a file that the other lacks, `diff` compares what both have and says in a note what it could not compare.
+When the two sides have nothing in common, such as an SBOM on one side and only a report on the other, it stops with `WX-CONFIG` and exit code 2.
+
+`diff` says what changed between two files.
+It does not say whether a change is a substantial modification under the EU Cyber Resilience Act: that is a legal call.
+
+## Output
+
+Standard output gets the text above.
+`--output FORMAT=PATH` also writes the diff to a file, as `text`, `markdown` or `json`; `html` and `sarif` are refused.
+The Markdown lists at most 50 rows in each table, then how many more there are, so that a pull-request comment stays within GitHub's limit; the text and the JSON list every row.
+The diff above, as Markdown:
+
+<Code code={diffMarkdown} lang="md" title="witnyx-diff.md" />
+
+In agent mode, standard output carries the [diff document](/reference/schemas/diff) instead, and every line on standard error starts with `witnyx: `.
+When the files cannot be compared, the [error document](/reference/schemas/error) takes its place, on standard output in agent mode and in every file that `--output json=PATH` names.
+
+**See also:** [Compare two releases](/guides/compare-releases) for keeping the files of each release, and [Exit codes](/reference/exit-codes).
+
+<DiffReference />

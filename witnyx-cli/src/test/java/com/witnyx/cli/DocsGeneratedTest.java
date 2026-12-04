@@ -181,7 +181,7 @@ class DocsGeneratedTest {
         assertThat(files.keySet().stream().filter(name -> name.startsWith("commands/")))
                 .containsExactlyInAnyOrder("commands/witnyx.md", "commands/check.md", "commands/init.md",
                         "commands/cache-update.md", "commands/schema.md", "commands/version.md", "commands/mcp.md",
-                        "commands/upload.md");
+                        "commands/upload.md", "commands/diff.md");
     }
 
     @Test
@@ -221,7 +221,8 @@ class DocsGeneratedTest {
         assertThat(firstCells(section(text, "Options"))).containsExactly("`-h`, `--help`", "`-V`, `--version`",
                 "`--format`");
         assertThat(firstCells(section(text, "Subcommands")))
-                .containsExactly("`check`", "`upload`", "`init`", "`mcp`", "`cache`", "`schema`", "`version`");
+                .containsExactly("`check`", "`diff`", "`upload`", "`init`", "`mcp`", "`cache`", "`schema`",
+                        "`version`");
         assertThat(section(text, "Subcommands")).contains("| `cache` | Manage the cache of public data. |");
     }
 
@@ -288,7 +289,7 @@ class DocsGeneratedTest {
         }
 
         assertThat(hidden).contains("--osv-url", "--api-url");
-        assertThat(files.keySet()).filteredOn(name -> name.endsWith(".md")).hasSize(10);
+        assertThat(files.keySet()).filteredOn(name -> name.endsWith(".md")).hasSize(12);
         files.forEach((name, content) -> {
             if (name.endsWith(".md")) {
                 assertThat(content).as(name).doesNotContain(hidden);
@@ -326,7 +327,9 @@ class DocsGeneratedTest {
                 "examples/text-failing.txt", "examples/text-passing.txt", "examples/text-incomplete.txt",
                 "examples/text-assessed.txt",
                 "examples/markdown-failing.md", "examples/html-failing.html", "examples/json-failing.json",
-                "examples/sarif-failing.sarif.json");
+                "examples/sarif-failing.sarif.json", "examples/diff-text.txt", "examples/diff-markdown.md",
+                "examples/diff-json.json");
+        assertThat(files.get("examples/diff-text.txt")).isEqualTo(TestResources.text("/golden/diff/full.txt"));
     }
 
     @Test

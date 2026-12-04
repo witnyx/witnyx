@@ -5,13 +5,14 @@ description: Every witnyx command in one table, what each one is for, and the op
 
 import { Content as RootReference } from '../../../../generated/commands/witnyx.md';
 
-`witnyx` has seven commands.
-`check` runs the release security check on a software bill of materials (SBOM).
+`witnyx` has eight commands.
+`check` runs the release security check on a software bill of materials (SBOM), and `diff` compares two releases.
 The others set up a repository, keep the cache of public data, print schemas and the version, serve coding agents, and send records to the hosted service.
 
 | Command | What it does |
 |---|---|
 | [`witnyx check`](/reference/commands/check) | Runs the release security check on an SBOM, prints the report and sets the exit code. |
+| [`witnyx diff`](/reference/commands/diff) | Compares two SBOMs, two check reports, or both, and shows what changed between two releases. |
 | [`witnyx init`](/reference/commands/init) | Creates `.witnyx.yml`, a `SECURITY.md` template and a GitHub workflow, and never changes a file that exists. |
 | [`witnyx cache update`](/reference/commands/cache-update) | Downloads CISA KEV, ENISA's exploited list and endoflife.date into the cache, for offline checks. |
 | [`witnyx schema`](/reference/commands/schema) | Prints the JSON Schema of a Witnyx document. |

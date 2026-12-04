@@ -1,7 +1,7 @@
 import type { APIRoute, GetStaticPaths } from 'astro';
 import { SCHEMA_KINDS } from '../../../../scripts/shared.mjs';
 
-// The six JSON Schemas at /schemas/<kind>/v1.json, byte for byte the files DocsGenerator writes. Their $id is
+// The seven JSON Schemas at /schemas/<kind>/v1.json, byte for byte the files DocsGenerator writes. Their $id is
 // https://witnyx.dev/schemas/<kind>/v1.json; the website redirects /schemas/* there to here (M4b, M5).
 const SCHEMAS = import.meta.glob<string>('../../../generated/schemas/*-v1.json', {
   query: '?raw',

@@ -30,7 +30,7 @@ To see which version is installed, run `witnyx version` (or `witnyx --version`).
 
 In agent mode:
 
-- Standard output carries exactly one JSON document: the report, or the error document when the check cannot run. `upload` prints its own document instead (see "Uploading to the hosted service"). Invalid arguments to `check`, `init` and `upload` also give the error document. Put `--agent` after the command name (`witnyx check --agent ...`), because errors before the command name (for example a misspelled command) print picocli's text.
+- Standard output carries exactly one JSON document: the report, or the error document when the check cannot run. `diff` and `upload` print their own documents instead (see "Comparing two releases" and "Uploading to the hosted service"). Invalid arguments to `check`, `diff`, `init` and `upload` also give the error document. Put `--agent` after the command name (`witnyx check --agent ...`), because errors before the command name (for example a misspelled command) print picocli's text.
 - Standard error carries short progress lines that start with `witnyx: `. There is no colour and no prompt.
 - JSON on standard output is ASCII only; any JSON parser reads it.
 
@@ -86,6 +86,24 @@ witnyx version
 witnyx check --agent --offline
 ```
 
+### Comparing two releases
+
+`witnyx diff` compares two SBOMs, two reports that `check` wrote with `--output json=FILE`, or both: the old release first, then the new one. It reads only the files, with no network request.
+
+```bash
+witnyx diff --agent <old-sbom-file> <new-sbom-file>
+witnyx diff --agent --old "last-release/bom.json" --old "last-release/witnyx-report.json" --new "bom.json" --new "witnyx-report.json"
+```
+
+In agent mode, standard output carries the diff document; `witnyx schema diff` prints its schema.
+
+- `changed` says whether anything differs. `components` (when both sides have an SBOM) lists `added`, `removed`, `updated` and `licenceChanges`. `findings` (when both have a report) lists `new`, `gone` and `statusChanged`, and `vulnerabilities` holds the counts per severity. `quality` compares the completeness score and the EU legal minimum.
+- `notes` says what could not be compared, for example when only one side has a report. Tell the user the notes.
+- A report lists at most five ordinary vulnerabilities, so `diff` compares them by count only. A finding is as it was when its report was written: "new" means new since the old report, not caused by the change. To know what the new release's components have today, run `check` on its SBOM.
+- A diff does not show whether a release is a substantial modification under the EU Cyber Resilience Act; that is a legal call. Do not tell the user it is or is not one.
+
+The exit code is 0 whenever the files were compared, whatever changed, and 2 when they could not be; standard output then carries the error document. `diff` never exits 1.
+
 ### Uploading to the hosted service
 
 `witnyx upload` sends an SBOM, and the report that `check` wrote for it, to the hosted Witnyx service, which records the deploy. Run it only when the user asks: it sends the SBOM and the report off the machine. No other command contacts the service. [docs/upload-contract-v1.md](docs/upload-contract-v1.md) lists exactly what is sent.
@@ -121,6 +139,7 @@ The JSON documents have versioned schemas. `witnyx schema` prints the bundled co
 | `init` plan | `https://witnyx.dev/schemas/init/v1.json` |
 | Command reference | `https://witnyx.dev/schemas/help/v1.json` |
 | Upload document | `https://witnyx.dev/schemas/upload/v1.json` |
+| Diff document | `https://witnyx.dev/schemas/diff/v1.json` |
 
 `--help --format json` prints a machine-readable reference of any command: its options, parameters, subcommands and exit codes.
 
@@ -128,6 +147,7 @@ The JSON documents have versioned schemas. `witnyx schema` prints the bundled co
 witnyx schema report
 witnyx schema init
 witnyx schema upload
+witnyx schema diff
 witnyx check --help --format json
 witnyx upload --help --format json
 witnyx cache update --help --format json
@@ -168,7 +188,7 @@ Every tool returns one text item that holds a JSON document. A wrong argument is
 | `check_sbom` | All optional: `sbom` (a path; without it, the SBOM is found in `repoDir` as `check` finds it), `repoDir`, `failOn` (as `--fail-on`), `offline`, `timeoutSeconds` | The report. `result.exitCode` means what the exit code of `check` means; a triggered rule is not a tool error. |
 | `explain_finding` | `id` (required), `sbom`, `repoDir` | `id`, as given, and `findings`: every finding with that ID, in any letter case (one CVE can affect several components), each with an explanation of its kind, its `fix`, its `docsUrl` and the next actions that name its component. Also the report's `agentNotes`, and its `regulatoryNote` when a match is actively exploited. It uses the report of this session's last `check_sbom` call for the same SBOM and folder, and runs the check when there is none or when `propose_not_affected` has changed that folder's `.witnyx.yml` since. An unknown ID is a tool error. |
 | `propose_not_affected` | Required: `id`, `component`, `justification`, `expires`, `assessedBy`. Optional: `note`, `repoDir` | Adds one pending entry to `.witnyx.yml`, and returns the entry, `"written": true`, the file, a unified diff and `nextActions`, which asks you to have the user review the entry. |
-| `get_report_schema` | `name`: `report` (the default), `error`, `config`, `init`, `help` or `upload` | That JSON Schema. |
+| `get_report_schema` | `name`: `report` (the default), `error`, `config`, `init`, `help`, `upload` or `diff` | That JSON Schema. |
 
 A report from `check_sbom` is the report of agent mode: `caller.type` is `agent` and `caller.detectedBy` is `mcp`. It carries `agentNotes` and, when one applies, `regulatoryNote`. Follow the notes, and relay `regulatoryNote.text` verbatim.
 
@@ -220,7 +240,7 @@ for test in scripts/*.test.sh; do bash "$test"; done
 - Write the failing test first (JUnit Jupiter and AssertJ), then the code.
 - Tests never use the network: use `StubHttpServer` and `@TempDir`. CLI tests pass their own `Environment`, so the developer's variables never change a result.
 - Renderer output is checked against golden files. After an intended change, regenerate them with `-Dwitnyx.golden.update=true`, then read the diff: it may contain only the change you meant.
-- A change to the JSON shape of the report, the error document, `.witnyx.yml`, the `init` plan, the command reference or the upload document updates its schema in `witnyx-core/src/main/resources/com/witnyx/core/schemas/` in the same commit.
+- A change to the JSON shape of the report, the error document, `.witnyx.yml`, the `init` plan, the command reference, the upload document or the diff document updates its schema in `witnyx-core/src/main/resources/com/witnyx/core/schemas/` in the same commit.
 - `Report.SCHEMA` and `UploadRules.REPORT_SCHEMA` are a contract with the cloud service's `ReportCheck.SCHEMA_V1`: the same string in two repositories, changed only together with it. Once a CLI has been released, a new report identifier needs a new `uploadVersion` (see `docs/upload-contract-v1.md`).
 - The design is in `docs/specs/`. The plans, spikes and follow-ups written before 2026-12-01 are in the archived source that `docs/HISTORY.md` names; read them there for the reasons behind the code.
 

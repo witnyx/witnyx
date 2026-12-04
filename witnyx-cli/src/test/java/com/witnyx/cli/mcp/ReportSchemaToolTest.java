@@ -80,7 +80,7 @@ class ReportSchemaToolTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"report", "error", "config", "init", "help", "upload"})
+    @ValueSource(strings = {"report", "error", "config", "init", "help", "upload", "diff"})
     void returnsEachSchemaExactlyAsBundled(String name) {
         JsonNode result = client.call("get_report_schema", Map.of("name", name));
 
@@ -107,7 +107,7 @@ class ReportSchemaToolTest {
 
         assertThat(error.path("code").asText()).isEqualTo("WX-CONFIG");
         assertThat(error.path("message").asText()).isEqualTo("Unknown schema 'nope'.");
-        assertThat(error.path("hint").asText()).isEqualTo("Use one of: report, error, config, init, help, upload.");
+        assertThat(error.path("hint").asText()).isEqualTo("Use one of: report, error, config, init, help, upload, diff.");
         assertThat(error.path("retryable").asBoolean()).isFalse();
     }
 
@@ -130,7 +130,7 @@ class ReportSchemaToolTest {
         assertThat(error.path("code").asText()).isEqualTo("WX-CONFIG");
         assertThat(error.path("message").asText()).isEqualTo("get_report_schema has no argument 'format'.");
         assertThat(error.path("hint").asText())
-                .isEqualTo("Its only argument is name. Use one of: report, error, config, init, help, upload.");
+                .isEqualTo("Its only argument is name. Use one of: report, error, config, init, help, upload, diff.");
     }
 
     /** A bidi control in the argument comes back in the error message, as an escape on the wire. */

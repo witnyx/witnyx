@@ -62,6 +62,7 @@ Register the server with the absolute path of the repository. Its tools read and
 
 - What failed, why, and the next actions. Offer to make the upgrades that `fix` names.
 - A pass means only that the failure rule did not trigger for this SBOM. Say exactly that.
+- Before a release, if the last release's SBOM and report are at hand, `witnyx diff --agent --old <old-sbom-file> --old <old-report-file> --new <sbom-file> --new <report-file>` shows what changed since then. A diff never shows whether a release is a substantial modification: do not say it does.
 
 ## Never
 

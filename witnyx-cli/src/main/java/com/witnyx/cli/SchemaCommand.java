@@ -15,19 +15,19 @@ import java.util.Locale;
 import java.util.concurrent.Callable;
 
 /**
- * {@code witnyx schema [report|error|config|init|help|upload]}: prints a bundled JSON Schema unchanged (spec §9,
+ * {@code witnyx schema [report|error|config|init|help|upload|diff]}: prints a bundled JSON Schema unchanged (spec §9,
  * §12.4).
  */
 @Command(name = "schema", mixinStandardHelpOptions = true,
         description = "Print the JSON Schema of the report, the error document, .witnyx.yml, the init plan, "
-                + "the command reference or the upload document.")
+                + "the command reference, the upload document or the diff document.")
 final class SchemaCommand implements Callable<Integer> {
 
     @Spec
     CommandSpec spec;
 
     @Parameters(index = "0", arity = "0..1", paramLabel = "NAME", defaultValue = "report",
-            description = "report, error, config, init, help or upload (default: ${DEFAULT-VALUE}).")
+            description = "report, error, config, init, help, upload or diff (default: ${DEFAULT-VALUE}).")
     String name;
 
     @Override

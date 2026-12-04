@@ -139,7 +139,8 @@ final class HelpJson {
 
     /**
      * Exit codes 0, 1 and 2 for check (spec §8.2); 0 and 2 for upload, with the meanings of Plan U ruling 14, since
-     * a failed upload exits 0 unless --require-upload is given; 0 and 2 for every other command.
+     * a failed upload exits 0 unless --require-upload is given; 0 and 2 for diff (Plan X1, decision 4) and for every
+     * other command.
      */
     private static List<ExitCodeEntry> exitCodes(CommandSpec spec) {
         if (spec.userObject() instanceof UploadCommand) {
@@ -156,6 +157,12 @@ final class HelpJson {
                             + "was incomplete."),
                     new ExitCodeEntry(1, "Ran; the failure rule triggered. This is a result, not a tool failure."),
                     new ExitCodeEntry(2, "Could not run, or the check was incomplete and --strict was set."));
+        }
+        if (spec.userObject() instanceof DiffCommand) {
+            return List.of(
+                    new ExitCodeEntry(0, "Compared the two sides, whatever changed."),
+                    new ExitCodeEntry(2, "Could not compare: a usage error, a file that could not be read, or "
+                            + "nothing that both sides have."));
         }
         return List.of(
                 new ExitCodeEntry(0, "Done."),

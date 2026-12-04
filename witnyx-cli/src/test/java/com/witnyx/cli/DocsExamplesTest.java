@@ -31,6 +31,8 @@ class DocsExamplesTest {
     /** How a problem names the block: the page from the repository root, and the line of the opening fence. */
     private static final String AT = "docs/site/src/content/docs/guides/example.mdx:7: ";
     private static final String MINIMAL = "cyclonedx-1.6-minimal.json";
+    /** The release of the minimal SBOM's product before it, for diff. */
+    private static final String PREVIOUS = "cyclonedx-1.6-previous.json";
     private static final String TITLE = "Witnyx release security check — my-app 2.4.1";
 
     private static DocsSite.Fence fence(Map<String, String> attributes, Set<String> flags, String... lines) {
@@ -229,6 +231,23 @@ class DocsExamplesTest {
         assertThat(Path.of("report.json")).doesNotExist();
     }
 
+    /** diff gets the old SBOM as old-bom.json, and every file it names, after --old too, from the run folder. */
+    @Test
+    void diffComparesTheOldSbomWithTheSbomInTheRunFolder(@TempDir Path run) throws IOException {
+        DocsSite.Fence shortForm = excerpt(Map.of("exit", "0", "sbom", MINIMAL, "old-sbom", PREVIOUS),
+                "$ witnyx diff old-bom.json bom.json --output markdown=diff.md",
+                "Witnyx diff — my-app 2.4.0 → 2.4.1",
+                "Old: old-bom.json (CycloneDX 1.6, 3 components)");
+        DocsSite.Fence longForm = excerpt(Map.of("exit", "0", "sbom", MINIMAL, "old-sbom", MINIMAL),
+                "$ witnyx diff --old old-bom.json --new bom.json", "Components: no changes");
+
+        assertThat(DocsExampleRunner.run(shortForm, run)).isEmpty();
+        assertThat(run.resolve("old-bom.json")).hasContent(TestResources.text("/sboms/" + PREVIOUS));
+        assertThat(run.resolve("diff.md")).isRegularFile();
+        assertThat(Path.of("diff.md")).doesNotExist();
+        assertThat(DocsExampleRunner.run(longForm, Files.createDirectory(run.resolve("long")))).isEmpty();
+    }
+
     @Test
     void aWrongExitCodeShowsBothStreams(@TempDir Path run) {
         DocsSite.Fence fence = excerpt(Map.of("exit", "0", "sbom", MINIMAL), "$ witnyx check bom.json", TITLE);
@@ -332,7 +351,7 @@ class DocsExamplesTest {
                         "exit=\"one\" is not an exit code"),
                 arguments("unknown attribute", example(Map.of("exit", "0", "title", "Version"),
                         "$ witnyx version"),
-                        "unknown attribute 'title'; a runnable example takes exit, sbom, osv and stream"),
+                        "unknown attribute 'title'; a runnable example takes exit, sbom, old-sbom, osv and stream"),
                 arguments("unknown flag", fence(exit0, Set.of("run", "wrap"), "$ witnyx version"),
                         "unknown flag 'wrap'; a runnable example takes run and excerpt"),
                 arguments("not console", new DocsSite.Fence(PAGE, 7, "bash", exit0, Set.of("run"),
@@ -367,14 +386,15 @@ class DocsExamplesTest {
                 arguments("version gets --cache-dir", example(exit0, "$ witnyx version --cache-dir cache"),
                         "the runner appends --cache-dir to version, so the shown command must not give it"),
                 arguments("mcp may not run", example(exit0, "$ witnyx mcp --repo-dir ."),
-                        "'witnyx mcp --repo-dir .' may not run; runnable examples run check, cache update, init, "
-                                + "version and schema, and any command with --help"),
+                        "'witnyx mcp --repo-dir .' may not run; runnable examples run check, diff, cache update, "
+                                + "init, version and schema, and any command with --help"),
                 arguments("upload may not run", example(exit0,
                         "$ witnyx upload --sbom \"bom.json\" --env \"production\""),
                         "'witnyx upload --sbom \"bom.json\" --env \"production\"' may not run; runnable examples "
-                                + "run check, cache update, init, version and schema, and any command with --help"),
+                                + "run check, diff, cache update, init, version and schema, and any command with "
+                                + "--help"),
                 arguments("--version may not run", example(exit0, "$ witnyx --version"),
-                        "'witnyx --version' may not run; runnable examples run check, cache update, init, "
+                        "'witnyx --version' may not run; runnable examples run check, diff, cache update, init, "
                                 + "version and schema, and any command with --help"),
                 arguments("security.txt from the network", example(exit0,
                         "$ witnyx check --security-txt-url https://example.com/.well-known/security.txt"),
@@ -384,6 +404,12 @@ class DocsExamplesTest {
                 arguments("SBOM with a folder", example(Map.of("exit", "0", "sbom", "../golden/text/failing.txt"),
                         "$ witnyx check"),
                         "sbom=\"../golden/text/failing.txt\" is not a file under /sboms/ in the core test resources"),
+                arguments("unknown old SBOM", example(Map.of("exit", "0", "old-sbom", "no-such.json"),
+                        "$ witnyx diff old-bom.json bom.json"),
+                        "old-sbom=\"no-such.json\" is not a file under /sboms/ in the core test resources"),
+                arguments("diff out of the run folder", example(exit0,
+                        "$ witnyx diff --old ../old.json --new bom.json"),
+                        "the path '../old.json' must be relative and stay in the run folder"),
                 arguments("osv other than none", example(Map.of("exit", "0", "osv", "all"), "$ witnyx check"),
                         "osv=\"all\" is not allowed; the only value is \"none\""),
                 arguments("stream other than out or err", example(Map.of("exit", "0", "stream", "both"),
