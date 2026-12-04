@@ -57,6 +57,17 @@
           <include>com/witnyx/core/quality/generator-hints.json</include>
         </includes>
       </resource>
+      <resource>
+        <!-- The licence and NOTICE go with this JAR on Maven Central: Cvss4 ports BSD-licensed code, whose notice
+             must travel with every binary copy. The CLI's shaded JAR takes its own copies instead (witnyx-cli/pom.xml). -->
+        <directory>${project.basedir}/..</directory>
+        <targetPath>META-INF</targetPath>
+        <filtering>false</filtering>
+        <includes>
+          <include>LICENSE</include>
+          <include>NOTICE</include>
+        </includes>
+      </resource>
     </resources>
     <plugins>
       <plugin>
