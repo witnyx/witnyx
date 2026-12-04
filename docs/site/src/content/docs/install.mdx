@@ -69,12 +69,12 @@ The hash and the first word of the matching line must be the same; PowerShell pr
 
 ### Check the signature
 
-`SHA256SUMS` is signed by the release workflow of `witnyx/witnyx`, without a long-lived key ([Sigstore](https://www.sigstore.dev/)), and GitHub records the build provenance of every file. With [cosign](https://docs.sigstore.dev/cosign/system_config/installation/) and the GitHub CLI installed, check both before you trust `SHA256SUMS`, replacing `0.3.0` with the version you downloaded:
+`SHA256SUMS` is signed by the release workflow of `witnyx/witnyx`, without a long-lived key ([Sigstore](https://www.sigstore.dev/)), and GitHub records the build provenance of every file. With [cosign](https://docs.sigstore.dev/cosign/system_config/installation/) and the GitHub CLI installed, check both before you trust `SHA256SUMS`, replacing `0.3.1` with the version you downloaded:
 
 ```sh
-curl -fsSLO https://github.com/witnyx/witnyx/releases/download/v0.3.0/SHA256SUMS.sigstore.json
+curl -fsSLO https://github.com/witnyx/witnyx/releases/download/v0.3.1/SHA256SUMS.sigstore.json
 cosign verify-blob --bundle SHA256SUMS.sigstore.json \
-  --certificate-identity https://github.com/witnyx/witnyx/.github/workflows/release.yml@refs/tags/v0.3.0 \
+  --certificate-identity https://github.com/witnyx/witnyx/.github/workflows/release.yml@refs/tags/v0.3.1 \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com SHA256SUMS
 gh attestation verify witnyx-linux-x64 --repo witnyx/witnyx
 ```
@@ -86,7 +86,7 @@ gh attestation verify witnyx-linux-x64 --repo witnyx/witnyx
 The JAR runs wherever Java 25 or later is installed:
 
 ```sh
-java -jar witnyx-cli-0.3.0.jar version
+java -jar witnyx-cli-0.3.1.jar version
 ```
 
 ## Homebrew
@@ -100,7 +100,7 @@ brew install witnyx/tap/witnyx
 The image `ghcr.io/witnyx/witnyx` holds the native binary on a minimal base, without a shell. It runs as a user without root rights, in the folder `/work`. Mount your project there and pass the command and its options after the image:
 
 ```sh
-docker run --rm --volume "$PWD:/work" ghcr.io/witnyx/witnyx:0.3.0 check bom.json
+docker run --rm --volume "$PWD:/work" ghcr.io/witnyx/witnyx:0.3.1 check bom.json
 ```
 
 [Docker](/ci/docker) shows how to keep the data cache and the report files of a run.
@@ -110,16 +110,16 @@ docker run --rm --volume "$PWD:/work" ghcr.io/witnyx/witnyx:0.3.0 check bom.json
 The JAR is also on Maven Central as `com.witnyx:witnyx-cli`. It is the release's `witnyx-cli-<version>.jar`, byte for byte, and needs Java 25 or later:
 
 ```sh
-mvn dependency:copy -Dartifact=com.witnyx:witnyx-cli:0.3.0 -DoutputDirectory=.
-java -jar witnyx-cli-0.3.0.jar version
+mvn dependency:copy -Dartifact=com.witnyx:witnyx-cli:0.3.1 -DoutputDirectory=.
+java -jar witnyx-cli-0.3.1.jar version
 ```
 
 Every file on Maven Central is signed with the Witnyx release key, `C0B2C589CE7A32BABE881CF19A1C37F0AF9464A4` (`Witnyx releases <hello@witnyx.dev>`). To check the JAR:
 
 ```sh
-curl -fLO https://repo1.maven.org/maven2/com/witnyx/witnyx-cli/0.3.0/witnyx-cli-0.3.0.jar.asc
+curl -fLO https://repo1.maven.org/maven2/com/witnyx/witnyx-cli/0.3.1/witnyx-cli-0.3.1.jar.asc
 gpg --keyserver keyserver.ubuntu.com --recv-keys C0B2C589CE7A32BABE881CF19A1C37F0AF9464A4
-gpg --verify witnyx-cli-0.3.0.jar.asc witnyx-cli-0.3.0.jar
+gpg --verify witnyx-cli-0.3.1.jar.asc witnyx-cli-0.3.1.jar
 ```
 
 The JAR is a whole application with its dependencies inside: run it as a tool rather than adding it to a project. `com.witnyx:witnyx-core` is the check on its own.
