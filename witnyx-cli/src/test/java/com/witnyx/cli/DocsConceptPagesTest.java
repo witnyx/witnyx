@@ -134,6 +134,14 @@ class DocsConceptPagesTest {
     }
 
     @Test
+    void thePrivacyPageSaysUploadsGoOnlyToTheServerYouName() {
+        String text = DocsSite.read(DocsSite.page(PRIVACY));
+
+        assertThat(text).contains("`--api-url`", "`WITNYX_API_URL`", "no default server")
+                .doesNotContain("app.witnyx.dev", "unless you run `witnyx upload`", "hosted");
+    }
+
+    @Test
     void thePrivacyPageNamesEveryFileOfTheCache() {
         String text = DocsSite.read(DocsSite.page(PRIVACY));
 

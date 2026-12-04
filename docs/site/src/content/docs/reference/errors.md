@@ -148,7 +148,7 @@ Running the command again unchanged does not help: `retryable` is `false`.
 
 ### What it means
 
-Something given to the command is not valid: an option or an argument, the configuration file, an output file, or, for `upload`, the key or a value that it would send.
+Something given to the command is not valid: an option or an argument, the configuration file, an output file, or, for `upload`, the server's address, the key or a value that it would send.
 The message names the value and what is wrong with it.
 
 ```console run exit="2" stream="err" sbom="cyclonedx-1.6-minimal.json"
@@ -169,7 +169,7 @@ hint: Supported values: exploited, critical, high, eol, quality:<min %>, none.
 - For `vex export`: `--author` is empty, `--product` is neither a package URL nor an absolute IRI, or there is no `--product` and the SBOM names no package URL for the product itself.
 - For `vex import`: the VEX file does not exist, is not JSON, or is neither an OpenVEX document nor a CycloneDX BOM with a `vulnerabilities` list; `--expires` is not after today or is more than 12 months away; `.witnyx.yml` is a symbolic link, is not a regular UTF-8 file or is larger than 256 KiB; or, with `--write`, the file cannot be changed safely, for example because it has `notAffected: []`. The hint then holds the entries as YAML for a person to paste.
 - `witnyx mcp` started in the file-system root, the home folder or a folder that contains it. A tool of the MCP server called with a wrong argument returns the error document with `WX-CONFIG` as a tool error.
-- For `upload`: `WITNYX_API_KEY` is not set or is not a key, `--env` or `--event` is refused, no `--sbom` is given, or the SBOM is not a regular file or is larger than 50 MiB. These are warnings with exit code 0, unless `--require-upload` is given.
+- For `upload`: neither `--api-url` nor `WITNYX_API_URL` is set, or the address is refused; `WITNYX_API_KEY` is not set or is not a key, `--env` or `--event` is refused, no `--sbom` is given, or the SBOM is not a regular file or is larger than 50 MiB. These are warnings with exit code 0, unless `--require-upload` is given.
 
 ### How to fix it
 
@@ -269,13 +269,13 @@ Running the command again unchanged does not help: `retryable` is `false`.
 
 ### What it means
 
-`witnyx upload` sent the upload, or tried to, and the hosted service did not record it.
+`witnyx upload` sent the upload, or tried to, and the server did not record it.
 By default this is a warning, and the exit code is 0, so the deploy goes on; with `--require-upload` it is an error, with exit code 2.
 In agent mode, `failure.reason` in the upload document says which case it was.
 
 ### Likely causes
 
-- `network`: no connection could be made, or the connection failed.
+- `network`: no connection could be made, no secure connection could be made, or the connection failed.
 - `timeout`: the `--timeout` budget ran out.
 - `rate_limited`: the service answered 429: the key used up its uploads for the hour, too many unknown or revoked keys came from this address, or the service was busy with other uploads.
 - `rejected`: the service answered another 4xx status, for example 401 for a key it refused, 404 for a wrong address, or 413 for an upload over its size limits.

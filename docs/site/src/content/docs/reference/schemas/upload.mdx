@@ -6,8 +6,7 @@ description: The JSON Schema of the document that witnyx upload prints in agent 
 import { Code } from '@astrojs/starlight/components';
 import schema from '../../../../generated/schemas/upload-v1.json?raw';
 
-The upload document schema describes what [`witnyx upload`](/reference/commands/upload) prints on standard output in agent mode: what it sent to the hosted Witnyx service, whether the service recorded it, and what became of the failures remembered from earlier uploads.
-The hosted service is in development.
+The upload document schema describes what [`witnyx upload`](/reference/commands/upload) prints on standard output in agent mode: what it sent to your Witnyx server, whether the server recorded it, and what became of the failures remembered from earlier uploads.
 
 - `status` is `uploaded` or `not_uploaded`. Read it, not the exit code: an upload that was not recorded exits with 0 unless `--require-upload` is given.
 - `receipt` holds the service's ID for the deploy and its evidence entry. It is left out when the service's answer could not be read; the upload still counts as recorded.

@@ -24,7 +24,7 @@ It is Witnyx's developer-acquisition tool. It runs entirely in the developer's C
 | Business shape | Solo, self-funded, full-time; keep the option of an AtlasOne integration open (engine stays a standalone service with its own API; IP stays with Deya's company) |
 | Go-to-market | Build now, validate in parallel (calls, landing page, AtlasOne warm path); developer-first acquisition |
 | Build order | (1) this CLI + Action → (2) free web SBOM checker on the same core, as the landing-page demo → (3) thin Maven/Gradle plugin |
-| Where analysis runs | Locally in the developer's CI. Only package IDs and versions go to public data sources. Nothing reaches Witnyx without an explicit future `upload`. No telemetry |
+| Where analysis runs | Locally in the developer's CI. Only package IDs and versions go to public data sources. Nothing reaches Witnyx; `upload` sends only to a server the user names. No telemetry |
 | Default build failure | Only actively exploited vulnerabilities; everything else warns; configurable with `--fail-on` |
 | Packaging | GraalVM native binaries + plain JAR + Docker image; Action downloads the binary |
 | License | Apache-2.0 for CLI, Action and core library; hosted service closed |
@@ -284,7 +284,7 @@ Errors (exit code 2) are also JSON in agent mode or with `--output json`:
 
 Error codes: `WX-SBOM-NOT-FOUND`, `WX-SBOM-AMBIGUOUS`, `WX-SBOM-PARSE`, `WX-SBOM-UNSUPPORTED`, `WX-SBOM-EMPTY`, `WX-CONFIG`, `WX-NET-OSV`, `WX-NET-KEV`, `WX-NET-EUVD`, `WX-NET-EOL`, `WX-TIMEOUT`, `WX-UPLOAD`, `WX-INTERNAL`.
 
-`WX-UPLOAD` (`witnyx upload` only): the hosted service did not record the upload, because of the network or the service's answer. It appears in the upload document's `failure.code`, not in an error document ([`docs/upload-contract-v1.md`](../upload-contract-v1.md)).
+`WX-UPLOAD` (`witnyx upload` only): the Witnyx server did not record the upload, because of the network or the service's answer. It appears in the upload document's `failure.code`, not in an error document ([`docs/upload-contract-v1.md`](../upload-contract-v1.md)).
 
 ### 10.4 HTML report
 

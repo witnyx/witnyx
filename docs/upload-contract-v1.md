@@ -1,8 +1,8 @@
 # The upload contract, version 1
 
-`witnyx upload` sends an SBOM, and optionally the report that `witnyx check` wrote for it, to the hosted Witnyx service, which records the deploy. This page is the contract between the two, published here so that anyone can see exactly what leaves the machine. The service implements the contract, and the service's behaviour is binding: if this page and the service ever disagree, the service wins and this page is corrected.
+`witnyx upload` sends an SBOM, and optionally the report that `witnyx check` wrote for it, to a Witnyx server, which records the deploy. This page is the contract between the two, published here so that anyone can see exactly what leaves the machine. The service implements the contract, and the service's behaviour is binding: if this page and the service ever disagree, the service wins and this page is corrected.
 
-Only `upload` sends anything to the service, and only with a key. `check`, `init`, `cache update`, `version`, `schema` and `mcp` never contact it, and there is no telemetry.
+Only `upload` sends anything to a server, only to the address you give, and only with a key. `check`, `init`, `cache update`, `version`, `schema` and `mcp` never contact it, and there is no telemetry.
 
 ```bash
 witnyx upload --sbom "bom.json" --report "witnyx-report.json" --env "$DEPLOY_ENV"
@@ -111,7 +111,7 @@ The service records what was uploaded and when. That record does not make a prod
 
 ## What `witnyx upload` sends
 
-One `POST` per attempt, at most three attempts (see "Retries"), to `https://app.witnyx.dev/api/v1/deploys`. The service is not online yet, and this address may change before it is. The request is HTTP/1.1, and its headers are `Authorization: Bearer <key>`, `Content-Type: multipart/form-data; boundary=witnyx-<32 hex>`, `Accept: application/json` and `User-Agent: witnyx/<version> (+https://witnyx.dev)`, plus the `Host` and `Content-Length` that the JDK adds. Redirects are never followed, because a redirect would carry the key.
+One `POST` per attempt, at most three attempts (see "Retries"), to `/api/v1/deploys` at the server's address (`--api-url`, else `WITNYX_API_URL`). The request is HTTP/1.1, and its headers are `Authorization: Bearer <key>`, `Content-Type: multipart/form-data; boundary=witnyx-<32 hex>`, `Accept: application/json` and `User-Agent: witnyx/<version> (+https://witnyx.dev)`, plus the `Host` and `Content-Length` that the JDK adds. Redirects are never followed, because a redirect would carry the key.
 
 The body holds these parts, in this order:
 
@@ -145,11 +145,12 @@ Nothing else is sent: no other part, header or request, no name of this machine 
 
 These checks run first, in this order. The first one that fails stops the run, and nothing is sent:
 
-1. `--timeout` must be at least 1 second. (A hidden `--api-url` option exists for tests, and it accepts only a loopback address.) Failure `bad_input`.
-2. The key: `WITNYX_API_KEY` missing or empty is `no_key`; a value that is not 1 to 256 printable ASCII characters with no space is `bad_input`. With no key, nothing is read either: not the SBOM, not the remembered failures.
-3. `--env` must be given and match the contract's pattern: lower-case letters, digits and hyphens, starting with a letter or a digit, at most 32 characters. Failure `bad_input`.
-4. `--event` must be `deploy` or `release`. Failure `bad_input`.
-5. The commit never stops the run (see above).
+1. `--timeout` must be at least 1 second. Failure `bad_input`.
+2. The server's address: with neither `--api-url` nor `WITNYX_API_URL`, the failure is `no_server`; an address that is refused (not `https`, or `http` to a host that is not on this machine; no host; user information, a path, a query or a fragment) is `bad_input`. The option wins, and the variable is not read when the option is given. A refusal is a fixed text that names only the source, never the address.
+3. The key: `WITNYX_API_KEY` missing or empty is `no_key`; a value that is not 1 to 256 printable ASCII characters with no space is `bad_input`. With no key, nothing is read either: not the SBOM, not the remembered failures.
+4. `--env` must be given and match the contract's pattern: lower-case letters, digits and hyphens, starting with a letter or a digit, at most 32 characters. Failure `bad_input`.
+5. `--event` must be `deploy` or `release`. Failure `bad_input`.
+6. The commit never stops the run (see above).
 6. The SBOM, failure `sbom`. `--sbom` must be given, with a path: there is no `-` for standard input and no search for an SBOM. It must be a regular file (a symbolic link is followed; a folder, a pipe or a device is refused) of at most 50 MiB, and Witnyx's own SBOM parser, the one the service uses, must read it. A missing file is `WX-SBOM-NOT-FOUND`; a file that is not regular or is too large is `WX-CONFIG`; an SBOM the parser refuses has the parser's code, `WX-SBOM-PARSE`, `WX-SBOM-UNSUPPORTED` or `WX-SBOM-EMPTY`.
 
 The report is checked last, and a report problem never stops the upload. A report that the service would refuse would make it refuse the whole upload, so the SBOM is sent without it, a note says why, and the upload document's `reportLeftOut` holds the reason. The checks match the service's own:
@@ -179,7 +180,7 @@ With `--require-upload`, the first line starts with `error` instead of `warning`
 
 - "The failure is remembered in `<folder>` and reported with the next upload from this machine that succeeds, if the folder is kept." When the folder did not exist before the run, it goes on: "The folder did not exist before this run, so this runner may start empty each time: keep the folder between runs, for example with your CI's cache, or this failure is lost."
 - "The failure could not be remembered: `<why>`."
-- "This failure is not remembered: it was found before the key, --env and --event it would be filed under were all accepted." This one is for `no_key` and `bad_input`.
+- "This failure is not remembered: it was found before the key, --env and --event it would be filed under were all accepted." This one is for `no_server`, `no_key` and `bad_input`.
 
 On GitHub Actions (`GITHUB_ACTIONS` is `true`), a run that is not recorded also prints one workflow command on standard output, which GitHub shows as an annotation. It is fixed text with the failure's reason, and it is printed only for a person and only without `--require-upload`, because with it the failed step speaks for itself:
 
@@ -200,8 +201,9 @@ Every failure has a reason. The reason decides how a failure is remembered:
 
 | Reason | Code | When | Remembered as |
 |---|---|---|---|
+| `no_server` | `WX-CONFIG` | Neither `--api-url` nor `WITNYX_API_URL` is set | not remembered |
 | `no_key` | `WX-CONFIG` | `WITNYX_API_KEY` is not set | not remembered |
-| `bad_input` | `WX-CONFIG` | The key, `--env`, `--event`, `--timeout` or `--api-url` was refused | not remembered |
+| `bad_input` | `WX-CONFIG` | The server's address, the key, `--env`, `--event` or `--timeout` was refused | not remembered |
 | `sbom` | `WX-CONFIG` or `WX-SBOM-*` | The SBOM is missing, not a regular file, too large or could not be read | `other` |
 | `network` | `WX-UPLOAD` | No connection could be made, or the connection failed | `network` |
 | `timeout` | `WX-UPLOAD` | The `--timeout` budget ran out | `timeout` |
@@ -215,7 +217,7 @@ Every failure has a reason. The reason decides how a failure is remembered:
 The `--timeout` budget (default 120 seconds) starts before the checks above and covers the lock on the remembered failures, every attempt, every wait and the answer. At most three attempts are made, and an attempt is repeated only when the service cannot have recorded the upload:
 
 - No connection could be made. The waits are 1 second, then 2 seconds.
-- The connection failed before the whole upload was handed over. The same waits. When at least 2 MiB of the upload had been handed over before the connection closed, the hint adds that the service closes the connection like this when it refuses the key or the hourly limit before reading a large upload.
+- The connection failed before the whole upload was handed over. The same waits. When the failure was in the secure connection and not one byte of the body had been handed over, the message is "Could not make a secure connection to `<host>`." and the hint is "Check that `<host>` speaks https, with a valid certificate for its name from an authority that this machine trusts." It is a `network` failure that is retried like the others. When at least 2 MiB of the upload had been handed over before the connection closed, the hint adds that the service closes the connection like this when it refuses the key or the hourly limit before reading a large upload.
 - A 429. The wait is the `Retry-After` header, from 0 to 60 seconds, or 5 seconds without a usable one. A `Retry-After` above 60 ends the attempts.
 - A 500 whose answer is the contract's error with the code `internal`: the service says it recorded nothing. Waits of 1 second, then 2 seconds.
 
@@ -232,7 +234,7 @@ A failure is remembered so that the next upload that succeeds can report it to t
 - A gap is `{"failedAt", "environment", "event", "commit", "reason"}`, with `commit` only when there was one. `failedAt` is this machine's clock. Nothing else is kept: no SBOM, no path and no message.
 - The CLI refuses a folder that is a symbolic link, and on POSIX file systems one that belongs to another user. It creates the folder with mode 0700 and every file with mode 0600 (POSIX only), and sets an existing folder that grants anything to group or others to 0700. A folder it refuses or cannot use becomes a note, and the upload still runs, without the remembered failures.
 
-**When.** A failure is remembered only when the key, `--env` and `--event` were all accepted, because a gap the contract refuses would make every later upload fail. So `no_key` and `bad_input` are never remembered; the table above maps every other reason. A new failure goes into a file of its own, `gaps-<id>.new-<epoch millis>-<8 random hex>.json`, written to a temporary file in the folder first and then moved to that name in one step. So adding a failure never waits for another upload, and no reader sees a half-written file.
+**When.** A failure is remembered only when the server's address, the key, `--env` and `--event` were all accepted, because a gap the contract refuses would make every later upload fail. So `no_server`, `no_key` and `bad_input` are never remembered; the table above maps every other reason. A new failure goes into a file of its own, `gaps-<id>.new-<epoch millis>-<8 random hex>.json`, written to a temporary file in the folder first and then moved to that name in one step. So adding a failure never waits for another upload, and no reader sees a half-written file.
 
 **Reporting.** Each upload with the key sends the 100 oldest pending gaps. After a 201, exactly the gaps it sent are removed, because the service records them in the same transaction as the deploy. The `.new-` files are merged into the main file, equal gaps are kept once, and at most 1,000 are kept: beyond that the oldest are dropped, with a note.
 
@@ -261,6 +263,7 @@ A failure is remembered so that the next upload that succeeds can report it to t
 - name: Record the deploy
   env:
     WITNYX_API_KEY: ${{ secrets.WITNYX_API_KEY }}
+    WITNYX_API_URL: ${{ vars.WITNYX_API_URL }}
     DEPLOY_ENV: production
   run: |
     witnyx upload --sbom "bom.json" --env "$DEPLOY_ENV" --cache-dir "$RUNNER_TEMP/witnyx"
@@ -285,7 +288,7 @@ java -Dhttps.proxyHost=proxy.example.com -Dhttps.proxyPort=3128 -jar witnyx-cli-
 
 The native binary takes the same properties as arguments, for example `witnyx -Dhttps.proxyHost=proxy.example.com -Dhttps.proxyPort=3128 upload --sbom "bom.json" --env "$DEPLOY_ENV"`. This was tried with the macOS build: it read the properties before and after `upload`, and it ignored `JAVA_TOOL_OPTIONS`.
 
-Through such a proxy, the upload travels in a TLS tunnel (`CONNECT app.witnyx.dev:443`): the proxy sees the service's host name, not the key or the files, unless it intercepts TLS with a certificate that this machine's Java trusts. An `--api-url` on loopback, which only tests use, never goes through a proxy.
+Through such a proxy, the upload travels in a TLS tunnel (`CONNECT witnyx.example.com:443`): the proxy sees the server's host name, not the key or the files, unless it intercepts TLS with a certificate that this machine's Java trusts. An address on loopback never goes through a proxy.
 
 ## The key
 

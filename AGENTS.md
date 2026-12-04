@@ -30,7 +30,7 @@ To see which version is installed, run `witnyx version` (or `witnyx --version`).
 
 In agent mode:
 
-- Standard output carries exactly one JSON document: the report, or the error document when the check cannot run. `diff` and `upload` print their own documents instead (see "Comparing two releases" and "Uploading to the hosted service"). Invalid arguments to `check`, `diff`, `init` and `upload` also give the error document. Put `--agent` after the command name (`witnyx check --agent ...`), because errors before the command name (for example a misspelled command) print picocli's text.
+- Standard output carries exactly one JSON document: the report, or the error document when the check cannot run. `diff` and `upload` print their own documents instead (see "Comparing two releases" and "Uploading to a Witnyx server"). Invalid arguments to `check`, `diff`, `init` and `upload` also give the error document. Put `--agent` after the command name (`witnyx check --agent ...`), because errors before the command name (for example a misspelled command) print picocli's text.
 - Standard error carries short progress lines that start with `witnyx: `. There is no colour and no prompt.
 - JSON on standard output is ASCII only; any JSON parser reads it.
 
@@ -119,9 +119,9 @@ witnyx vex import --agent supplier.openvex.json --write
 - `import` never approves. Every entry it adds has `assessedBy` naming the supplier and the format, and `approvedBy` and `approvedOn` empty. Run it without `--write` first, show the user the entries in `statements` and the reasons in `skipped`, and add `--write` only when the user agrees. Never fill in `approvedBy` or `approvedOn` afterwards: a person checks that each supplier statement fits how the product uses the component, then approves it.
 - `import` changes only `.witnyx.yml` at the top of `--repo-dir`, never through a symbolic link, and keeps its comments. When it cannot change the file safely, it writes nothing, and the error's hint holds the entries as YAML for a person to paste.
 
-### Uploading to the hosted service
+### Uploading to a Witnyx server
 
-`witnyx upload` sends an SBOM, and the report that `check` wrote for it, to the hosted Witnyx service, which records the deploy. Run it only when the user asks: it sends the SBOM and the report off the machine. No other command contacts the service. [docs/upload-contract-v1.md](docs/upload-contract-v1.md) lists exactly what is sent.
+`witnyx upload` sends an SBOM, and the report that `check` wrote for it, to the Witnyx server in `--api-url` or `WITNYX_API_URL`, which records the deploy. Run it only when the user asks: it sends the SBOM and the report off the machine. No other command contacts the server. [docs/upload-contract-v1.md](docs/upload-contract-v1.md) lists exactly what is sent.
 
 ```bash
 witnyx upload --agent --sbom "<sbom-file>" --env "<environment>"
@@ -130,17 +130,18 @@ witnyx upload --agent --sbom "bom.json" --report "witnyx-report.json" --env "pro
 
 - `--sbom` and `--env` are required. `--env` is lower-case letters, digits and hyphens, at most 32 characters. `--event` is `deploy` (the default) or `release`. `--report` is the report that `check` wrote for this SBOM with `--output json=FILE`. Without `--commit`, the commit comes from the CI's variables, such as `GITHUB_SHA`.
 - Quote every value, as above. An empty value is then a failure that the document reports; an unquoted variable that is not set would be a missing value, an argument error with exit code 2.
+- The server's address comes from `--api-url` or `WITNYX_API_URL`, which the user sets. Never invent or guess an address. Without one, nothing is sent and `failure.reason` is `no_server`: tell the user to set one.
 - The key comes from `WITNYX_API_KEY`, which the user sets. Never ask the user for the key, never print it and never write it to a file. Without it, nothing is sent and `failure.reason` is `no_key`: tell the user to set the variable.
 
 In agent mode, standard output carries the upload document; `witnyx schema upload` prints its schema.
 
-- `status` is `uploaded` or `not_uploaded`. When it is `uploaded`, `receipt` holds the service's `deploy` ID and its evidence entry (`evidenceSeq`, `evidenceHash`). `receipt` is left out when the service's answer could not be read; the upload still counts as recorded.
-- When it is `not_uploaded`, `failure.reason` says why: `no_key`, `bad_input`, `sbom`, `network`, `timeout`, `rate_limited`, `rejected`, `http_status` or `internal`. `failure.message` and `failure.hint` say what happened and what to do, and `failure.retryable` whether running again unchanged may succeed.
+- `status` is `uploaded` or `not_uploaded`. When it is `uploaded`, `receipt` holds the server's `deploy` ID and its evidence entry (`evidenceSeq`, `evidenceHash`). `receipt` is left out when the server's answer could not be read; the upload still counts as recorded.
+- When it is `not_uploaded`, `failure.reason` says why: `no_server`, `no_key`, `bad_input`, `sbom`, `network`, `timeout`, `rate_limited`, `rejected`, `http_status` or `internal`. `failure.message` and `failure.hint` say what happened and what to do, and `failure.retryable` whether running again unchanged may succeed.
 - `failureRemembered` says whether the failure was remembered in the cache folder, to be reported with the next upload that succeeds.
 - `reportLeftOut` says why a `--report` was not sent. The SBOM went without it, and that is not a failure.
 - `notes` lists what else the user should know. When the upload was not recorded, the last note says whether and where the failure is remembered. Tell the user the notes.
 
-The exit code is 0 when the service recorded the upload, and also when it did not, unless `--require-upload` was given: a failed upload never blocks a deploy by default. So read `status`, not the exit code. The exit code is 2 when the upload was not recorded and `--require-upload` was given, or when the arguments could not be parsed; standard output then carries the error document. `upload` never exits 1.
+The exit code is 0 when the server recorded the upload, and also when it did not, unless `--require-upload` was given: a failed upload never blocks a deploy by default. So read `status`, not the exit code. The exit code is 2 when the upload was not recorded and `--require-upload` was given, or when the arguments could not be parsed; standard output then carries the error document. `upload` never exits 1.
 
 ### Contracts
 

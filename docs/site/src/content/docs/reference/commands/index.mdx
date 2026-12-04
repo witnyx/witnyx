@@ -7,7 +7,7 @@ import { Content as RootReference } from '../../../../generated/commands/witnyx.
 
 `witnyx` has ten commands.
 `check` runs the release security check on a software bill of materials (SBOM), and `diff` compares two releases.
-The others set up a repository, keep the cache of public data, export and import VEX documents, print schemas and the version, serve coding agents, and send records to the hosted service.
+The others set up a repository, keep the cache of public data, export and import VEX documents, print schemas and the version, serve coding agents, and send records to your Witnyx server.
 
 | Command | What it does |
 |---|---|
@@ -20,7 +20,7 @@ The others set up a repository, keep the cache of public data, export and import
 | [`witnyx schema`](/reference/commands/schema) | Prints the JSON Schema of a Witnyx document. |
 | [`witnyx version`](/reference/commands/version) | Prints the version, the cache folder and the age of each cached data source. |
 | [`witnyx mcp`](/reference/commands/mcp) | Starts an MCP server for coding agents on standard input and output. |
-| [`witnyx upload`](/reference/commands/upload) | Sends an SBOM and its report to the hosted Witnyx service, which is in development. |
+| [`witnyx upload`](/reference/commands/upload) | Sends an SBOM and its report to your Witnyx server. |
 
 Every command accepts `--help`, and `--help --format json` prints the same reference as one JSON document, described by the [command reference schema](/reference/schemas/help).
 The usage, options and exit codes on these pages are generated from that reference, so they list exactly what the command accepts.

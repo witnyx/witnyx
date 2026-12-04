@@ -37,14 +37,14 @@ witnyx diff --old last-release/bom.json --old last-release/witnyx-report.json --
 
 Keep `bom.json` and the report that `check` writes with `--output json=witnyx-report.json` with each release ([compare two releases](docs/site/src/content/docs/guides/compare-releases.md)).
 
-## Uploading to the hosted service
+## Uploading to a Witnyx server
 
-The hosted service is in development: it is not online yet, and its address may change before it is.
+The Witnyx server is in development and not public yet.
 
-`witnyx upload` sends an SBOM, and optionally the report that `check` wrote for it, to the hosted Witnyx service, which records the deploy. It needs a key in `WITNYX_API_KEY`; without one, nothing is sent. By default it never blocks a deploy: an upload that is not recorded prints a warning and exits 0, and once the key and the options were accepted, the failure is remembered and reported with the next upload that succeeds. `--require-upload` makes it exit 2 instead.
+`witnyx upload` sends an SBOM, and optionally the report that `check` wrote for it, to the Witnyx server in `--api-url` or `WITNYX_API_URL`, which records the deploy. It has no default server. It needs the server's address and a key in `WITNYX_API_KEY`; without either, nothing is sent. By default it never blocks a deploy: an upload that is not recorded prints a warning and exits 0, and once the key and the options were accepted, the failure is remembered and reported with the next upload that succeeds. `--require-upload` makes it exit 2 instead.
 
 ```bash
-witnyx upload --sbom "bom.json" --report "report.json" --env "$DEPLOY_ENV"
+witnyx upload --api-url "https://witnyx.example.com" --sbom "bom.json" --report "report.json" --env "$DEPLOY_ENV"
 ```
 
 [docs/upload-contract-v1.md](docs/upload-contract-v1.md) lists exactly what is sent, and how failed uploads are remembered.

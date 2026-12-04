@@ -23,4 +23,4 @@ Fixes go into the latest release. Please check that a problem still occurs with 
 
 ## Scope
 
-This policy covers the `witnyx` command-line tool, its JAR, its container image `ghcr.io/witnyx/witnyx`, the GitHub Action `witnyx/check` and the Homebrew formula `witnyx/tap/witnyx`. For the hosted service at app.witnyx.dev, use the same address.
+This policy covers the `witnyx` command-line tool, its JAR, its container image `ghcr.io/witnyx/witnyx`, the GitHub Action `witnyx/check` and the Homebrew formula `witnyx/tap/witnyx`.

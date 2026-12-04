@@ -18,7 +18,7 @@ The address is `https` and a host, with a port when needed, for example `https:/
 Plain `http` is accepted only on this machine, for example `http://127.0.0.1:8080`, so that the key and the SBOM never cross a network unencrypted.
 The address has no path, query, user name or password.
 `upload` adds `/api/v1/deploys`, so the server must answer at the root of its address.
-The address is never printed.
+A refused address is never printed. An accepted one appears only as its host and port in the progress and network messages, and as `endpoint` in the agent document.
 
 **The key.**
 `upload` reads the key only from the variable `WITNYX_API_KEY`.
