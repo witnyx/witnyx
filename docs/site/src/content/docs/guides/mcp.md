@@ -119,6 +119,30 @@ For a server of your own across workspaces, VS Code also reads the same `mcpServ
 VS Code's documentation marks `.vscode/mcp.json` and its `servers` format as the deprecated Local harness's; use `.mcp.json` for a new set-up.
 Source: [MCP configuration reference](https://code.visualstudio.com/docs/agents/reference/mcp-configuration) in VS Code's documentation.
 
+## Run it from the Docker image
+
+The image `ghcr.io/witnyx/witnyx` holds the same `witnyx`, so your client can start the server with Docker instead of a binary on the `PATH`.
+Mount the repository at `/work`, the image's working folder, and give that folder as `--repo-dir`:
+
+```sh
+docker run -i --rm \
+  --mount "type=bind,src=/absolute/path/to/the/repository,dst=/work" \
+  ghcr.io/witnyx/witnyx:0.1.0 \
+  mcp --repo-dir /work
+```
+
+- `-i` keeps standard input open, which is how the client talks to the server. `--rm` removes the container when the client ends the session.
+- The tools see only the mounted folder. A path argument such as `sbom` is taken from `/work`, the root of your repository, as with the binary.
+- On Linux, add `--user "$(id -u):$(id -g)"` before the image name. The image's own user, `nonroot`, usually cannot write to the mounted folder, so `propose_not_affected` cannot change `.witnyx.yml` without it. Docker Desktop on macOS and Windows does not need it.
+- The public data a check downloads stays in the container and goes with it, so each session downloads it again. To keep it, mount a folder of yours and pass `--cache-dir`, as [Docker](/ci/docker#the-data-cache) shows for CI jobs.
+- To be sure the image never changes under you, add its digest to the tag, as [Docker](/ci/docker) explains.
+
+In a client, the command is `docker` and the arguments are the rest of the line. For Claude Code, in the root folder of your repository:
+
+```sh
+claude mcp add --transport stdio witnyx -- docker run -i --rm --mount "type=bind,src=$PWD,dst=/work" ghcr.io/witnyx/witnyx:0.1.0 mcp --repo-dir /work
+```
+
 ## When the session ends early
 
 The server does not use the client's roots: its folder is `--repo-dir`.
