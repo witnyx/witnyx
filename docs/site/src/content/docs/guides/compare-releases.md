@@ -20,6 +20,7 @@ gh release upload "$TAG" bom.json witnyx-report.json
 
 `TAG` is the release's tag, such as `v2.4.0`.
 In a GitHub Actions job, `gh` needs `GH_TOKEN: ${{ github.token }}` in its environment and the `contents: write` permission.
+The Action `witnyx/check` attaches both with one input, `attach-to-release: true`: see [Attach the evidence to each release](/ci/github-actions#attach-the-evidence-to-each-release).
 Any other place that keeps each release's files works as well, such as a package registry or a storage bucket.
 
 Keep the files as `check` wrote them.

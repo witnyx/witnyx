@@ -317,8 +317,9 @@ Composite action:
 4. Run `witnyx check` with Markdown and JSON outputs (plus SARIF when enabled).
 5. Append the Markdown to `$GITHUB_STEP_SUMMARY`.
 6. Optional, with `baseline` (added 2026-12-04, Plan X1): download the SBOM and JSON report attached to a release of the same repository (`latest-release` or a tag), compare them with this run's with `witnyx diff` (§10.5), append the Markdown diff to `$GITHUB_STEP_SUMMARY` and, on a pull request, post or update one comment (identified by a hidden marker) with `GITHUB_TOKEN`. The comment carries the diff, not the report. Nothing in this step fails the job: no release, a release without the files, a CLI without `diff` or a refused comment is a notice or a warning.
-7. Optional: upload SARIF with `github/codeql-action/upload-sarif`.
-8. Optional (default on): keep the JSON report as a workflow artifact (`actions/upload-artifact`).
+7. Optional, with `attach-to-release` (added 2026-12-04, Plan X4, Action 1.2.0): on a `release` event, or the push of a tag (that tag's release, draft or published), attach this run's evidence to the release in one `gh release upload --clobber`. The files: the SBOM and the JSON report under the names that step 6 reads; the HTML report of the same check, `<report-file stem>.html` (CLI 0.2.0+); and, when `.witnyx.yml` holds an approval and `vex-author` names who issues it, the OpenVEX document of `witnyx vex export` (§8.3), `<report-file stem>.openvex.json` (CLI 0.3.0+). These names are stable: `baseline` and later tools read them. The files are attached whatever the check found; nothing is attached when the check could not run. Needs `contents: write`. Nothing in this step fails the job: another event, a missing release or permission, an immutable published release or an older CLI is a warning. With immutable releases, the workflow creates a draft on the tag push, runs the Action, then publishes.
+8. Optional: upload SARIF with `github/codeql-action/upload-sarif`.
+9. Optional (default on): keep the JSON report as a workflow artifact (`actions/upload-artifact`).
 
 All third-party actions are pinned by commit SHA.
 
@@ -329,12 +330,14 @@ All third-party actions are pinned by commit SHA.
 | `fail-on` | `exploited` | |
 | `baseline` | — | `latest-release` or a release tag; empty: no comparison (step 6) |
 | `pr-comment` | `true` | With `baseline` only: the diff as one pull-request comment. Needs `pull-requests: write` |
+| `attach-to-release` | `false` | Attach the evidence to the release (step 7). Needs `contents: write` |
+| `vex-author` | — | With `attach-to-release`: who issues the OpenVEX document; published in it. No default: empty means no document, with a warning when there are approvals |
 | `sarif` | `false` | Needs `security-events: write`; private repos need GitHub's paid code-security licence |
 | `keep-report` | `true` | JSON report as artifact — the awareness record |
 | `security-txt-url` | — | |
 | `strict` | `false` | |
 
-Outputs: `result` (`pass`/`fail`/`incomplete`), `exploited-count`, `report-path`, and `diff-file` (the JSON diff, with `baseline`).
+Outputs: `result` (`pass`/`fail`/`incomplete`), `exploited-count`, `report-path`, `diff-file` (the JSON diff, with `baseline`), and `attached` (the names of the files attached to the release, with `attach-to-release`).
 
 Smallest workflow:
 
