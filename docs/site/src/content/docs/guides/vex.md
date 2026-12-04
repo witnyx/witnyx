@@ -69,6 +69,7 @@ When no approved entry applies, `export` writes no file, says so, and still exit
 
 Publish the file next to the SBOM of the same release, for example as a release asset.
 [GitHub Actions](/ci/github-actions#publish-a-vex-document-with-a-release) shows a workflow that attaches it to each GitHub release, only when there is a file.
+The Action `witnyx/check` does it with `attach-to-release: true` and `vex-author`, and attaches the document as `witnyx-report.openvex.json`, next to the SBOM and the reports: see [Attach the evidence to each release](/ci/github-actions#attach-the-evidence-to-each-release).
 
 ## Import a supplier's statements
 

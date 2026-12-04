@@ -139,9 +139,11 @@ To attach it to each GitHub release, add these steps to a job that runs when a r
 When no approved entry applies, `export` writes no file and exits with code 0, so the second step is skipped and the release has no VEX document.
 [Export and import VEX](/guides/vex) says what is exported and what is published.
 
+Witnyx's own Action can attach the document for you, with the SBOM and the reports: see [Attach the evidence to each release](#attach-the-evidence-to-each-release).
+
 ## Witnyx's own Action
 
-The Action [`witnyx/check`](https://github.com/witnyx/check) does what the workflow above does, in one step. It downloads the release binary for the runner and checks it against the release's signed `SHA256SUMS`, runs `witnyx check` from the workspace root, adds the Markdown report to the run's summary, uploads the SARIF report to code scanning and keeps the reports as an artifact. It can also [compare each run with your last release](#compare-with-the-last-release). `witnyx init` writes a workflow that uses it.
+The Action [`witnyx/check`](https://github.com/witnyx/check) does what the workflow above does, in one step. It downloads the release binary for the runner, verifies the Sigstore signature of the release's `SHA256SUMS` and checks the binary against it, runs `witnyx check` from the workspace root, adds the Markdown report to the run's summary, uploads the SARIF report to code scanning and keeps the reports as an artifact. It can also [attach the evidence to each release](#attach-the-evidence-to-each-release) and [compare each run with your last release](#compare-with-the-last-release). `witnyx init` writes a workflow that uses it.
 
 ```yaml
 name: Release security check
@@ -167,7 +169,7 @@ jobs:
 
       # Build your project and write its SBOM to bom.json here.
 
-      - uses: witnyx/check@99610838371402e4d036e25e3d5c985f01131e61 # v1.1.0
+      - uses: witnyx/check@dae9619549afec3147ebd47a6950be6346b3c217 # v1.2.0
         with:
           sbom: bom.json
 ```
@@ -182,6 +184,8 @@ The inputs you are most likely to set:
 | `upload-sarif` | `true` | Upload the SARIF report to code scanning. |
 | `args` | | More arguments for `witnyx check`, split on spaces. They must not set `--repo-dir`. |
 | `baseline` | | Compare the run with the SBOM and report attached to a release: `latest-release` or a tag. Empty: nothing is compared. |
+| `attach-to-release` | `false` | On a release event or the push of a tag, attach the SBOM, the reports and the OpenVEX document to that release. |
+| `vex-author` | | Who issues the OpenVEX document that `attach-to-release` attaches. It is published. Empty: no OpenVEX document. |
 
 The [Action's README](https://github.com/witnyx/check#inputs) lists every input and output.
 
@@ -190,6 +194,73 @@ Three things to know:
 - **An approval is only as trustworthy as its review.** A "not affected" entry in `.witnyx.yml` counts once a person has approved it in that file, and a pull request can change the file. Review every change to `.witnyx.yml` as you review code, for example with a code owner for it. The Action passes `--fail-on` itself, so the file cannot weaken when the job fails.
 - **SARIF locations.** The Action checks from the workspace root and refuses `--repo-dir` in `args`, so every location in the SARIF report is relative to the repository root, as code scanning expects. For a project in a subfolder, pass its SBOM with `sbom`.
 - **Private repositories** need GitHub Code Security for code scanning. Without it, set `upload-sarif: false`.
+
+### Attach the evidence to each release
+
+With `attach-to-release: true`, the Action attaches this run's evidence to the GitHub release that the workflow builds:
+
+| File | Name | When |
+|---|---|---|
+| The SBOM it checked | Its file name, such as `bom.json`. | When it is a file in the workspace. |
+| The JSON report | `witnyx-report.json`, the name of the input `report-file`. | Always. |
+| The HTML report | `witnyx-report.html`: the name of `report-file`, with `.html`. | Witnyx 0.2.0 and later. |
+| The OpenVEX document of the approved "not affected" entries | `witnyx-report.openvex.json`: the name of `report-file`, with `.openvex.json`. | Witnyx 0.3.0 and later, with `vex-author`, when an approved entry that has not expired applies to the SBOM. |
+
+The SBOM and the JSON report keep the names that `baseline` reads, so pull requests [compare with the last release](#compare-with-the-last-release) with no extra step.
+The OpenVEX document is the one that [`witnyx vex export`](/reference/commands/vex-export) writes.
+It needs `witnyx/check` 1.2.0 or later.
+
+The Action attaches the files on two events:
+
+- a `release` event: to the release in the event;
+- the push of a tag: to the release with that tag, draft or published. Create the release before the Action's step; a draft is enough.
+
+GitHub starts no workflow for a release that a workflow creates with its own token, so a workflow that runs `gh release create` gets no `release` event: attach on the push of the tag instead.
+On any other event the Action attaches nothing, and a warning says so.
+
+The job needs the permission `contents: write`. Give it to the job that attaches the files, not to the whole workflow:
+
+```yaml
+name: Release evidence
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  evidence:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write # attach the files to the release
+      security-events: write # upload the SARIF report to code scanning
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Build the release and write its SBOM to bom.json here.
+
+      - uses: witnyx/check@dae9619549afec3147ebd47a6950be6346b3c217 # v1.2.0
+        with:
+          sbom: bom.json
+          attach-to-release: true
+          vex-author: Example Corp PSIRT
+```
+
+`vex-author` is published in the OpenVEX document: name the person or organisation that speaks for the product, such as your PSIRT, not a personal account.
+It has no default. Without it, a repository with approved entries gets a warning instead of the document.
+
+The files are attached whatever the check found, failing findings included: they record what was known when the release went out.
+Only when the check could not run is nothing attached.
+A re-run of the job replaces the files, and the output `attached` names them.
+Nothing here fails the job: another event, a release that cannot be found, a missing permission or a Witnyx release too old for a file is a warning, and the other files are still attached.
+
+**Immutable releases.** When the repository locks its releases, GitHub allows no new files on a release once it is published.
+Attach them while the release is a draft: on the push of its tag, create the release as a draft, run the Action, then publish the release.
+The [Action's README](https://github.com/witnyx/check#attach-the-evidence-to-each-release) shows that workflow.
 
 ### Compare with the last release
 
@@ -200,17 +271,8 @@ A tag instead of `latest-release` compares with that release.
 It needs `witnyx/check` 1.1.0 or later, and a Witnyx release that has `witnyx diff`, 0.3.0 or later.
 
 The Action compares with the files attached to the release, under the names this run uses: the file name of the SBOM it checks, such as `bom.json`, and `witnyx-report.json` (the input `report-file`).
-Attach them in a job that runs when a release is published (`on: release: types: [published]`), after the Action's step, as in the workflow above.
-The job needs the permission `contents: write` to attach files:
-
-```yaml
-      - name: Attach the SBOM and the report to the release
-        if: ${{ !cancelled() }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.event.release.tag_name }}
-        run: gh release upload "$TAG" bom.json witnyx-report.json --repo "$GITHUB_REPOSITORY" --clobber
-```
+`attach-to-release: true` in the workflow that publishes your releases attaches them, as [Attach the evidence to each release](#attach-the-evidence-to-each-release) shows.
+Without it, attach the two files with `gh release upload`, as [Compare two releases](/guides/compare-releases#keep-the-files-of-each-release) shows.
 
 Then add the input to the Action's step in the workflow that checks pull requests, and the permission `pull-requests: write` to its job, for the comment:
 
