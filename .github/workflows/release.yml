@@ -42,7 +42,9 @@ concurrency:
 # A download can also stop in the middle: in v0.2.0's first run (46873377670) the Windows native build waited 15 min
 # for maven-compiler-plugin, because Maven waits up to 30 min for the next byte. The request timeout cuts that wait to
 # 60 s, and Maven then fails with "Could not transfer artifact"; scripts/mvn-retry.sh, which runs every Maven call
-# below, runs Maven again after such a failure (and after one that outlasts the 429 retries), and only then.
+# below, runs Maven again after such a failure (and after one that outlasts the 429 retries), and only then. That run
+# and any later one go through Google's mirror of Central: in v0.4.2's first attempt (47359184053) Central answered
+# 429 for the central job's whole 20 min, and re-running the failed jobs was the only way on.
 # The version steps run without -q, so the log names each file as it downloads: in v0.4.1's first attempt
 # (47349535227) the Linux x64 native job sat 19 min in a quiet version step, and nothing showed which file it was on.
 env:
@@ -204,13 +206,14 @@ jobs:
   # same bundle as a user-managed deployment, which waits, validated, in the Central Portal until the owner presses
   # Publish. A rehearsal tag signs and keeps the bundle and uploads nothing. The four secrets belong to the
   # environment maven-central, which admits only v* tags (spec §12), so the job runs on tag runs only. No cache, as
-  # in every release job.
+  # in every release job. 30 min: a good run takes about 1 min, but a first run that waits out Maven's retries on
+  # Central's 429s can take 10 or more before mvn-retry.sh runs Maven again through Google's mirror.
   central:
     needs: [plan, jar]
     if: needs.plan.outputs.build == 'true' && startsWith(github.ref, 'refs/tags/v')
     environment: maven-central
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     defaults:
       run:
         shell: bash

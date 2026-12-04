@@ -8,14 +8,15 @@ mkdir -p "$work/bin"
 failures=0
 
 # The stand-in mvn reads one outcome per run from $work/plan (ok, download, metadata, import, test or warned-test),
-# counts its runs in $work/runs and keeps its last arguments, one per line, in $work/args. import is CI's first
-# failure on HTTP 429 (run 47354715146); warned-test is a failing test in a run where Maven retried a download itself
-# and then got it.
+# counts its runs in $work/runs and keeps the arguments of each run, one per line, in $work/args.N, and those of the
+# last run in $work/args. import is CI's first failure on HTTP 429 (run 47354715146); warned-test is a failing test in
+# a run where Maven retried a download itself and then got it.
 cat > "$work/bin/mvn" <<'EOF'
 #!/usr/bin/env bash
 runs=$(( $(cat "$STUB/runs" 2>/dev/null || echo 0) + 1 ))
 echo "$runs" > "$STUB/runs"
 printf '%s\n' "$@" > "$STUB/args"
+printf '%s\n' "$@" > "$STUB/args.$runs"
 case "$(sed -n "${runs}p" "$STUB/plan")" in
   ok) echo "[INFO] BUILD SUCCESS"; exit 0 ;;
   download) echo "[ERROR] Could not transfer artifact org.example:x:jar:1 from/to central (https://repo.maven.apache.org/maven2): Read timed out"; exit 1 ;;
@@ -70,11 +71,33 @@ else
   failures=$((failures + 1))
 fi
 
+# Maven Central first; once a download failed there, Google's mirror of it (scripts/maven-central-mirror.xml).
+printf '%s\n' download download ok > "$work/plan"
+rm -f "$work/runs" "$work"/args.*
+STUB="$work" MVN_RETRY_WAIT=0 PATH="$work/bin:$PATH" bash "$here/mvn-retry.sh" -B verify > /dev/null 2>&1
+mirror=$(printf '%s\n' -gs "$here/maven-central-mirror.xml" -B verify)
+if [ "$(cat "$work/args.1")" = "$(printf '%s\n' -B verify)" ] &&
+   [ "$(cat "$work/args.2")" = "$mirror" ] && [ "$(cat "$work/args.3")" = "$mirror" ]; then
+  echo "ok   the first run uses Maven Central, and the runs after a failed download Google's mirror of it"
+else
+  echo "FAIL the first run uses Maven Central, and the runs after a failed download Google's mirror of it"
+  for run in 1 2 3; do echo "  run $run:"; sed 's/^/  | /' "$work/args.$run" 2>/dev/null; done
+  failures=$((failures + 1))
+fi
+
+if grep -q '<mirrorOf>central</mirrorOf>' "$here/maven-central-mirror.xml" &&
+   grep -q '<url>https://maven-central.storage-download.googleapis.com/maven2/</url>' "$here/maven-central-mirror.xml"; then
+  echo "ok   the mirror settings send Maven Central's requests to Google's mirror"
+else
+  echo "FAIL the mirror settings send Maven Central's requests to Google's mirror"
+  failures=$((failures + 1))
+fi
+
 printf '%s\n' download ok > "$work/plan"
 rm -f "$work/runs"
 out=$(STUB="$work" MVN_RETRY_WAIT=0 PATH="$work/bin:$PATH" bash "$here/mvn-retry.sh" -B verify 2>&1)
 if grep -q 'Could not transfer artifact' <<< "$out" &&
-   grep -q '^mvn-retry: Maven failed on a download in run 1 of 3; running it again in 0 s$' <<< "$out" &&
+   grep -q '^mvn-retry: Maven failed on a download in run 1 of 3; running it again in 0 s through Google.s mirror of Maven Central$' <<< "$out" &&
    grep -q 'BUILD SUCCESS' <<< "$out"; then
   echo "ok   the log keeps Maven's output and says why Maven runs again"
 else
