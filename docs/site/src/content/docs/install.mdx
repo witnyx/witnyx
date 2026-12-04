@@ -105,22 +105,50 @@ docker run --rm --volume "$PWD:/work" ghcr.io/witnyx/witnyx:0.4.2 check bom.json
 
 [Docker](/ci/docker) shows how to keep the data cache and the report files of a run.
 
-## Maven Central
+## Maven
 
-The JAR is also on Maven Central as `com.witnyx:witnyx-cli`. It is the release's `witnyx-cli-<version>.jar`, byte for byte, and needs Java 25 or later:
+Every release is on the Witnyx Maven repository, `https://maven.witnyx.dev`. Minor releases (`x.y.0`) are also on Maven Central while its monthly limit allows. The JAR is `com.witnyx:witnyx-cli`. It is the release's `witnyx-cli-<version>.jar`, byte for byte, and needs Java 25 or later:
 
 ```sh
-mvn dependency:copy -Dartifact=com.witnyx:witnyx-cli:0.4.2 -DoutputDirectory=.
+curl -fLO https://maven.witnyx.dev/com/witnyx/witnyx-cli/0.4.2/witnyx-cli-0.4.2.jar
 java -jar witnyx-cli-0.4.2.jar version
 ```
 
-Every file on Maven Central is signed with the Witnyx release key, `C0B2C589CE7A32BABE881CF19A1C37F0AF9464A4` (`Witnyx releases <hello@witnyx.dev>`). To check the JAR:
+Every file in both repositories is signed with the Witnyx release key, `C0B2C589CE7A32BABE881CF19A1C37F0AF9464A4` (`Witnyx releases <hello@witnyx.dev>`). To check the JAR:
 
 ```sh
-curl -fLO https://repo1.maven.org/maven2/com/witnyx/witnyx-cli/0.4.2/witnyx-cli-0.4.2.jar.asc
+curl -fLO https://maven.witnyx.dev/com/witnyx/witnyx-cli/0.4.2/witnyx-cli-0.4.2.jar.asc
 gpg --keyserver keyserver.ubuntu.com --recv-keys C0B2C589CE7A32BABE881CF19A1C37F0AF9464A4
 gpg --verify witnyx-cli-0.4.2.jar.asc witnyx-cli-0.4.2.jar
 ```
+
+A project that uses `com.witnyx:witnyx-core` adds the repository. In Maven:
+
+```xml
+<repositories>
+  <repository>
+    <id>witnyx</id>
+    <url>https://maven.witnyx.dev</url>
+    <snapshots>
+      <enabled>false</enabled>
+    </snapshots>
+  </repository>
+</repositories>
+```
+
+In Gradle (Kotlin DSL), after `mavenCentral()`:
+
+```kotlin
+repositories {
+    mavenCentral()
+    maven {
+        url = uri("https://maven.witnyx.dev")
+        content { includeGroup("com.witnyx") }
+    }
+}
+```
+
+The repository holds only `com.witnyx`.
 
 The JAR is a whole application with its dependencies inside: run it as a tool rather than adding it to a project. `com.witnyx:witnyx-core` is the check on its own.
 
