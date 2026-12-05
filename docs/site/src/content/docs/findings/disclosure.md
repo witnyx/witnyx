@@ -90,6 +90,7 @@ On GitHub Actions, [`witnyx/check`](/ci/github-actions#witnyxs-own-action) 1.4.0
 - The report names the URL as the path, for example `SECURITY.md found (URL)`. A file there without a contact is reported as `SECURITY.md has no contact`, and its fix names no file, since a pull request to this repository cannot change it.
 - Give the address of the file itself, not of a page that shows it. On GitHub, that is its `raw.githubusercontent.com` address.
 - The URL must be an absolute `https` URL. Plain `http` is accepted only for `localhost`, `127.0.0.1` and `[::1]`, for local tests. Any other URL is a `WX-CONFIG` error, before any network request.
+- The URL may not contain a user name or password, a query after `?` or a fragment after `#`, since the report names it and any of these could put a token there. A raw file link works without them; on GitLab, drop a `?ref_type=heads` that the copied link carries.
 - The request is a plain GET that sends nothing about you, the SBOM or the repository. Redirects are not followed, and at most 64 KiB is read: a redirect or a larger file counts as a failed fetch.
 - `--offline` never fetches the URL.
 
@@ -111,6 +112,7 @@ A file in the repository that is larger than 32 KiB is invalid; a fetched one th
 Give the URL with `--security-txt-url`, or as `securityTxtUrl` in `.witnyx.yml` (see [`securityTxtUrl`](/config#securitytxturl)). The option wins over the file.
 
 - The URL must be an absolute `https` URL. Plain `http` is accepted only for `localhost`, `127.0.0.1` and `[::1]`, for local tests. Any other URL is a `WX-CONFIG` error (see [Error codes](/reference/errors#wx-config)): the check stops with exit code 2 before any network request.
+- The URL may not contain a user name or password, a query after `?` or a fragment after `#`, since the report names it as the source and any of these could put a token there. RFC 9116 places the file at a fixed path, which needs none of them.
 - The request is a plain GET that sends nothing about you, the SBOM or the repository. Redirects are not followed: a redirect counts as a failed fetch.
 - A URL given with `--security-txt-url` is your own input, and is fetched.
 - A URL from `.witnyx.yml` is repository content that a pull request can change. It is fetched only when every address its host resolves to is public and no proxy stands in the way, since a proxy resolves the host itself. Otherwise it is not fetched, and a note says why. For the same reason, a plain `http` URL in the file is never fetched.

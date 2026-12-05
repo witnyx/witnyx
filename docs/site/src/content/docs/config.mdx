@@ -112,6 +112,7 @@ Where the product's `security.txt` is published, when it is not `.well-known/sec
 The disclosure check reads it from there, and `--security-txt-url` wins over this field.
 
 - It must be an absolute `https` URL. Plain `http` is accepted only for `localhost`, `127.0.0.1` and `[::1]`.
+- It may not contain a user name or password, a query after `?` or a fragment after `#`. The report names the URL, and reports are made to be published, so any of these could put a token there. A URL with one of them is a `WX-CONFIG` error, and the message does not repeat it.
 - The file is repository content, which a pull request can change. So `check` fetches this URL only when it uses `https`, every address that its host resolves to is public, and no proxy stands in the way. Otherwise the report notes that the URL was not fetched. A URL given with `--security-txt-url` is your own choice and skips that test.
 - With `--offline`, the URL is never fetched.
 

@@ -23,7 +23,8 @@ import java.util.TreeSet;
  *                       content and is fetched only from a public https host
  * @param securityMdUrl  where the SECURITY.md that applies to the repository is published, such as the owner's
  *                       default in its .github repository; fetched only when the repository has no SECURITY.md of its
- *                       own (GitHub's rule). Null means none. It is the operator's, and is fetched as given
+ *                       own (GitHub's rule). Null means none. It is the operator's, and is fetched as given. Both
+ *                       URLs are written into the report, so neither may hold user info, a query or a fragment
  * @param config         .witnyx.yml as loaded; null means none
  */
 public record CheckOptions(Set<FailOnRule> failOn, boolean strict, boolean offline, String sbomPath, Caller caller,

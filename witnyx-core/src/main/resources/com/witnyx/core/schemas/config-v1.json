@@ -28,12 +28,12 @@
       }
     },
     "securityTxtUrl": {
-      "description": "Where security.txt is published. It is fetched only from a public https host; plain http is accepted only for localhost, 127.0.0.1 or [::1].",
+      "description": "Where security.txt is published. It is fetched only from a public https host; plain http is accepted only for localhost, 127.0.0.1 or [::1]. It may not contain a user name, password, query or fragment, because the URL is written into every report.",
       "oneOf": [
         { "type": "null" },
         {
           "type": "string",
-          "pattern": "^\\s*([Hh][Tt][Tt][Pp][Ss]://[^\\s/?#]+|[Hh][Tt][Tt][Pp]://([Ll][Oo][Cc][Aa][Ll][Hh][Oo][Ss][Tt]|127\\.0\\.0\\.1|\\[::1\\])(:[0-9]+)?)([/?#]\\S*)?\\s*$"
+          "pattern": "^\\s*([Hh][Tt][Tt][Pp][Ss]://[^\\s/?#@]+|[Hh][Tt][Tt][Pp]://([Ll][Oo][Cc][Aa][Ll][Hh][Oo][Ss][Tt]|127\\.0\\.0\\.1|\\[::1\\])(:[0-9]+)?)(/[^\\s?#]*)?\\s*$"
         }
       ]
     },

@@ -143,7 +143,8 @@ public final class ReleaseCheck {
     }
 
     public Report run(Sbom sbom, CheckOptions options) {
-        // Ruling 10: refuse a security.txt or SECURITY.md URL that may not be fetched before any network work.
+        // Ruling 10: refuse a security.txt or SECURITY.md URL that may not be fetched before any network work. The
+        // report names these URLs as given, so one with user info, a query or a fragment is refused too.
         URI securityTxtUrl = securityTxtUrl(options);
         if (securityTxtUrl != null) {
             SecurityTxtClient.requireAllowed(securityTxtUrl);
@@ -467,7 +468,7 @@ public final class ReleaseCheck {
         // applies only when the repository has no SECURITY.md at all. Its own file wins, with or without a contact,
         // and even when it cannot be read.
         if (mdPath == null && options.securityMdUrl() != null) {
-            mdPath = options.securityMdUrl().toString();
+            mdPath = options.securityMdUrl().toString(); // only the address: run() refused anything more
             mdContent = fetchSecurityMd(options, coverage, deadline);
             mdUnreadable = mdContent == null; // not fetched: a note, never a finding
         }

@@ -5,6 +5,8 @@ import com.witnyx.core.error.WitnyxException;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.IOException;
 import java.net.URI;
@@ -283,6 +285,36 @@ class ConfigLoaderTest {
         assertThat(ConfigLoader.isAllowedSecurityTxtUrl(URI.create("security.txt"))).isFalse();
         assertThat(ConfigLoader.isAllowedSecurityTxtUrl(URI.create("file:///etc/passwd"))).isFalse();
         assertThat(ConfigLoader.isAllowedSecurityTxtUrl(null)).isFalse();
+        // An @ in the path is not user info.
+        assertThat(ConfigLoader.isAllowedSecurityTxtUrl(URI.create("https://example.com/@team/SECURITY.md"))).isTrue();
+    }
+
+    /** The report names the URL as given, so nothing in it but the address may be a secret. */
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "https://user:s3cr3t@example.com/.well-known/security.txt",
+            "https://s3cr3t@example.com/.well-known/security.txt",
+            "https://@example.com/.well-known/security.txt",
+            "https://example.com/.well-known/security.txt?token=s3cr3t",
+            "https://example.com/.well-known/security.txt?",
+            "https://example.com?token=s3cr3t",
+            "https://example.com/.well-known/security.txt#s3cr3t",
+            "https://example.com/.well-known/security.txt#",
+            "http://user:s3cr3t@localhost:8080/.well-known/security.txt",
+            "http://127.0.0.1:8080/.well-known/security.txt?token=s3cr3t"})
+    void aUrlWithUserInfoAQueryOrAFragmentIsNeverAllowed(String url) {
+        assertThat(ConfigLoader.usesAllowedSchemeAndHost(URI.create(url))).isTrue();
+        assertThat(ConfigLoader.isAllowedSecurityTxtUrl(URI.create(url))).isFalse();
+        assertConfigError("version: 1\nsecurityTxtUrl: \"" + url + "\"\n",
+                ".witnyx.yml: securityTxtUrl: must not contain a user name, password, query or fragment "
+                        + "(the URL is written into every report).");
+    }
+
+    @Test
+    void aSchemeThatIsNotAllowedIsReportedBeforeUserInfo() {
+        assertConfigError("version: 1\nsecurityTxtUrl: http://user:s3cr3t@example.com/.well-known/security.txt\n",
+                ".witnyx.yml: securityTxtUrl: must be an absolute https URL "
+                        + "(plain http only for localhost, 127.0.0.1 or [::1]).");
     }
 
     @Test

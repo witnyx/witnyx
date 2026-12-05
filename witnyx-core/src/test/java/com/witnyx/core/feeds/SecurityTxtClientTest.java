@@ -11,6 +11,7 @@ import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.time.Duration;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -192,4 +193,65 @@ class SecurityTxtClientTest {
 
     private static final String SECURITY_MD_HINT =
             "For example https://raw.githubusercontent.com/OWNER/.github/HEAD/SECURITY.md.";
+
+    private static final String ADDRESS_ALONE =
+            "The URL is written into every report, so give the public file's address alone.";
+
+    /** The report names the URL as given: user info, a query or a fragment could put a token into it. */
+    @Test
+    void refusesAUrlWithUserInfoAQueryOrAFragmentAndNeverShowsThem() {
+        Map<String, String> shownAs = Map.of(
+                "https://user:s3cr3t@example.com/.well-known/security.txt", "https://example.com/.well-known/security.txt",
+                "https://s3cr3t@example.com:8443/.well-known/security.txt", "https://example.com:8443/.well-known/security.txt",
+                "https://example.com/.well-known/security.txt?token=s3cr3t", "https://example.com/.well-known/security.txt",
+                "https://example.com/.well-known/security.txt#s3cr3t", "https://example.com/.well-known/security.txt",
+                "https://example.com?token=s3cr3t", "https://example.com",
+                "http://user:s3cr3t@127.0.0.1:8080/.well-known/security.txt", "http://127.0.0.1:8080/.well-known/security.txt");
+        shownAs.forEach((url, shown) -> {
+            assertThatThrownBy(() -> SecurityTxtClient.requireAllowed(URI.create(url)))
+                    .as(url)
+                    .isInstanceOfSatisfying(WitnyxException.class, e -> {
+                        assertThat(e.code()).isEqualTo(ErrorCode.CONFIG);
+                        assertThat(e.getMessage()).isEqualTo(
+                                "security.txt URL must not contain a user name, password, query or fragment: " + shown);
+                        assertThat(e.hint()).isEqualTo(ADDRESS_ALONE);
+                    });
+            assertThatThrownBy(() -> SecurityTxtClient.requireAllowedSecurityMd(URI.create(url)))
+                    .as(url)
+                    .isInstanceOfSatisfying(WitnyxException.class, e -> {
+                        assertThat(e.code()).isEqualTo(ErrorCode.CONFIG);
+                        assertThat(e.getMessage()).isEqualTo(
+                                "SECURITY.md URL must not contain a user name, password, query or fragment: " + shown);
+                        assertThat(e.hint()).isEqualTo(ADDRESS_ALONE);
+                    });
+        });
+    }
+
+    /** Every other refusal repeats the URL too, so it leaves out the same parts. */
+    @Test
+    void theOtherRefusalsDoNotShowUserInfoAQueryOrAFragmentEither() {
+        Map<String, String> messages = new LinkedHashMap<>();
+        messages.put("http://user:s3cr3t@example.com/SECURITY.md?token=s3cr3t#s3cr3t",
+                "must use https: http://example.com/SECURITY.md");
+        messages.put("SECURITY.md?token=s3cr3t", "must be an absolute https URL: SECURITY.md");
+        messages.put("ftp://user:s3cr3t@example.com/SECURITY.md", "must be an absolute https URL: ftp://example.com/SECURITY.md");
+        // Java parses no user info where the host has an underscore; the @ still marks it.
+        messages.put("https://user:s3cr3t@ex_ample.com/SECURITY.md",
+                "must be an absolute https URL: https://ex_ample.com/SECURITY.md");
+        messages.put("https:user:s3cr3t@example.com/SECURITY.md", "must be an absolute https URL: https:");
+        messages.put("mailto:security@example.com", "must be an absolute https URL: mailto:");
+        messages.put("file:///etc/passwd", "must be an absolute https URL: file:///etc/passwd");
+        messages.forEach((url, message) -> {
+            assertThatThrownBy(() -> SecurityTxtClient.requireAllowedSecurityMd(URI.create(url)))
+                    .as(url)
+                    .isInstanceOfSatisfying(WitnyxException.class, e -> {
+                        assertThat(e.getMessage()).isEqualTo("SECURITY.md URL " + message);
+                        assertThat(e.getMessage() + e.hint()).doesNotContain("s3cr3t");
+                    });
+            assertThatThrownBy(() -> SecurityTxtClient.requireAllowed(URI.create(url)))
+                    .as(url)
+                    .isInstanceOfSatisfying(WitnyxException.class,
+                            e -> assertThat(e.getMessage()).isEqualTo("security.txt URL " + message));
+        });
+    }
 }

@@ -26,6 +26,10 @@ Only https URLs are fetched, so a server on a private address would also need a 
 
 A URL given with `--security-txt-url` or `--security-md-url` is not checked this way, because the person running the check chose it.
 
+## A secret in a URL's path
+
+The report names the security.txt and SECURITY.md URLs as given, and reports are published: as SARIF in code scanning, as files, and through `witnyx upload`. So a URL with a user name or password, a query or a fragment is refused, and the error shows the URL without them. A token can still stand in the path, as in a secret gist address. Witnyx cannot tell such a path from a public one, and the URL is the operator's choice, so it is written as given.
+
 ## A proxy hides the address
 
 When Java is set to use a proxy for the URL, for example with the `https.proxyHost` system property, the proxy resolves the host name. Witnyx then cannot check the address. A security.txt URL from `.witnyx.yml` is not fetched in that case, and the report says why. Pass the URL with `--security-txt-url` to fetch it through the proxy.
