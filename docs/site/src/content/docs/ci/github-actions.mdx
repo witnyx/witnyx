@@ -143,7 +143,7 @@ Witnyx's own Action can attach the document for you, with the SBOM and the repor
 
 ## Witnyx's own Action
 
-The Action [`witnyx/check`](https://github.com/witnyx/check) does what the workflow above does, in one step. It downloads the release binary for the runner, verifies the Sigstore signature of the release's `SHA256SUMS` and checks the binary against it, runs `witnyx check` from the workspace root, adds the Markdown report to the run's summary, uploads the SARIF report to code scanning and keeps the reports as an artifact. It can also [attach the evidence to each release](#attach-the-evidence-to-each-release) and [compare each run with your last release](#compare-with-the-last-release). `witnyx init` writes a workflow that uses it.
+The Action [`witnyx/check`](https://github.com/witnyx/check) does what the workflow above does, in one step. It downloads the release binary for the runner, verifies the Sigstore signature of the release's `SHA256SUMS` and checks the binary against it, runs `witnyx check` from the workspace root, adds the Markdown report to the run's summary, uploads the SARIF report to code scanning and keeps the reports as an artifact. It can also [attach the evidence to each release](#attach-the-evidence-to-each-release), [keep checking your latest release](#keep-checking-the-latest-release) after it ships and [compare each run with your last release](#compare-with-the-last-release). `witnyx init` writes a workflow that uses it.
 
 ```yaml
 name: Release security check
@@ -169,7 +169,7 @@ jobs:
 
       # Build your project and write its SBOM to bom.json here.
 
-      - uses: witnyx/check@dae9619549afec3147ebd47a6950be6346b3c217 # v1.2.0
+      - uses: witnyx/check@83b94d8487620780aacc24af3de9fa16f551a65a # v1.3.0
         with:
           sbom: bom.json
 ```
@@ -186,6 +186,8 @@ The inputs you are most likely to set:
 | `baseline` | | Compare the run with the SBOM and report attached to a release: `latest-release` or a tag. Empty: nothing is compared. |
 | `attach-to-release` | `false` | On a release event or the push of a tag, attach the SBOM, the reports and the OpenVEX document to that release. |
 | `vex-author` | | Who issues the OpenVEX document that `attach-to-release` attaches. It is published. Empty: no OpenVEX document. |
+| `release-sbom` | | Check the SBOM attached to a release instead of one in the workspace: `latest-release` or a tag. Nothing is uploaded to code scanning. |
+| `issue` | `false` | On a scheduled or manual run, keep one issue that lists the actively exploited and known malicious findings. |
 
 The [Action's README](https://github.com/witnyx/check#inputs) lists every input and output.
 
@@ -243,7 +245,7 @@ jobs:
 
       # Build the release and write its SBOM to bom.json here.
 
-      - uses: witnyx/check@dae9619549afec3147ebd47a6950be6346b3c217 # v1.2.0
+      - uses: witnyx/check@83b94d8487620780aacc24af3de9fa16f551a65a # v1.3.0
         with:
           sbom: bom.json
           attach-to-release: true
@@ -261,6 +263,68 @@ Nothing here fails the job: another event, a release that cannot be found, a mis
 **Immutable releases.** When the repository locks its releases, GitHub allows no new files on a release once it is published.
 Attach them while the release is a draft: on the push of its tag, create the release as a draft, run the Action, then publish the release.
 The [Action's README](https://github.com/witnyx/check#attach-the-evidence-to-each-release) shows that workflow.
+
+### Keep checking the latest release
+
+A component can enter CISA's catalogue of actively exploited vulnerabilities, or turn out to be a malicious package, months after you released it.
+With `release-sbom: latest-release` and `issue: true`, a scheduled workflow checks the SBOM attached to your latest release once a day, and keeps one issue that lists what it finds.
+It needs `witnyx/check` 1.3.0 or later.
+
+```yaml
+name: Keep checking the latest release
+
+on:
+  schedule:
+    - cron: '23 5 * * *' # once a day; choose your own minute
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: witnyx-recheck # one run at a time, so two runs never both open the issue
+
+jobs:
+  recheck:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read # the repository's .witnyx.yml and its releases
+      issues: write # open and update the one issue
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: witnyx/check@83b94d8487620780aacc24af3de9fa16f551a65a # v1.3.0
+        with:
+          release-sbom: latest-release
+          issue: true
+```
+
+**Before you turn it on.** The workflow checks the files that [`attach-to-release`](#attach-the-evidence-to-each-release) attaches to each release:
+
+- The Action reads the SBOM's name from the release's JSON report, so use the same `report-file` here as in the workflow that publishes your releases. The default, `witnyx-report.json`, in both is fine. Or set `sbom` to the file name of the release's SBOM.
+- If your latest release has no such files yet, attach them to it once: `gh release upload <tag> bom.json witnyx-report.json`.
+
+A latest release without its SBOM, or no release at all, fails the run: nothing was checked, and a green run would hide that.
+GitHub emails the person who last changed the workflow's `cron` line about each failed scheduled run, so that is a daily email until it is fixed.
+
+**The issue.**
+
+- It opens when the release has an [actively exploited vulnerability](/findings/exploited) or a [known malicious package](/findings/vulnerability#known-malicious-packages): the findings of `--fail-on exploited`. Its table says what each one is and what to do.
+- Later runs write to the same issue only when something changes, each time with a comment, because GitHub notifies watchers of a comment, not of an edit: a new finding, one that went away (fixed in a newer release, assessed as not affected, or no longer listed), or a newer release that still has findings.
+- When no finding is left, the workflow closes the issue. It never does so after an incomplete check: a source that could not be reached is no evidence that a finding went away.
+- If you close the issue while findings remain, one comment records that, and it stays closed until a finding it does not list appears. To clear a finding for good, ship a fix, or approve a "not affected" entry in `.witnyx.yml`.
+- While the issue lists the findings, the job stays green: the issue is the signal, not a red run every day. The job fails when the check could not run, when the issue could not be written, or when another `--fail-on` rule triggered.
+
+Three more things to know:
+
+- The "not affected" entries come from `.witnyx.yml` on the default branch, which the workflow checks out, so an entry approved after a release counts for that release.
+- `issue` acts only on a `schedule` or `workflow_dispatch` run. On a push or a pull request, the failing check is already the signal.
+- With `release-sbom`, nothing is uploaded to code scanning, because a release's findings would replace your default branch's alerts. The reports are still kept as an artifact.
+
+Whether an actively exploited vulnerability must be reported is in [Report actively exploited vulnerabilities](/concepts/eu-cyber-resilience-act#report-actively-exploited-vulnerabilities).
+The [Action's README](https://github.com/witnyx/check#keep-checking-the-latest-release) says more: two issues for two `report-file` names, and a daily check of a branch instead of a release.
 
 ### Compare with the last release
 
