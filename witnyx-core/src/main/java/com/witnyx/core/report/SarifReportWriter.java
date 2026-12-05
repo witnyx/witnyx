@@ -107,7 +107,7 @@ public final class SarifReportWriter {
         });
         rule.putObject("shortDescription").put("text", switch (kind) {
             case EXPLOITED -> "Actively exploited vulnerability in a shipped component";
-            case EOL -> "Component past or near its end of life";
+            case EOL -> "Component past its end of life, or ending soon or before the support period";
             case QUALITY -> "SBOM quality gap (EU legal minimum or completeness)";
             case DISCLOSURE -> "Vulnerability disclosure readiness gap (SECURITY.md or security.txt)";
             case VULNERABILITY -> "Other known vulnerability in a shipped component";
@@ -201,7 +201,10 @@ public final class SarifReportWriter {
                         : subject;
                 Object date = d.get("eolFrom");
                 if (f.severity() == Severity.INFO) {
-                    yield what + " reaches end of life" + (date == null ? " soon." : " on " + date + ".");
+                    // Plan X6: a cycle that ends before the declared support period says so, with the declared end.
+                    Object until = d.get(ReportFindings.BEFORE_SUPPORT_PERIOD_END);
+                    yield what + " reaches end of life" + (date == null ? " soon" : " on " + date)
+                            + (until == null ? "." : ", before the support period ends (" + until + ").");
                 }
                 yield what + (date == null ? " is past end of life." : " reached end of life on " + date + ".");
             }

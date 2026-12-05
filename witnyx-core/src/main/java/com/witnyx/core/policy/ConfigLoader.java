@@ -80,6 +80,7 @@ public final class ConfigLoader {
     static final class RawProduct {
         public String name;
         public String version;
+        public String supportUntil;
     }
 
     static final class RawEntry {
@@ -236,7 +237,8 @@ public final class ConfigLoader {
             failOn = raw.failOn;
         }
         ProductOverride product = raw.product == null ? null
-                : new ProductOverride(blankToNull(raw.product.name), blankToNull(raw.product.version));
+                : new ProductOverride(blankToNull(raw.product.name), blankToNull(raw.product.version),
+                        supportUntil(raw.product.supportUntil, source));
         URI securityTxtUrl = raw.securityTxtUrl == null ? null : securityTxtUrl(raw.securityTxtUrl.strip(), source);
 
         List<NotAffectedEntry> entries = new ArrayList<>();
@@ -301,6 +303,16 @@ public final class ConfigLoader {
 
     private static boolean sameTarget(NotAffectedEntry a, NotAffectedEntry b) {
         return a.id().equalsIgnoreCase(b.id()) && a.component().canonical().equals(b.component().canonical());
+    }
+
+    /** {@code product.supportUntil}: a month or a day (Plan X6); blank means not set. */
+    private static SupportUntil supportUntil(String value, String source) {
+        String text = blankToNull(value);
+        if (text == null) {
+            return null;
+        }
+        return SupportUntil.parse(text).orElseThrow(() -> error(source + ": product.supportUntil: '" + text
+                + "' is not a month or a day (" + SupportUntil.FORMAT + ")."));
     }
 
     private static URI securityTxtUrl(String value, String source) {

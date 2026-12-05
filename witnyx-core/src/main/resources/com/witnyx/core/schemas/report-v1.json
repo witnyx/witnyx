@@ -119,6 +119,30 @@
         "pendingReview": { "type": "integer", "minimum": 0 }
       }
     },
+    "supportPeriod": {
+      "description": "The end of the product's support period, as product.supportUntil in .witnyx.yml or --support-until declares it, and what the end-of-life check compared with it. Left out when none is declared. Added in Witnyx 0.6.0.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["until"],
+      "dependentRequired": { "compared": ["endBefore"], "endBefore": ["compared"] },
+      "properties": {
+        "until": {
+          "description": "The declared end, as written: a month (YYYY-MM), which runs to its last day, or a day (YYYY-MM-DD).",
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}(-[0-9]{2})?$"
+        },
+        "compared": {
+          "description": "Components compared with it: those whose release cycle endoflife.date lists with an end date, or as past its end. Left out, with endBefore, when no end-of-life data was loaded. The others cannot be compared, which does not show they are supported.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "endBefore": {
+          "description": "Components among them whose end of life comes on or before the last day of the period: the eol findings whose details carry beforeSupportPeriodEnd.",
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
     "quality": {
       "description": "SBOM quality (spec section 7.3); left out when it was not assessed.",
       "type": "object",
@@ -253,7 +277,7 @@
         "status": { "enum": ["active", "not_affected", "pending_review"] },
         "component": { "$ref": "#/$defs/component" },
         "details": {
-          "description": "Kind-specific details, such as euvdId and kevDateAdded for exploited findings, or the assessment of a not-affected finding.",
+          "description": "Kind-specific details, such as euvdId and kevDateAdded for exploited findings, beforeSupportPeriodEnd (the declared end of the support period) for an eol finding whose release cycle ends before it, or the assessment of a not-affected finding.",
           "type": "object"
         },
         "fix": {

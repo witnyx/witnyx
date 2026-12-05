@@ -63,6 +63,10 @@ In agent mode:
 
 `.witnyx.yml` can list vulnerabilities assessed as not affecting the product, under `notAffected`. An entry counts only when a person fills in `approvedBy` and `approvedOn`. `approvedBy` is for people only: an agent never fills it in. With the user's agreement, an agent may add an entry with `assessedBy` set to its own name and `approvedBy` left empty. The finding then shows as pending human review and still counts for `failOn`. The MCP server's `propose_not_affected` tool writes such an entry; "MCP server" below shows the full entry. `witnyx vex import` adds such entries from a supplier's VEX document; see "VEX documents" below.
 
+### The support period
+
+`product.supportUntil` in `.witnyx.yml`, or `--support-until`, declares when the product's support period ends: a month, `YYYY-MM`, or a day, `YYYY-MM-DD`. The end-of-life check then also reports each component whose end of life comes before it: those findings carry `details.beforeSupportPeriodEnd`, the new ones are `info` and never fail the build, and the report's `supportPeriod` gives the date and how many components were compared. The date is the manufacturer's decision: an agent never fills in `product.supportUntil` and never passes `--support-until` on its own, and `check_sbom` has no argument for it. An agent may tell the user that Witnyx can compare with it, and leave the date to them.
+
 ### Setting up a repository
 
 `witnyx init` creates `.witnyx.yml`, a `SECURITY.md` template and `.github/workflows/release-security-check.yml`. It never overwrites a file and never writes through a symbolic link. In agent mode it prints its plan as JSON and writes nothing; `--write` creates the missing files. Always run `witnyx init` with `--agent`: without it, an agent that is not detected creates the files at once. In agent mode, `init` errors are the same error document.

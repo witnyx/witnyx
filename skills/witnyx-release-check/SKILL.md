@@ -69,6 +69,7 @@ Register the server with the absolute path of the repository. Its tools read and
 - Never fill in `approvedBy` or `approvedOn` in `.witnyx.yml`, and never add or approve a "not affected" entry without asking the user. If the user agrees to record an assessment, set `assessedBy` to your own name and leave `approvedBy` empty: a person approves it.
 - Never run `witnyx vex import` with `--write` before the user agreed with the entries that it showed without `--write`, and never approve an imported entry: a person does.
 - Never invent the `--author` of `witnyx vex export`: it is published. Ask the user who speaks for the product.
+- Never fill in `product.supportUntil` in `.witnyx.yml` or pass `--support-until` on your own: when the product's support period ends is the manufacturer's decision. You may tell the user that Witnyx can compare each component's end of life with that date, and leave the date to them.
 - Never call a pass compliance, and never say the product complies with the EU Cyber Resilience Act or any other law.
 - Never describe an incomplete check as passing.
 - Never treat exit code 1 as a tool failure, and never change the failure rule to make it pass.

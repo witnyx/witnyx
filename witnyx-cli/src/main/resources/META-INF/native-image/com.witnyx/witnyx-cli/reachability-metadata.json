@@ -1010,6 +1010,9 @@
           "name": "name"
         },
         {
+          "name": "supportUntil"
+        },
+        {
           "name": "version"
         }
       ],
@@ -1247,6 +1250,10 @@
           "parameterTypes": []
         },
         {
+          "name": "supportPeriod",
+          "parameterTypes": []
+        },
+        {
           "name": "tool",
           "parameterTypes": []
         }
@@ -1340,6 +1347,23 @@
         },
         {
           "name": "vulnerabilities",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.witnyx.core.report.SupportPeriod",
+      "methods": [
+        {
+          "name": "compared",
+          "parameterTypes": []
+        },
+        {
+          "name": "endBefore",
+          "parameterTypes": []
+        },
+        {
+          "name": "until",
           "parameterTypes": []
         }
       ]

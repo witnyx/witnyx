@@ -227,13 +227,19 @@ public final class HtmlReportWriter {
         }
         List<Finding> eol = ReportFindings.unresolved(report.findings(), FindingKind.EOL);
         long past = eol.stream().filter(ReportFindings::isPastEndOfLife).count();
-        long soon = eol.stream().filter(f -> f.severity() == Severity.INFO).count();
+        long soon = EolGroups.soon(report).size();
+        long beforeSupportEnd = EolGroups.onlyBeforeSupportEnd(report).size();
         List<String> parts = new ArrayList<>();
         if (past > 0) {
             parts.add(pastText(past));
         }
         if (soon > 0) {
             parts.add(soonText(soon));
+        }
+        if (beforeSupportEnd > 0) {
+            // Each part counts other components, so the parts add up; the section gives the support total.
+            parts.add(beforeSupportEnd + (beforeSupportEnd == 1 ? " component ends" : " components end")
+                    + " before the support period (" + code(report.supportPeriod().until()) + ")");
         }
         return parts.isEmpty() ? "0" : String.join(" · ", parts);
     }
@@ -296,8 +302,9 @@ public final class HtmlReportWriter {
     private static void appendEndOfLife(StringBuilder b, Report report) {
         List<Finding> eol = ReportFindings.unresolved(report.findings(), FindingKind.EOL);
         List<Finding> past = eol.stream().filter(ReportFindings::isPastEndOfLife).toList();
-        List<Finding> soon = eol.stream().filter(f -> f.severity() == Severity.INFO).toList();
-        if (past.isEmpty() && soon.isEmpty()) {
+        List<Finding> soon = EolGroups.soon(report);
+        SupportPeriod period = report.supportPeriod();
+        if (past.isEmpty() && soon.isEmpty() && period == null) {
             return;
         }
         b.append("<section id=\"end-of-life\">\n<h2>End of life</h2>\n");
@@ -308,13 +315,33 @@ public final class HtmlReportWriter {
         if (!soon.isEmpty()) {
             appendEolGroups(b, "INFO", soonText(soon.size()), soon);
         }
+        if (period != null) {
+            // Plan X6: the components that end before the declared support period and are not listed above.
+            appendEolGroups(b, "INFO", EolGroups.supportHeading(report, HtmlText::text),
+                    EolGroups.onlyBeforeSupportEnd(report));
+            List<String> sentences = new ArrayList<>();
+            if (period.wasCompared()) {
+                sentences.add(EolGroups.comparedSentence(report));
+            }
+            String ended = EolGroups.endedSentence(report, HtmlText::text);
+            if (ended != null) {
+                sentences.add(ended);
+            }
+            if (!sentences.isEmpty()) {
+                b.append("<p>").append(String.join(" ", sentences)).append("</p>\n");
+            }
+        }
         appendMore(b, eol);
         b.append("</section>\n");
     }
 
     private static void appendEolGroups(StringBuilder b, String status, String heading, List<Finding> findings) {
         b.append("<h3 class=\"").append(statusClass(status)).append("\">").append(tag(status)).append(heading)
-                .append("</h3>\n<ul>\n");
+                .append("</h3>\n");
+        if (findings.isEmpty()) {
+            return;
+        }
+        b.append("<ul>\n");
         for (EolGroups.EolGroup group : EolGroups.of(findings)) {
             b.append("<li>").append(EolGroups.sentence(group, HtmlText::text, ARROW)).append(" (")
                     .append(group.findings().stream().map(HtmlReportWriter::component)

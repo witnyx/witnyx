@@ -1,9 +1,9 @@
 ---
 title: End of life
-description: A component's release cycle is past its end of life, or reaches it within 90 days. Where the dates come from, how a component is matched, what happens without data, and when the finding fails the build.
+description: A component's release cycle is past its end of life, reaches it within 90 days, or reaches it before the product's declared support period ends. Where the dates come from, how a component is matched, what happens without data, and when the finding fails the build.
 ---
 
-A component you ship belongs to a release cycle that has reached the end of its support, or will within 90 days.
+A component you ship belongs to a release cycle that has reached the end of its support, or will within 90 days or before your product's declared support period ends.
 After that date, its maintainers publish no more security fixes for it.
 
 ## What Witnyx found
@@ -49,6 +49,49 @@ $ witnyx check bom.json --agent
       "source" : "https://endoflife.date/spring-framework"
     },
 ```
+
+### Before the support period ends
+
+When you declare when the product's support period ends, as `product.supportUntil` in `.witnyx.yml` (see [`product`](/config#product)) or with `--support-until`, the check also compares each component's end of life with it.
+A month, such as `2031-12`, runs to its last day; a day, such as `2031-06-15`, is the last day itself.
+The date is yours, as you state it to the people who use the product: Witnyx never sets it, suggests one or judges it, and agents leave it to a person.
+
+A component whose release cycle ends on or before the last day of the period is reported:
+
+- a cycle past its end of life, or within 90 days of it, keeps its finding and its severity, and the finding's details also carry `beforeSupportPeriodEnd`;
+- a cycle that ends later than that, but before the support period ends, gets a finding of its own, with the severity `info` and the same marker. It shows as `[INFO]` and never fails the build.
+
+```console run exit="0" sbom="cyclonedx-eol.json" excerpt
+$ witnyx check bom.json --support-until 2031-12
+[WARN] 1 component past end of life
+  Spring Framework 6.0 reached end of life on 2024-06-30 -> upgrade to 7.0.10 (org.springframework:spring-core 6.0.23)
+
+[INFO] No other component reaches end of life before the support period ends (2031-12)
+  Compared 1 of 1 component: 1 ends before the support period ends.
+```
+
+The third block lists, per product and cycle, the components that the blocks above do not list already, and says `more` in its heading when those blocks hold some too.
+Only components whose release cycle endoflife.date lists with an end date, or as past its end, can be compared.
+The `Compared` line counts them, and how many end before the support period does. The others could not be compared, and that does not show that they are supported.
+When no end-of-life data is available, the block says `Not compared with the support period` instead.
+A declared end that has already passed is still compared: the report says it has passed, and the next steps ask you to check it.
+
+In the JSON report, the marker's value is the declared end as written, and the top-level `supportPeriod` gives it with the two counts, `compared` and `endBefore`:
+
+```console run exit="0" sbom="cyclonedx-eol.json" excerpt
+$ witnyx check bom.json --support-until 2031-12 --agent
+  "supportPeriod" : {
+    "until" : "2031-12",
+    "compared" : 1,
+    "endBefore" : 1
+  },
+      "eolFrom" : "2024-06-30",
+      "beforeSupportPeriodEnd" : "2031-12",
+      "oldestSupported" : "7.0",
+```
+
+The report gets `supportPeriod` only when a date is declared, and a report without it is the same as before.
+The field is new in Witnyx 0.6.0; a reader that validates reports against an older copy of the report schema refuses it.
 
 ## Where the data comes from
 
@@ -99,6 +142,7 @@ When no newer cycle is supported, it names the oldest supported cycle; when none
 When the repository in `--repo-dir` has manifest files that likely declare the component, the line names them, as it does for [actively exploited](/findings/exploited#how-to-fix-it) vulnerabilities.
 
 For a cycle within 90 days of its end, plan the upgrade before the date.
+For one that ends before the product's support period does, plan it within the support period: the fix says `investigate`, because the cycle may still be supported today.
 Paid extended support is shown while endoflife.date lists it as running, but the finding stays.
 An end-of-life finding cannot be assessed as not affected: assessments apply to vulnerabilities only.
 
@@ -115,7 +159,7 @@ $ witnyx check bom.json --fail-on eol
   Spring Framework 6.0 reached end of life on 2024-06-30 -> upgrade to 7.0.10 (org.springframework:spring-core 6.0.23)
 ```
 
-A cycle within 90 days of its end never fails the build.
+A cycle within 90 days of its end never fails the build, nor does one that only ends before the support period: its finding is `info`.
 Rules you set replace the default, so keep `exploited` in the list: `--fail-on exploited,eol`.
 
 **See also:** [Choose when the build fails](/guides/fail-on), [Work offline](/guides/offline) and [Complete and incomplete checks](/concepts/how-it-works#complete-and-incomplete-checks).

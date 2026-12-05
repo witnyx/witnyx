@@ -128,8 +128,9 @@ final class CheckSbomTool implements McpTool {
         ReportCache.FileStamp config = ReportCache.FileStamp.of(ReportCache.configOf(target.repoDir()));
         AtomicReference<ReportCache.FileStamp> sbom = new AtomicReference<>(
                 target.sbom() == null ? null : ReportCache.FileStamp.of(target.sbom()));
+        // No --security-md-url and no --support-until: an agent never sets either (Plan X6, decision 8).
         CheckRun.Loaded loaded = CheckRun.load(new CheckRequest(target.source(), target.repoDir(), null, failOn, null,
-                null, null, null, false, offline, timeout, context.cacheDir(), context.feeds(), caller),
+                null, null, null, null, false, offline, timeout, context.cacheDir(), context.feeds(), caller),
                 found -> sbom.set(ReportCache.FileStamp.of(found)));
         Report report = loaded.run(context.clock());
         context.cache().put(Path.of(loaded.sbomName()), target.repoDir(), generation,

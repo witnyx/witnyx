@@ -67,4 +67,25 @@ class FindingExplanationsTest {
                 .doesNotContainIgnoringCase("Cyber Resilience").doesNotContainIgnoringCase("legal advice");
         assertThat(FindingExplanations.of(ordinary)).isEqualTo(FindingExplanations.of(FindingKind.VULNERABILITY));
     }
+
+    @Test
+    void anEndOfLifeFindingBeforeTheSupportPeriodEndHasItsOwnExplanation() {
+        Finding marked = new Finding("eol:spring-framework@7.0", FindingKind.EOL, Severity.INFO, FindingStatus.ACTIVE,
+                null, Map.of("eolFrom", "2027-07-31", "beforeSupportPeriodEnd", "2031-12"), Fix.investigate(),
+                "https://docs.witnyx.dev/findings/eol");
+        // A cycle already past its end keeps the end-of-life text, marker or not: it is the more urgent one.
+        Finding past = new Finding("eol:spring-framework@6.0", FindingKind.EOL, Severity.HIGH, FindingStatus.ACTIVE,
+                null, Map.of("eolFrom", "2024-06-30", "beforeSupportPeriodEnd", "2031-12"), Fix.investigate(),
+                "https://docs.witnyx.dev/findings/eol");
+
+        String text = FindingExplanations.of(marked);
+
+        assertThat(text).isEqualTo(FindingExplanations.BEFORE_SUPPORT_PERIOD_END).contains("support period")
+                .contains("do not set or change it");
+        assertThat(text.split("(?<=\\.)\\s+")).hasSizeBetween(2, 4);
+        assertThat(text.chars()).allMatch(c -> c >= 0x20 && c < 0x7F);
+        assertThat(text).doesNotContainIgnoringCase("complian").doesNotContainPattern(BARE_ABBREVIATION)
+                .doesNotContainIgnoringCase("Cyber Resilience").doesNotContainIgnoringCase("legal advice");
+        assertThat(FindingExplanations.of(past)).isEqualTo(FindingExplanations.of(FindingKind.EOL));
+    }
 }

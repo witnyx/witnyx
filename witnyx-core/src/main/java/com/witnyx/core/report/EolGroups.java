@@ -1,5 +1,11 @@
 package com.witnyx.core.report;
 
+import com.witnyx.core.policy.SupportUntil;
+
+import java.time.DateTimeException;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -80,6 +86,97 @@ public final class EolGroups {
             s.append(" reaches end of life on ").append(escape.apply(String.valueOf(eolFrom)));
         }
         return s.toString();
+    }
+
+    /**
+     * The end-of-life findings within 90 days of their end, in report order: {@code info}, but not those listed only
+     * because of the support period (Plan X6).
+     */
+    public static List<Finding> soon(Report report) {
+        return ReportFindings.unresolved(report.findings(), FindingKind.EOL).stream()
+                .filter(f -> ReportFindings.isEndOfLifeSoon(f, report.checkedAt()))
+                .toList();
+    }
+
+    /**
+     * The end-of-life findings listed only because of the declared support period, in report order: not past their
+     * end, and more than 90 days from it (Plan X6). Past and 90-day findings that also end before it keep their own
+     * blocks, so no component is listed twice.
+     */
+    public static List<Finding> onlyBeforeSupportEnd(Report report) {
+        return ReportFindings.unresolved(report.findings(), FindingKind.EOL).stream()
+                .filter(f -> ReportFindings.isOnlyBeforeSupportPeriodEnd(f, report.checkedAt()))
+                .toList();
+    }
+
+    /**
+     * The support-period block's heading without its status, for a report with a {@link Report#supportPeriod()}:
+     * "2 components reach end of life before the support period ends (2031-12)". It says "more", or "No other",
+     * when findings in the blocks above also end before it, and "Not compared" without end-of-life data. The declared
+     * end passes through {@code escape}, the writer's own.
+     */
+    public static String supportHeading(Report report, UnaryOperator<String> escape) {
+        SupportPeriod period = report.supportPeriod();
+        String until = " (" + escape.apply(period.until()) + ")";
+        if (!period.wasCompared()) {
+            return "Not compared with the support period" + until + ": no end-of-life data";
+        }
+        int shown = onlyBeforeSupportEnd(report).size();
+        long above = ReportFindings.unresolved(report.findings(), FindingKind.EOL).stream()
+                .filter(ReportFindings::isBeforeSupportPeriodEnd)
+                .count() - shown;
+        String rest = " end of life before the support period ends" + until;
+        if (shown == 0) {
+            return (above > 0 ? "No other component" : "No compared component") + " reaches" + rest;
+        }
+        return shown + (above > 0 ? " more" : "") + (shown == 1 ? " component reaches" : " components reach") + rest;
+    }
+
+    /**
+     * How many components were compared with the support period, for a report whose {@link Report#supportPeriod()}
+     * was compared: "Compared 14 of 212 components: 3 end before the support period ends. The other 198 could not be
+     * compared." It says no more about those: endoflife.date may not know them, list no end date for their cycle, or
+     * they may have no package URL. Numbers only, so no escaping.
+     */
+    public static String comparedSentence(Report report) {
+        SupportPeriod period = report.supportPeriod();
+        int compared = period.compared();
+        int all = report.sbom().componentCount();
+        if (compared == 0) {
+            return "No component could be compared.";
+        }
+        StringBuilder s = new StringBuilder("Compared ").append(compared).append(" of ").append(all)
+                .append(all == 1 ? " component" : " components");
+        if (period.endBefore() > 0) {
+            s.append(": ").append(period.endBefore()).append(period.endBefore() == 1 ? " ends" : " end")
+                    .append(" before the support period ends");
+        }
+        s.append('.');
+        if (all > compared) {
+            s.append(" The other ").append(all - compared).append(" could not be compared.");
+        }
+        return s.toString();
+    }
+
+    /**
+     * "The declared end of the support period, 2025-06, has passed." when it has, on the day of the check; null
+     * otherwise, and for a report with no support period. The date is never refused (Plan X6, decision 7).
+     */
+    public static String endedSentence(Report report, UnaryOperator<String> escape) {
+        SupportPeriod period = report.supportPeriod();
+        if (period == null) {
+            return null;
+        }
+        LocalDate day;
+        try {
+            day = LocalDate.ofInstant(Instant.parse(report.checkedAt()), ZoneOffset.UTC);
+        } catch (DateTimeException | NullPointerException e) {
+            return null;
+        }
+        return SupportUntil.parse(period.until()).filter(until -> until.hasEnded(day))
+                .map(until -> "The declared end of the support period, " + escape.apply(period.until())
+                        + ", has passed.")
+                .orElse(null);
     }
 
     /** Groups on the details {@code productId} and {@code cycle}, in the order each group is first seen. */

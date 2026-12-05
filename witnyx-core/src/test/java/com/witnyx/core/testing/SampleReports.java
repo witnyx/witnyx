@@ -20,6 +20,7 @@ import com.witnyx.core.report.Result;
 import com.witnyx.core.report.SbomInfo;
 import com.witnyx.core.report.Severity;
 import com.witnyx.core.report.Summary;
+import com.witnyx.core.report.SupportPeriod;
 import com.witnyx.core.report.ToolInfo;
 
 import java.lang.reflect.Method;
@@ -363,6 +364,107 @@ public final class SampleReports {
                 List.of(), null);
     }
 
+    /**
+     * A support period declared to 2031-12 (Plan X6), checked on 2026-11-14: Spring Framework 6.0 is past its end and
+     * Example Framework 3 ends within 90 days, both before 2031-12, so both carry the marker; Jackson 2.19 and
+     * Hibernate ORM 6.6 end after the 90 days but before 2031-12, so they are there only because of the period. 14 of
+     * 212 components were compared, and the four end before it.
+     */
+    public static Report withSupportPeriod() {
+        String until = "2031-12";
+        Map<String, Object> soon = eolDetails("Example Framework", "example-framework", "3", "2027-01-31");
+        soon.put(ReportFindings.BEFORE_SUPPORT_PERIOD_END, until);
+        List<Finding> findings = new ArrayList<>(List.of(
+                marked(pastEndOfLife("Spring Framework", "spring-framework", "6.0", "2024-06-30", "7.0.10",
+                        "pkg:maven/org.springframework/spring-core@6.0.23", "org.springframework:spring-core",
+                        "6.0.23"), until),
+                new Finding("eol:example-framework@3", FindingKind.EOL, Severity.INFO, FindingStatus.ACTIVE,
+                        new ComponentRef("pkg:maven/com.example/example-core@3.2.1", "com.example:example-core",
+                                "3.2.1"),
+                        soon, Fix.investigate(), "https://docs.witnyx.dev/findings/eol"),
+                beforeSupportEnd("Jackson", "jackson-databind", "2.19", "2029-06-30", until,
+                        "pkg:maven/com.fasterxml.jackson.core/jackson-databind@2.19.1",
+                        "com.fasterxml.jackson.core:jackson-databind", "2.19.1"),
+                beforeSupportEnd("Hibernate ORM", "hibernate-orm", "6.6", "2030-04-30", until,
+                        "pkg:maven/org.hibernate.orm/hibernate-core@6.6.4", "org.hibernate.orm:hibernate-core",
+                        "6.6.4")));
+        findings.sort(ReportFindings.ORDER);
+        return supportReport(new Result(Result.FAIL, true, List.of("eol"), List.of("eol"), 1), findings, 212,
+                endOfLifeSources("ok"), List.of(), new SupportPeriod(until, 14, 4));
+    }
+
+    /** A support period declared to 2031-12, and no compared component ends before it: 2 of 3 compared. */
+    public static Report withSupportPeriodNoneFound() {
+        return supportReport(new Result(Result.PASS, true, List.of("exploited"), List.of(), 0), List.of(), 3,
+                endOfLifeSources("ok"), List.of(), new SupportPeriod("2031-12", 2, 0));
+    }
+
+    /** A support period declared to 2031-12, and endoflife.date did not answer: nothing was compared. */
+    public static Report withSupportPeriodNotCompared() {
+        return supportReport(new Result(Result.PASS, true, List.of("exploited"), List.of(), 0), List.of(), 3,
+                endOfLifeSources("error"), List.of(), SupportPeriod.notCompared("2031-12"));
+    }
+
+    /**
+     * A support period declared to 2025-06, which has passed by the check on 2026-11-14: Spring Framework 6.0 ended
+     * before it, and is listed in the past-end-of-life block only; the report says the date has passed and adds the
+     * next step ReleaseCheck adds.
+     */
+    public static Report withEndedSupportPeriod() {
+        String until = "2025-06";
+        List<Finding> findings = List.of(marked(pastEndOfLife("Spring Framework", "spring-framework", "6.0",
+                "2024-06-30", "7.0.10", "pkg:maven/org.springframework/spring-core@6.0.23",
+                "org.springframework:spring-core", "6.0.23"), until));
+        return supportReport(new Result(Result.PASS, true, List.of("exploited"), List.of(), 0), findings, 3,
+                endOfLifeSources("ok"),
+                List.of("Check the end of the support period, 2025-06 (--support-until or product.supportUntil in "
+                        + ".witnyx.yml): that date has passed"),
+                new SupportPeriod(until, 1, 1));
+    }
+
+    private static Report supportReport(Result result, List<Finding> findings, int components,
+                                        List<DataSourceStatus> sources, List<String> nextActions,
+                                        SupportPeriod period) {
+        return new Report(Report.SCHEMA, new ToolInfo("witnyx", "0.1.0-test"), "2026-11-14T09:12:03Z",
+                Caller.unknown(), new ProductInfo("my-app", "2.4.1"),
+                new SbomInfo("bom.json", "cyclonedx", "1.6", "ab".repeat(32), components, 0, List.of()),
+                result, summary(findings, sources), null, null, findings, sources, nextActions, null, List.of(),
+                period);
+    }
+
+    private static List<DataSourceStatus> endOfLifeSources(String endOfLife) {
+        return List.of(DataSourceStatus.required("osv", "ok", null, null),
+                DataSourceStatus.required("cisa-kev", "ok", null, null),
+                DataSourceStatus.optional("endoflife-date", endOfLife, null,
+                        endOfLife.equals("ok") ? null : "endoflife.date did not answer"));
+    }
+
+    private static Map<String, Object> eolDetails(String product, String productId, String cycle, String eolFrom) {
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("product", product);
+        details.put("productId", productId);
+        details.put("cycle", cycle);
+        details.put("eolFrom", eolFrom);
+        return details;
+    }
+
+    /** {@code f} with the support-period marker added after its other details, as EolCheck orders them. */
+    private static Finding marked(Finding f, String until) {
+        Map<String, Object> details = new LinkedHashMap<>(f.details());
+        details.put(ReportFindings.BEFORE_SUPPORT_PERIOD_END, until);
+        return new Finding(f.id(), f.kind(), f.severity(), f.status(), f.component(), details, f.fix(), f.docsUrl());
+    }
+
+    /** An {@code info} end-of-life finding there only because its cycle ends before the support period. */
+    private static Finding beforeSupportEnd(String product, String productId, String cycle, String eolFrom,
+                                            String until, String purl, String name, String version) {
+        Map<String, Object> details = eolDetails(product, productId, cycle, eolFrom);
+        details.put(ReportFindings.BEFORE_SUPPORT_PERIOD_END, until);
+        return new Finding("eol:" + productId + "@" + cycle, FindingKind.EOL, Severity.INFO, FindingStatus.ACTIVE,
+                new ComponentRef(purl, name, version), details, Fix.investigate(),
+                "https://docs.witnyx.dev/findings/eol");
+    }
+
     public static Report withUndatedEndOfLife() {
         Map<String, Object> details = new LinkedHashMap<>();
         details.put("product", "Legacy Framework");
@@ -485,14 +587,14 @@ public final class SampleReports {
     public static Report withResult(Report base, Result result) {
         return new Report(base.schema(), base.tool(), base.checkedAt(), base.caller(), base.product(), base.sbom(),
                 result, base.summary(), base.quality(), base.disclosure(), base.findings(), base.dataSources(),
-                base.nextActions(), base.regulatoryNote(), base.agentNotes());
+                base.nextActions(), base.regulatoryNote(), base.agentNotes(), base.supportPeriod());
     }
 
     /** {@code base} with other findings; the summary and next actions stay as they were. */
     public static Report withFindings(Report base, List<Finding> findings) {
         return new Report(base.schema(), base.tool(), base.checkedAt(), base.caller(), base.product(), base.sbom(),
                 base.result(), base.summary(), base.quality(), base.disclosure(), findings, base.dataSources(),
-                base.nextActions(), base.regulatoryNote(), base.agentNotes());
+                base.nextActions(), base.regulatoryNote(), base.agentNotes(), base.supportPeriod());
     }
 
     /**

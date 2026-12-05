@@ -6,8 +6,11 @@ import com.witnyx.core.feeds.eol.EolProductMap;
 import com.witnyx.core.feeds.eol.EolRelease;
 import com.witnyx.core.report.Finding;
 import com.witnyx.core.report.FindingKind;
+import com.witnyx.core.policy.SupportUntil;
 import com.witnyx.core.report.Fix;
+import com.witnyx.core.report.ReportFindings;
 import com.witnyx.core.report.Severity;
+import com.witnyx.core.report.SupportPeriod;
 import com.witnyx.core.sbom.Component;
 import com.witnyx.core.sbom.Purl;
 import org.junit.jupiter.api.Test;
@@ -21,6 +24,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 class EolCheckTest {
 
@@ -60,10 +64,23 @@ class EolCheckTest {
     private static final EolCheck CHECK = new EolCheck(EolProductMap.parse("{\"overrides\": []}"));
 
     private static List<Finding> run(String... purls) {
-        List<Component> components = Arrays.stream(purls).map(Purl::parse)
+        return CHECK.run(CheckContext.of(components(purls), NOW).withEol(CATALOG));
+    }
+
+    private static List<Component> components(String... purls) {
+        return Arrays.stream(purls).map(Purl::parse)
                 .map(p -> new Component(p.canonical(), p.name(), p.version(), p, null, List.of(), Map.of()))
                 .toList();
-        return CHECK.run(CheckContext.of(components, NOW).withEol(CATALOG));
+    }
+
+    /** The check with the support period declared to end on {@code until}, a month or a day (Plan X6). */
+    private static CheckContext context(String until, String... purls) {
+        return CheckContext.of(components(purls), NOW).withEol(CATALOG)
+                .withSupportUntil(SupportUntil.parse(until).orElseThrow());
+    }
+
+    private static List<Finding> runUntil(String until, String... purls) {
+        return CHECK.run(context(until, purls));
     }
 
     @Test
@@ -117,6 +134,108 @@ class EolCheckTest {
             assertThat(f.severity()).isEqualTo(Severity.HIGH);
             assertThat(f.details()).doesNotContainKey("eolFrom").containsEntry("oldestSupported", "3");
         });
+    }
+
+    @Test
+    void withoutASupportPeriodACycleBeyondNinetyDaysHasNoFinding() {
+        assertThat(run("pkg:maven/org.springframework/spring-core@7.0.1")).isEmpty();
+        assertThat(CHECK.supportPeriod(CheckContext.of(components("pkg:maven/org.springframework/spring-core@7.0.1"),
+                NOW).withEol(CATALOG))).isNull();
+    }
+
+    @Test
+    void aCycleThatEndsBeforeTheSupportPeriodIsInfoWithTheMarker() {
+        assertThat(runUntil("2031-12", "pkg:maven/org.springframework/spring-core@7.0.1")).singleElement()
+                .satisfies(f -> {
+                    assertThat(f.id()).isEqualTo("eol:spring-framework@7.0");
+                    assertThat(f.kind()).isEqualTo(FindingKind.EOL);
+                    assertThat(f.severity()).isEqualTo(Severity.INFO);
+                    assertThat(f.details()).containsExactly(
+                            Map.entry("product", "Spring Framework"),
+                            Map.entry("productId", "spring-framework"),
+                            Map.entry("cycle", "7.0"),
+                            Map.entry("eolFrom", "2027-07-31"),
+                            Map.entry("extendedSupportUntil", "2028-07-31"),
+                            Map.entry("beforeSupportPeriodEnd", "2031-12"),
+                            Map.entry("source", "https://endoflife.date/spring-framework"));
+                    // Still supported: no release to move to is looked for, as for the 90-day finding.
+                    assertThat(f.fix()).isEqualTo(Fix.investigate());
+                    assertThat(ReportFindings.isBeforeSupportPeriodEnd(f)).isTrue();
+                    assertThat(ReportFindings.isPastEndOfLife(f)).isFalse();
+                });
+    }
+
+    @Test
+    void pastAndNinetyDayFindingsKeepTheirSeverityAndGetTheMarker() {
+        List<Finding> findings = runUntil("2031-12", "pkg:maven/org.springframework/spring-core@6.0.23",
+                "pkg:maven/com.example/example-core@3.2.1");
+
+        assertThat(findings).extracting(Finding::id, Finding::severity).containsExactly(
+                tuple("eol:spring-framework@6.0", Severity.HIGH),
+                tuple("eol:example-framework@3", Severity.INFO));
+        assertThat(findings)
+                .allSatisfy(f -> assertThat(f.details()).containsEntry("beforeSupportPeriodEnd", "2031-12"));
+        // The past finding keeps its upgrade, as without a support period.
+        assertThat(findings.getFirst().fix().to()).isEqualTo("7.0.10");
+    }
+
+    @Test
+    void aNinetyDayFindingThatEndsAfterANearSupportEndHasNoMarker() {
+        // example-framework 3 ends on 2027-01-31, within 90 days, but after a support period that ends in 2026-12.
+        assertThat(runUntil("2026-12", "pkg:maven/com.example/example-core@3.2.1")).singleElement()
+                .satisfies(f -> {
+                    assertThat(f.severity()).isEqualTo(Severity.INFO);
+                    assertThat(f.details()).doesNotContainKey("beforeSupportPeriodEnd");
+                });
+    }
+
+    @Test
+    void theLastDayOfTheMonthCountsAndTheFirstDayOfTheNextDoesNot() {
+        String spring7 = "pkg:maven/org.springframework/spring-core@7.0.1"; // ends on 2027-07-31
+
+        assertThat(runUntil("2027-07", spring7)).singleElement()
+                .satisfies(f -> assertThat(f.details()).containsEntry("beforeSupportPeriodEnd", "2027-07"));
+        assertThat(runUntil("2027-06", spring7)).isEmpty();
+        assertThat(runUntil("2027-07-31", spring7)).singleElement()
+                .satisfies(f -> assertThat(f.details()).containsEntry("beforeSupportPeriodEnd", "2027-07-31"));
+        assertThat(runUntil("2027-07-30", spring7)).isEmpty();
+    }
+
+    @Test
+    void aCycleWithNoPublishedEndIsNotComparedButOnePastByItsFlagIs() {
+        assertThat(runUntil("2031-12", "pkg:maven/com.example/example-core@4.0.1",
+                "pkg:maven/org.apache.logging.log4j/log4j-core@2.17.1")).isEmpty();
+        assertThat(runUntil("2031-12", "pkg:maven/com.example/example-core@1.9")).singleElement()
+                .satisfies(f -> {
+                    assertThat(f.severity()).isEqualTo(Severity.HIGH);
+                    assertThat(f.details()).containsEntry("beforeSupportPeriodEnd", "2031-12");
+                });
+    }
+
+    @Test
+    void countsTheComparedComponentsOnceEachAndAgreesWithTheMarkers() {
+        String[] purls = {
+                "pkg:maven/org.springframework/spring-core@7.0.1",
+                "pkg:maven/org.springframework/spring-beans@7.0.1",
+                "pkg:maven/org.springframework/spring-core@7.0.1", // listed twice: one finding, counted once
+                "pkg:maven/org.springframework/spring-core@6.0.23",
+                "pkg:maven/com.example/example-core@4.0.1", // no published end date
+                "pkg:maven/org.apache.logging.log4j/log4j-core@2.17.1", // no published end date
+                "pkg:npm/left-pad@1.3.0"}; // unknown to endoflife.date
+
+        assertThat(CHECK.supportPeriod(context("2031-12", purls))).isEqualTo(new SupportPeriod("2031-12", 3, 3));
+        assertThat(runUntil("2031-12", purls)).filteredOn(ReportFindings::isBeforeSupportPeriodEnd).hasSize(3);
+        assertThat(CHECK.supportPeriod(context("2027-06", purls))).isEqualTo(new SupportPeriod("2027-06", 3, 1));
+        assertThat(runUntil("2027-06", purls)).filteredOn(ReportFindings::isBeforeSupportPeriodEnd).hasSize(1);
+    }
+
+    @Test
+    void withoutEndOfLifeDataOnlyTheDeclaredEndIsReported() {
+        CheckContext noData = CheckContext.of(components("pkg:maven/org.springframework/spring-core@7.0.1"), NOW)
+                .withSupportUntil(SupportUntil.parse("2031-12").orElseThrow());
+
+        assertThat(CHECK.supportPeriod(noData)).isEqualTo(SupportPeriod.notCompared("2031-12"));
+        assertThat(CHECK.run(noData)).isEmpty();
     }
 
     @Test

@@ -14,7 +14,7 @@ Without either, the only rule is `exploited`: the build fails on actively exploi
 | `exploited` | An [actively exploited vulnerability](/findings/exploited) in a component: one that CISA's Known Exploited Vulnerabilities catalogue lists. Or a [known malicious package](/findings/vulnerability#known-malicious-packages): one that OpenSSF's malicious-packages feed lists. This is the default. |
 | `critical` | A [known vulnerability](/findings/vulnerability) rated critical. Actively exploited vulnerabilities are always rated critical, so they count too. |
 | `high` | A known vulnerability rated high or critical, actively exploited ones included. |
-| `eol` | A component [past its end of life](/findings/eol). A component that reaches its end of life within 90 days is reported, but it does not fail the build. |
+| `eol` | A component [past its end of life](/findings/eol). A component that reaches its end of life within 90 days, or before the [support period](/findings/eol#before-the-support-period-ends) you declare ends, is reported, but it does not fail the build. |
 | `quality:<min %>` | An SBOM that fails the EU legal minimum, or whose completeness score is below the minimum, a whole number from 0 to 100, such as `quality:80`. See [SBOM quality](/findings/quality). |
 | `none` | Nothing. The report still lists every finding. |
 

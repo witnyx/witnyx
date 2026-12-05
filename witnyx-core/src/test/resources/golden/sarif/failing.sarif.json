@@ -24,7 +24,7 @@
               "id" : "eol",
               "name" : "EndOfLife",
               "shortDescription" : {
-                "text" : "Component past or near its end of life"
+                "text" : "Component past its end of life, or ending soon or before the support period"
               },
               "helpUri" : "https://docs.witnyx.dev/findings/eol",
               "defaultConfiguration" : {

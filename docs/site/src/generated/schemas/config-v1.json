@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://witnyx.dev/schemas/config/v1.json",
   "title": "Witnyx configuration (.witnyx.yml), version 1",
-  "description": "The repository's Witnyx settings (spec section 8.3). The file is YAML; this schema describes the data it holds. An empty value means not set. Where this schema and the loader differ, the loader decides; the differences: (1) the loader accepts failOn values in other letter cases, which the schema refuses (it tolerates surrounding spaces only in failOn values, dates and URLs); (2) it also accepts version as the text \"1\", and refuses 1.0, which the schema accepts; (3) it accepts a number or a boolean where a text is expected, such as product name or note, where the schema allows them only for product version; (4) only one quality: value is allowed in total, which the schema does not encode; (5) it refuses two notAffected entries with the same id (in any letter case) and component; (6) it refuses a date that does not exist, such as 2027-02-30, an expires not after approvedOn, and an expires more than 12 months after approvedOn; (7) its host rule is narrower: a securityTxtUrl host must be one that Java URI parses as a host (no underscore, no empty host).",
+  "description": "The repository's Witnyx settings (spec section 8.3). The file is YAML; this schema describes the data it holds. An empty value means not set. Where this schema and the loader differ, the loader decides; the differences: (1) the loader accepts failOn values in other letter cases, which the schema refuses (it tolerates surrounding spaces only in failOn values, dates and URLs); (2) it also accepts version as the text \"1\", and refuses 1.0, which the schema accepts; (3) it accepts a number or a boolean where a text is expected, such as product name or note, where the schema allows them only for product version; (4) only one quality: value is allowed in total, which the schema does not encode; (5) it refuses two notAffected entries with the same id (in any letter case) and component; (6) it refuses a date or a month that does not exist, such as 2027-02-30 or a supportUntil of 2031-13, an expires not after approvedOn, and an expires more than 12 months after approvedOn; (7) its host rule is narrower: a securityTxtUrl host must be one that Java URI parses as a host (no underscore, no empty host).",
   "type": "object",
   "additionalProperties": false,
   "required": ["version"],
@@ -19,12 +19,19 @@
       "then": { "items": { "const": "none" } }
     },
     "product": {
-      "description": "Replaces the product name and version taken from the SBOM; --product-name and --product-version win over this.",
+      "description": "Replaces the product name and version taken from the SBOM, and says when the product's support period ends; --product-name, --product-version and --support-until win over this.",
       "type": ["object", "null"],
       "additionalProperties": false,
       "properties": {
         "name": { "type": ["string", "null"] },
-        "version": { "type": ["string", "number", "boolean", "null"] }
+        "version": { "type": ["string", "number", "boolean", "null"] },
+        "supportUntil": {
+          "description": "When the product's support period ends, as you state it to buyers: a month, YYYY-MM, which runs to its last day, or a day, YYYY-MM-DD. The end-of-life check then also reports each component whose end of life comes before it. Witnyx never sets it; added in Witnyx 0.6.0, and an older release refuses the field.",
+          "oneOf": [
+            { "$ref": "#/$defs/empty" },
+            { "type": "string", "pattern": "^\\s*[0-9]{4}-[0-9]{2}(-[0-9]{2})?\\s*$" }
+          ]
+        }
       }
     },
     "securityTxtUrl": {

@@ -1,0 +1,17 @@
+Witnyx release security check — my-app 2.4.1
+
+[FAIL] Build failed: --fail-on eol
+
+[FAIL] 1 component past end of life
+  Spring Framework 6.0 reached end of life on 2024-06-30 -> upgrade to 7.0.10 (org.springframework:spring-core 6.0.23)
+
+[INFO] 1 component reaches end of life within 90 days
+  Example Framework 3 reaches end of life on 2027-01-31 (com.example:example-core 3.2.1)
+
+[INFO] 2 more components reach end of life before the support period ends (2031-12)
+  Hibernate ORM 6.6 reaches end of life on 2030-04-30 (org.hibernate.orm:hibernate-core 6.6.4)
+  Jackson 2.19 reaches end of life on 2029-06-30 (com.fasterxml.jackson.core:jackson-databind 2.19.1)
+  Compared 14 of 212 components: 4 end before the support period ends. The other 198 could not be compared.
+
+Checked 2026-11-14T09:12:03Z · 212 components
+Continuous monitoring and 24-hour reporting alerts → witnyx.dev

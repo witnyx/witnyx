@@ -891,6 +891,70 @@ class CheckCommandTest {
     }
 
     @Test
+    void aSupportPeriodInTheConfigMarksTheEndOfLifeFindingsThatEndBeforeIt() throws IOException {
+        writeConfig("version: 1\nproduct:\n  supportUntil: 2031-12\n");
+        Path sbom = TestResources.copyTo("/sboms/cyclonedx-eol.json", dir, "bom.json");
+        Path report = dir.resolve("report.json");
+
+        run(withFeeds("check", sbom.toString(), "--output", "json=" + report));
+
+        JsonNode root = new ObjectMapper().readTree(report.toFile());
+        assertThat(root.path("findings")).filteredOn(f -> f.path("kind").asText().equals("eol")).singleElement()
+                .satisfies(f -> assertThat(f.path("details").path("beforeSupportPeriodEnd").asText())
+                        .isEqualTo("2031-12"));
+        assertThat(root.path("supportPeriod").toString())
+                .isEqualTo("{\"until\":\"2031-12\",\"compared\":1,\"endBefore\":1}");
+        assertThat(out.toString())
+                .contains("[INFO] No other component reaches end of life before the support period ends (2031-12)\n"
+                        + "  Compared 1 of 1 component: 1 ends before the support period ends.\n");
+    }
+
+    @Test
+    void theSupportUntilFlagBeatsTheConfig() throws IOException {
+        writeConfig("version: 1\nproduct:\n  supportUntil: 2031-12\n");
+        Path sbom = TestResources.copyTo("/sboms/cyclonedx-eol.json", dir, "bom.json");
+        Path report = dir.resolve("report.json");
+
+        run(withFeeds("check", sbom.toString(), "--support-until", "2023-12", "--output", "json=" + report));
+
+        JsonNode root = new ObjectMapper().readTree(report.toFile());
+        // Spring Framework 6.0 ended on 2024-06-30, after 2023-12: compared, and no marker.
+        assertThat(root.path("supportPeriod").toString())
+                .isEqualTo("{\"until\":\"2023-12\",\"compared\":1,\"endBefore\":0}");
+        assertThat(root.path("findings").toString()).doesNotContain("beforeSupportPeriodEnd");
+        assertThat(out.toString()).contains("  The declared end of the support period, 2023-12, has passed.\n");
+        assertThat(root.path("nextActions")).extracting(JsonNode::asText).anySatisfy(a -> assertThat(a)
+                .startsWith("Check the end of the support period, 2023-12 (--support-until or product.supportUntil in ")
+                .endsWith(".witnyx.yml): that date has passed"));
+    }
+
+    @Test
+    void theSupportUntilFlagWorksWithoutAConfigAndTakesADay() throws IOException {
+        Path report = dir.resolve("report.json");
+
+        run(withFeeds("check", sbomFile().toString(), "--support-until", "2031-06-15", "--output", "json=" + report));
+
+        assertThat(new ObjectMapper().readTree(report.toFile()).path("supportPeriod").path("until").asText())
+                .isEqualTo("2031-06-15");
+    }
+
+    @Test
+    void aSupportUntilThatIsNotAMonthOrADayIsAConfigError() throws IOException {
+        assertThat(run(withFeeds("check", sbomFile().toString(), "--support-until", "2031-13"))).isEqualTo(2);
+        assertThat(err.toString().lines()).containsExactly(
+                "error WX-CONFIG: --support-until: '2031-13' is not a month or a day (use YYYY-MM or YYYY-MM-DD).",
+                "hint: Give the month the product's support period ends, such as --support-until 2031-12.");
+
+        err.getBuffer().setLength(0);
+        writeConfig("version: 1\nproduct:\n  supportUntil: 2031-02-30\n");
+        assertThat(run(withFeeds("check", sbomFile().toString()))).isEqualTo(2);
+        assertThat(err.toString()).contains("error WX-CONFIG").contains("product.supportUntil: '2031-02-30' is not a "
+                + "month or a day (use YYYY-MM or YYYY-MM-DD).");
+        assertThat(out.toString()).isEmpty();
+        assertThat(server.requests()).isEmpty();
+    }
+
+    @Test
     void writesTheErrorDocumentToEveryJsonTargetWhenTheCheckCannotRun() throws IOException {
         Path sbom = Files.writeString(dir.resolve("bom.json"), "{ not json");
         Path json = dir.resolve("report.json");
@@ -993,7 +1057,8 @@ class CheckCommandTest {
                 .contains("sarif")
                 .contains("--no-color")
                 .contains("--product-name")
-                .contains("--product-version");
+                .contains("--product-version")
+                .contains("--support-until");
     }
 
     @Test

@@ -275,6 +275,29 @@ class McpCheckToolsTest {
     }
 
     @Test
+    void checkSbomComparesWithTheSupportPeriodTheConfigDeclaresAndExplainsTheMarker() throws IOException {
+        // Plan X6, decision 8: no tool argument sets the date; it comes from .witnyx.yml, which a person writes.
+        // spring-core 7.0.1: Spring Framework 7.0 ends on 2027-07-31 in the sample, before 2031-12.
+        Files.writeString(root.resolve("bom.json"), TestResources.text("/sboms/cyclonedx-eol.json")
+                .replace("6.0.23", "7.0.1"));
+        Files.writeString(root.resolve(".witnyx.yml"), "version: 1\nproduct:\n  supportUntil: 2031-12\n");
+        client.initialize("test-client");
+
+        JsonNode result = client.call("check_sbom", arguments("sbom", "bom.json"));
+
+        SchemaAssert.assertValid(Schemas.resource("report"), text(result));
+        JsonNode report = document(result);
+        assertThat(report.path("supportPeriod").toString())
+                .isEqualTo("{\"until\":\"2031-12\",\"compared\":1,\"endBefore\":1}");
+        JsonNode explained = document(client.call("explain_finding", arguments("id", "eol:spring-framework@7.0",
+                "sbom", "bom.json")));
+        JsonNode item = explained.path("findings").path(0);
+        assertThat(item.path("finding").path("details").path("beforeSupportPeriodEnd").asText()).isEqualTo("2031-12");
+        assertThat(item.path("explanation").asText()).contains("before the end of the product's support period")
+                .contains("do not set or change it");
+    }
+
+    @Test
     void explainFindingRunsTheCheckWhenNothingIsCachedAndKeepsItsReport() throws IOException {
         sbom();
         client.initialize("test-client");

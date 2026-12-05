@@ -15,6 +15,7 @@ import com.witnyx.core.feeds.osv.OsvClient;
 import com.witnyx.core.policy.ConfigLoader;
 import com.witnyx.core.policy.FailOnRule;
 import com.witnyx.core.policy.ProductOverride;
+import com.witnyx.core.policy.SupportUntil;
 import com.witnyx.core.policy.WitnyxConfig;
 import com.witnyx.core.report.Report;
 import com.witnyx.core.sbom.Sbom;
@@ -67,7 +68,7 @@ public final class CheckRun {
      */
     public static Loaded load(CheckRequest request, Consumer<Path> found) {
         WitnyxConfig config = withProductFlags(loadConfig(request), request.productName(),
-                request.productVersion());
+                request.productVersion(), request.supportUntil());
         if (request.securityTxtUrl() != null) {
             SecurityTxtClient.requireAllowed(request.securityTxtUrl()); // the config's URL was checked by ConfigLoader
         }
@@ -144,18 +145,29 @@ public final class CheckRun {
                 : loader.loadFromRepository(request.repoDir());
     }
 
-    /** The product name and version given beat the config's product, which beats the SBOM's (Plan 3A ruling 17). */
-    private static WitnyxConfig withProductFlags(WitnyxConfig config, String productName,
-                                                      String productVersion) {
+    /**
+     * The product name and version given beat the config's product, which beats the SBOM's (Plan 3A ruling 17); the
+     * support period's end given beats the config's (Plan X6).
+     *
+     * @throws WitnyxException WX-CONFIG when {@code supportUntil} is not a month or a day
+     */
+    private static WitnyxConfig withProductFlags(WitnyxConfig config, String productName, String productVersion,
+                                                 String supportUntil) {
         String name = blankToNull(productName);
         String version = blankToNull(productVersion);
-        if (name == null && version == null) {
+        String until = blankToNull(supportUntil);
+        if (name == null && version == null && until == null) {
             return config;
         }
+        SupportUntil end = until == null ? null : SupportUntil.parse(until).orElseThrow(() -> new WitnyxException(
+                ErrorCode.CONFIG, "--support-until: '" + until + "' is not a month or a day (" + SupportUntil.FORMAT
+                        + ").", "Give the month the product's support period ends, such as --support-until 2031-12.",
+                false));
         ProductOverride current = config.product();
         return config.withProduct(new ProductOverride(
                 name != null ? name : current == null ? null : current.name(),
-                version != null ? version : current == null ? null : current.version()));
+                version != null ? version : current == null ? null : current.version(),
+                end != null ? end : current == null ? null : current.supportUntil()));
     }
 
     private static String blankToNull(String value) {

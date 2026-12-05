@@ -1,7 +1,7 @@
 ## Usage
 
 ```text
-witnyx check [-hV] [--[no-]agent] [--no-color] [--offline] [--strict] [--cache-dir=DIR] [--config=FILE] [--fail-on=RULES] [--format=FORMAT] [--product-name=NAME] [--product-version=VERSION] [--repo-dir=DIR] [--security-md-url=URL] [--security-txt-url=URL] [--timeout=SECONDS] [--output=FORMAT=PATH]... [SBOM]
+witnyx check [-hV] [--[no-]agent] [--no-color] [--offline] [--strict] [--cache-dir=DIR] [--config=FILE] [--fail-on=RULES] [--format=FORMAT] [--product-name=NAME] [--product-version=VERSION] [--repo-dir=DIR] [--security-md-url=URL] [--security-txt-url=URL] [--support-until=MONTH] [--timeout=SECONDS] [--output=FORMAT=PATH]... [SBOM]
 ```
 
 ## Arguments
@@ -22,6 +22,7 @@ witnyx check [-hV] [--[no-]agent] [--no-color] [--offline] [--strict] [--cache-d
 | `--output` | `FORMAT=PATH` (repeatable) |  | Also write the report to a file. FORMAT is text, markdown, html, sarif or json, for example `--output` sarif=witnyx.sarif or `--output` html=report.html. Repeatable; a format may name several files. When the check cannot run, json files get the error document instead. |
 | `--product-name` | `NAME` |  | Product name for the report (default: product.name in .witnyx.yml, else the SBOM's). |
 | `--product-version` | `VERSION` |  | Product version for the report (default: product.version in .witnyx.yml, else the SBOM's). |
+| `--support-until` | `MONTH` |  | When the product's support period ends, YYYY-MM or YYYY-MM-DD; the end-of-life check also reports each component whose end of life comes before it (default: product.supportUntil in .witnyx.yml). |
 | `--no-color` |  |  | Plain ASCII text without colours on the terminal (also when NO\_COLOR is set). |
 | `--agent`, `--no-agent` |  |  | Agent mode: exactly one JSON document on standard output (the report, or the error document when the check cannot run) and short progress lines on standard error. On by default when the environment shows an AI coding agent; `--no-agent` turns it off. |
 | `--strict` |  |  | Exit with code 2 when the check is incomplete, unless a `--fail-on` rule triggered (exit code 1). The normal report is still written, with exitCode 2, not the error document. Offline runs are always incomplete, because OSV has no offline copy, so `--offline` `--strict` never exits 0. |

@@ -4,7 +4,7 @@ description: Create the settings file with witnyx init, set the fields most proj
 ---
 
 `witnyx check` reads a software bill of materials (SBOM) and checks it.
-`.witnyx.yml` holds the settings of that check for one repository: when the build fails, the product name and version in the report, where your `security.txt` is published, and the vulnerabilities assessed as not affecting your product.
+`.witnyx.yml` holds the settings of that check for one repository: when the build fails, the product name and version in the report, when your product's support period ends, where your `security.txt` is published, and the vulnerabilities assessed as not affecting your product.
 The file is optional. Without it, the check fails the build only on actively exploited vulnerabilities.
 
 On this page you create the file with `witnyx init`, set the common fields, and check which file a run reads.
@@ -45,9 +45,11 @@ version: 1
 failOn: [exploited, eol]
 
 # The product name and version in the report. Without them, the report uses the SBOM's.
+# supportUntil: the month the product's support period ends, as you state it to buyers.
 product:
   name: my-app
   version: 2.4.1
+  supportUntil: 2031-12
 
 # Where security.txt is published, when it is not .well-known/security.txt in this repository.
 securityTxtUrl: https://example.com/.well-known/security.txt
@@ -58,6 +60,7 @@ securityTxtUrl: https://example.com/.well-known/security.txt
 | `version` | Required. Always `1`. | None |
 | `failOn` | When the build fails, as a list of rules. Without it, the build fails only on actively exploited vulnerabilities and known malicious packages. [Choose when the build fails](/guides/fail-on) lists the rules. | `--fail-on` |
 | `product.name`, `product.version` | The product name and version in the report, instead of the SBOM's. | `--product-name`, `--product-version` |
+| `product.supportUntil` | When the product's support period ends, as a month, `2031-12`, or a day, `2031-12-31`. The end-of-life check then also reports the components whose end of life comes before it ([Before the support period ends](/findings/eol#before-the-support-period-ends)). A person sets it: an AI agent leaves it alone. It needs Witnyx 0.6.0 or later. | `--support-until` |
 | `securityTxtUrl` | Fetch `security.txt` from this address instead of reading `.well-known/security.txt` in the repository. It must be an absolute https URL; plain http is accepted only for `localhost`, `127.0.0.1` or `[::1]`. It may not contain a user name, password, query or fragment, since the report names it. | `--security-txt-url` |
 | `notAffected` | Vulnerabilities assessed as not affecting the product. [Mark a finding "not affected"](/guides/not-affected) explains the entries. | None |
 
@@ -93,7 +96,8 @@ Every problem with the file stops the check with the error code [`WX-CONFIG`](/r
 | The message says | What to do |
 |---|---|
 | `version: 1 is required` | Add `version: 1` at the top. A file that holds only comments has no version. |
-| `unknown field` | Correct the field name. The names are `version`, `failOn`, `product`, `securityTxtUrl` and `notAffected`, in that letter case. |
+| `unknown field` | Correct the field name. The names are `version`, `failOn`, `product`, `securityTxtUrl` and `notAffected`, in that letter case. A release older than 0.6.0 does not know `product.supportUntil`: update Witnyx, or leave the field out. |
+| `is not a month or a day` | Write `product.supportUntil` as a month, `YYYY-MM`, or a day, `YYYY-MM-DD`, that exists. |
 | `Unknown value` | Use one of the rules that [Choose when the build fails](/guides/fail-on) lists. |
 | `must be a regular file inside the repository` | Commit `.witnyx.yml` as a regular file, or name a file with `--config`. |
 | `is larger than 256 KiB` | Check that the path points to the settings file. A `.witnyx.yml` is a few lines long. |

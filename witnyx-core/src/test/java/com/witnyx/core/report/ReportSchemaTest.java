@@ -137,6 +137,43 @@ class ReportSchemaTest {
     }
 
     @Test
+    void aReportWithADeclaredSupportPeriodMatchesTheSchema() {
+        WitnyxConfig config = new ConfigLoader().parse("""
+                version: 1
+                product:
+                  supportUntil: 2031-12
+                """, ".witnyx.yml");
+
+        Report report = check().run(sbom(), options(false, config));
+
+        assertThat(report.supportPeriod()).isNotNull();
+        assertThat(report.supportPeriod().until()).isEqualTo("2031-12");
+        SchemaAssert.assertValid(SCHEMA, new JsonReportWriter().write(report));
+    }
+
+    @Test
+    void theSupportPeriodIsClosedAndItsCountsGoTogether() throws Exception {
+        String json = new JsonReportWriter().write(SampleReports.withSupportPeriod());
+
+        assertThat(problems(json, root -> { })).isEmpty();
+        assertThat(problems(json, root -> ((ObjectNode) root.path("supportPeriod")).remove("until"))).isNotEmpty();
+        assertThat(problems(json, root -> ((ObjectNode) root.path("supportPeriod")).put("extra", 1))).isNotEmpty();
+        assertThat(problems(json, root -> ((ObjectNode) root.path("supportPeriod")).put("until", "Dec 2031")))
+                .isNotEmpty();
+        assertThat(problems(json, root -> ((ObjectNode) root.path("supportPeriod")).remove("endBefore")))
+                .isNotEmpty();
+        assertThat(problems(json, root -> ((ObjectNode) root.path("supportPeriod")).remove("compared")))
+                .isNotEmpty();
+        assertThat(problems(json, root -> {
+            ObjectNode period = (ObjectNode) root.path("supportPeriod");
+            period.remove("compared");
+            period.remove("endBefore");
+        })).isEmpty();
+        assertThat(problems(json, root -> ((ObjectNode) root.path("supportPeriod")).put("until", "2031-06-15")))
+                .isEmpty();
+    }
+
+    @Test
     void anOfflineReportWithoutCountsMatchesTheSchema() {
         Report report = check().run(sbom(), options(true, null));
 

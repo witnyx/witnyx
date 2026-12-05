@@ -2,6 +2,10 @@ package com.witnyx.core.report;
 
 import com.witnyx.core.policy.FailOnPolicy;
 
+import java.time.DateTimeException;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -15,8 +19,17 @@ public final class ReportFindings {
 
     public static final int VULNERABILITIES_SHOWN = 5;
 
+    /** How many days before its end of life a release cycle is reported, support period or not (spec §7.2). */
+    public static final int EOL_SOON_DAYS = 90;
+
     /** The details key that marks a known malicious package; its value is {@code true} (Plan N1). */
     public static final String MALICIOUS = "malicious";
+
+    /**
+     * The details key that marks an end-of-life finding whose release cycle ends on or before the last day of the
+     * declared support period; its value is the declared end as written, such as {@code 2031-12} (Plan X6).
+     */
+    public static final String BEFORE_SUPPORT_PERIOD_END = "beforeSupportPeriodEnd";
 
     /**
      * The one finding order (spec §12.2, Plan 3A ruling 5): kind in {@link FindingKind} order, then severity in
@@ -65,6 +78,38 @@ public final class ReportFindings {
     /** A vulnerability finding for a known malicious package: its details carry {@code malicious: true}. */
     public static boolean isMalicious(Finding f) {
         return f.kind() == FindingKind.VULNERABILITY && Boolean.TRUE.equals(f.details().get(MALICIOUS));
+    }
+
+    /**
+     * An end-of-life finding whose release cycle ends before the declared support period does: its details carry
+     * {@link #BEFORE_SUPPORT_PERIOD_END}. Past and 90-day findings can carry it too.
+     */
+    public static boolean isBeforeSupportPeriodEnd(Finding f) {
+        return f.kind() == FindingKind.EOL && f.details().get(BEFORE_SUPPORT_PERIOD_END) != null;
+    }
+
+    /**
+     * An end-of-life finding that is there only because of the support period: not past its end of life, and its end
+     * more than {@value #EOL_SOON_DAYS} days after the day of the check ({@code checkedAt}, UTC). The text, Markdown
+     * and HTML reports list these in a block of their own, apart from those within 90 days, which may carry the
+     * marker too.
+     */
+    public static boolean isOnlyBeforeSupportPeriodEnd(Finding f, String checkedAt) {
+        if (!isBeforeSupportPeriodEnd(f) || f.severity() != Severity.INFO || f.details().get("eolFrom") == null) {
+            return false;
+        }
+        try {
+            LocalDate day = LocalDate.ofInstant(Instant.parse(checkedAt), ZoneOffset.UTC);
+            return LocalDate.parse(String.valueOf(f.details().get("eolFrom"))).isAfter(day.plusDays(EOL_SOON_DAYS));
+        } catch (DateTimeException | NullPointerException e) {
+            return false; // a report built by hand with no usable date: shown with the 90-day findings, as before
+        }
+    }
+
+    /** The end-of-life findings within 90 days of their end: {@code info}, and not only before the support end. */
+    public static boolean isEndOfLifeSoon(Finding f, String checkedAt) {
+        return f.kind() == FindingKind.EOL && f.severity() == Severity.INFO
+                && !isOnlyBeforeSupportPeriodEnd(f, checkedAt);
     }
 
     /** An end-of-life finding for a release cycle already past its end of life (not one that ends within 90 days). */

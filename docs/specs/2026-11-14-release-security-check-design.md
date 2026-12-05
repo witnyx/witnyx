@@ -140,6 +140,7 @@ Each check produces findings with a `kind`, a `severity` (`critical`, `high`, `m
 
 - Component's release cycle has passed its end-of-support date → `high`, with the date and the oldest still-supported version.
 - End within 90 days → `info`.
+- Support period (Plan X6, 2026-12-05, Witnyx 0.6.0): when `product.supportUntil` (§8.3) or `--support-until` (§9) declares when the product's support period ends, every `eol` finding whose cycle ends on or before the period's last day (the month's last day for `YYYY-MM`) carries `details.beforeSupportPeriodEnd: "<the date as written>"`, and a cycle that ends later than 90 days from now but before that day gets an `info` finding with the marker, ID `eol:<product>@<cycle>` as for the others. A cycle with no published date counts only when endoflife.date flags it as past. These findings never fail the build: `--fail-on eol` still fails only on `high`, and `summary.eol` still counts only those. Only components whose cycle has an end date or is flagged as past are compared; the report says how many (`supportPeriod`, §10.3). A declared end that has passed is still compared, with a next action to check it. Witnyx never sets the date, and agents leave it to a person.
 
 ### 7.3 SBOM quality (`kind: quality`)
 
@@ -182,6 +183,7 @@ version: 1
 failOn: [exploited]                 # same values as --fail-on; the flag wins
 product:                            # optional; defaults come from SBOM metadata
   name: my-app
+  supportUntil: 2031-12             # optional (0.6.0); YYYY-MM or YYYY-MM-DD; a person sets it (§7.2)
 securityTxtUrl: https://example.com/.well-known/security.txt
 notAffected:
   - id: CVE-2025-12345
@@ -213,7 +215,7 @@ notAffected:
 | `witnyx schema [report\|error\|config\|init\|help\|upload\|diff\|vex]` | Print the JSON Schema |
 | `witnyx version` | Version and cache age |
 
-`check` flags: `--fail-on`, `--output <format>=<path>` (repeatable; formats `text`, `markdown`, `html`, `sarif`, `json`; text to the terminal by default), `--repo-dir` (default `.`), `--security-txt-url`, `--security-md-url`, `--config` (default `.witnyx.yml` in `--repo-dir`), `--product-name`, `--product-version`, `--offline`, `--strict`, `--timeout`, `--cache-dir`, `--agent` / `--no-agent`, `--no-color`.
+`check` flags: `--fail-on`, `--output <format>=<path>` (repeatable; formats `text`, `markdown`, `html`, `sarif`, `json`; text to the terminal by default), `--repo-dir` (default `.`), `--security-txt-url`, `--security-md-url`, `--config` (default `.witnyx.yml` in `--repo-dir`), `--product-name`, `--product-version`, `--support-until` (Plan X6; wins over `product.supportUntil`, §7.2), `--offline`, `--strict`, `--timeout`, `--cache-dir`, `--agent` / `--no-agent`, `--no-color`.
 
 `--help --format json` prints a machine-readable command reference. The name `upload` is reserved. (Plan U implements it; [`docs/upload-contract-v1.md`](../upload-contract-v1.md) documents what it sends.)
 
@@ -260,6 +262,7 @@ Published as `https://witnyx.com/schemas/report/v1.json`; the same document is t
   "sbom": { "path": "bom.json", "format": "cyclonedx", "specVersion": "1.6", "sha256": "…", "componentCount": 412, "notChecked": 9 },
   "result": { "status": "fail", "complete": true, "failOn": ["exploited"], "triggeredBy": ["exploited"], "exitCode": 1 },
   "summary": { "exploited": 1, "eol": 2, "vulnerabilities": { "critical": 3, "high": 7, "medium": 12, "low": 0, "unknown": 1 }, "notAffected": 1, "pendingReview": 0 },
+  "supportPeriod": { "until": "2031-12", "compared": 14, "endBefore": 3 },
   "quality": { "euMinimum": { "pass": true }, "completeness": { "profile": "bsi-tr-03183-2@2.1.0", "score": 64, "fields": [] } },
   "findings": [
     {
@@ -276,6 +279,8 @@ Published as `https://witnyx.com/schemas/report/v1.json`; the same document is t
   "agentNotes": [ "…see §12.3…" ]
 }
 ```
+
+`supportPeriod` (Plan X6, an optional field added within v1 in 0.6.0) is there only when a support period is declared (§7.2): `until` as written, and `compared` and `endBefore` together, left out when no end-of-life data was loaded.
 
 Errors (exit code 2) are also JSON in agent mode or with `--output json`:
 

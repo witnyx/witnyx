@@ -104,6 +104,7 @@ $ witnyx check bom.json --agent --fail-on exploitd
 | `result.triggeredBy` | The failure rules that triggered. |
 | `result.exitCode` | The exit code of the run. |
 | `findings` | Every finding, each with a `fix` (what to change; `fix.files` names the manifest files when Witnyx found them) and a `docsUrl`. |
+| `supportPeriod` | The declared end of the product's support period, how many components were compared with it, and how many end before it. Present only when a person declared one. |
 | `nextActions` | The steps to take, in order. |
 | `dataSources` | Which sources answered, which came from the cache, and why any failed. |
 | `regulatoryNote` | Present when the report has an actively exploited vulnerability that is not assessed as not affected. |
@@ -129,6 +130,10 @@ What they ask of the agent:
 3. Read exit code 1 as a result, not as an error of the tool: the check ran and the failure rule triggered. Do not change the rule to make the check pass.
 4. Give the user `regulatoryNote.text` word for word.
 
+The end of the product's support period is the user's decision too.
+An agent never fills in `product.supportUntil` in `.witnyx.yml` or passes `--support-until` on its own, and the MCP server's `check_sbom` has no argument for it.
+The agent may tell the user that Witnyx can compare each component's end of life with that date ([Before the support period ends](/findings/eol#before-the-support-period-ends)), and leaves the date to them.
+
 ## The regulatory note
 
 `regulatoryNote` appears when the report has an actively exploited vulnerability that is not assessed as not affected. A pending assessment does not remove it.
@@ -144,6 +149,7 @@ Whether that applies to your product is for you to decide, and the note is not l
 1. Upgrade each component that has an actively exploited vulnerability, to the version that fixes it, naming the manifest files when Witnyx found them. When no fixed version is known, the step says to find one.
 2. Fix the SBOM when it fails the EU legal minimum, or raise its completeness when a `quality:<min %>` rule failed the build.
 3. Add or fix `SECURITY.md` and `security.txt`.
+4. Check the declared end of the support period, when that date has passed.
 
 Other findings, such as components past their end of life, are not steps of their own: each finding's `fix` says what to change.
 

@@ -80,7 +80,7 @@ public final class TextReportWriter {
 
         List<Finding> eol = ReportFindings.unresolved(report.findings(), FindingKind.EOL);
         List<Finding> pastEol = eol.stream().filter(ReportFindings::isPastEndOfLife).toList();
-        List<Finding> soonEol = eol.stream().filter(f -> f.severity() == Severity.INFO).toList();
+        List<Finding> soonEol = EolGroups.soon(report);
         if (!pastEol.isEmpty()) {
             b.append('\n').append(result.triggeredBy().contains("eol") ? TAG_FAIL : TAG_WARN).append(' ')
                     .append(pastEol.size())
@@ -100,6 +100,7 @@ public final class TextReportWriter {
                 b.append("  ").append(eolLine(group)).append('\n');
             }
         }
+        appendSupportPeriod(b, report);
 
         // Null when OSV gave no answer (Plan 3A ruling 3); the [INCOMPLETE] line already says so. Only active
         // findings count here: a pending one is counted under "Pending human review" (Plan 3B ruling 10).
@@ -298,6 +299,28 @@ public final class TextReportWriter {
             s.append(" (").append(String.join("; ", notes)).append(')');
         }
         return s.toString();
+    }
+
+    /**
+     * The support-period block (Plan X6), when a support period is declared: the components that end before it and
+     * are not listed above, how many were compared, and whether the declared end has passed.
+     */
+    private static void appendSupportPeriod(StringBuilder b, Report report) {
+        if (report.supportPeriod() == null) {
+            return;
+        }
+        b.append('\n').append(TAG_INFO).append(' ').append(EolGroups.supportHeading(report, TerminalText::safe))
+                .append('\n');
+        for (EolGroups.EolGroup group : EolGroups.of(EolGroups.onlyBeforeSupportEnd(report))) {
+            b.append("  ").append(eolLine(group)).append('\n');
+        }
+        if (report.supportPeriod().wasCompared()) {
+            b.append("  ").append(EolGroups.comparedSentence(report)).append('\n');
+        }
+        String ended = EolGroups.endedSentence(report, TerminalText::safe);
+        if (ended != null) {
+            b.append("  ").append(ended).append('\n');
+        }
     }
 
     /** One line per product and cycle: "Spring Framework 6.0 reached end of life on … (spring-core 6.0.23, …)". */

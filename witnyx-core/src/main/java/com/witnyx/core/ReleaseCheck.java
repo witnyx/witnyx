@@ -30,6 +30,7 @@ import com.witnyx.core.policy.FailOnPolicy;
 import com.witnyx.core.policy.FailOnRule;
 import com.witnyx.core.policy.NotAffectedPolicy;
 import com.witnyx.core.policy.ProductOverride;
+import com.witnyx.core.policy.SupportUntil;
 import com.witnyx.core.policy.WitnyxConfig;
 import com.witnyx.core.repo.ManifestIndex;
 import com.witnyx.core.report.ComponentRef;
@@ -45,6 +46,7 @@ import com.witnyx.core.report.ReportFindings;
 import com.witnyx.core.report.Result;
 import com.witnyx.core.report.SbomInfo;
 import com.witnyx.core.report.Summary;
+import com.witnyx.core.report.SupportPeriod;
 import com.witnyx.core.report.ToolInfo;
 import com.witnyx.core.sbom.Component;
 import com.witnyx.core.sbom.Purl;
@@ -90,7 +92,8 @@ public final class ReleaseCheck {
     private final SecurityTxtClient securityTxt;
     private final PublicUrlCheck publicUrls;
     private final Clock clock;
-    private final List<Check> checks = List.of(new ExploitedCheck(), new EolCheck(), new VulnerabilityCheck(),
+    private final EolCheck eolCheck = new EolCheck();
+    private final List<Check> checks = List.of(new ExploitedCheck(), eolCheck, new VulnerabilityCheck(),
             new QualityCheck(), new DisclosureCheck());
     private final QualityAssessor qualityAssessor = new QualityAssessor();
 
@@ -186,7 +189,8 @@ public final class ReleaseCheck {
                 .withEuvd(enisa)
                 .withEol(endOfLife)
                 .withQuality(quality)
-                .withDisclosure(disclosure);
+                .withDisclosure(disclosure)
+                .withSupportUntil(supportUntil(options.config()));
         List<Finding> findings = new ArrayList<>();
         for (Check check : checks) {
             findings.addAll(check.run(context));
@@ -219,6 +223,7 @@ public final class ReleaseCheck {
                 countWithStatus(findings, FindingStatus.NOT_AFFECTED),
                 countWithStatus(findings, FindingStatus.PENDING_REVIEW));
         DisclosureResult disclosureResult = disclosure == null ? null : DisclosureCheck.result(disclosure, now);
+        SupportPeriod supportPeriod = eolCheck.supportPeriod(context);
         return new Report(
                 Report.SCHEMA,
                 new ToolInfo("witnyx", WitnyxVersion.get()),
@@ -233,11 +238,13 @@ public final class ReleaseCheck {
                 disclosureResult,
                 reported,
                 coverage.sources,
-                appendAssessmentActions(appendDisclosureActions(nextActions(malicious, activeExploited, quality,
-                        failedQualityRule(options.failOn(), triggered)), disclosureResult), findings, options.config()),
+                appendSupportPeriodAction(appendAssessmentActions(appendDisclosureActions(nextActions(malicious,
+                        activeExploited, quality, failedQualityRule(options.failOn(), triggered)), disclosureResult),
+                        findings, options.config()), context.supportUntil(), now, options.config()),
                 activeExploited.isEmpty() ? null : RegulatoryNote.standard(),
                 // The four fixed notes in every report for an agent, none otherwise (spec §12.3, ruling 6).
-                options.caller().isAgent() ? AgentNotes.STANDARD : List.of());
+                options.caller().isAgent() ? AgentNotes.STANDARD : List.of(),
+                supportPeriod);
     }
 
     /**
@@ -605,6 +612,27 @@ public final class ReleaseCheck {
                         + file + ": it expires on " + f.details().get(NotAffectedPolicy.EXPIRING))
                 .distinct()
                 .forEach(out::add);
+        return out;
+    }
+
+    /** The declared end of the product's support period, from --support-until or product.supportUntil (Plan X6). */
+    private static SupportUntil supportUntil(WitnyxConfig config) {
+        return config.product() == null ? null : config.product().supportUntil();
+    }
+
+    /**
+     * One step when the declared support period has already ended (Plan X6). The date is the manufacturer's, never
+     * refused: the comparison runs as declared, and the step asks a person to check it.
+     */
+    private static List<String> appendSupportPeriodAction(List<String> actions, SupportUntil until, Instant now,
+                                                          WitnyxConfig config) {
+        if (until == null || !until.hasEnded(LocalDate.ofInstant(now, ZoneOffset.UTC))) {
+            return actions;
+        }
+        String file = config.source() != null ? config.source() : ConfigLoader.DEFAULT_FILE;
+        List<String> out = new ArrayList<>(actions);
+        out.add("Check the end of the support period, " + until.text() + " (--support-until or product.supportUntil in "
+                + file + "): that date has passed");
         return out;
     }
 
