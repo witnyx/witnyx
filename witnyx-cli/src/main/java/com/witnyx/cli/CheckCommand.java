@@ -76,6 +76,11 @@ final class CheckCommand implements Callable<Integer> {
                     + "in --repo-dir (default: securityTxtUrl in .witnyx.yml).")
     URI securityTxtUrl;
 
+    @Option(names = "--security-md-url", paramLabel = "URL",
+            description = "Fetch SECURITY.md from this https URL when --repo-dir has none of its own in .github/, the "
+                    + "root or docs/, for example the owner's default in its public .github repository.")
+    URI securityMdUrl;
+
     @Option(names = "--output", paramLabel = "FORMAT=PATH",
             description = "Also write the report to a file. FORMAT is text, markdown, html, sarif or json, for "
                     + "example --output sarif=witnyx.sarif or --output html=report.html. Repeatable; a format may name several files. When the "
@@ -150,8 +155,8 @@ final class CheckCommand implements Callable<Integer> {
             SbomSource source = "-".equals(sbom) ? new SbomSource.Bytes(readStandardInput(budget), STANDARD_INPUT)
                     : sbom == null ? new SbomSource.Discover() : new SbomSource.Given(sbom);
             CheckRun.Loaded input = CheckRun.load(new CheckRequest(source, repoDir, configFile, failOn,
-                    securityTxtUrl, productName, productVersion, strict, offline, budget, cacheDir.cacheDir, feeds,
-                    caller), this::announce);
+                    securityTxtUrl, securityMdUrl, productName, productVersion, strict, offline, budget,
+                    cacheDir.cacheDir, feeds, caller), this::announce);
             progress("checking " + (input.sbomName() == null ? STANDARD_INPUT : TerminalText.safe(input.sbomName()))
                     + " (" + components(input.componentCount()) + ")");
             Report report = input.run(clock);

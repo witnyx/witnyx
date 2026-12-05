@@ -22,7 +22,9 @@ final class DisclosureText {
         return switch (d.securityMd()) {
             case "found" -> "SECURITY.md found (" + path + ")";
             case "no-contact" -> "SECURITY.md has no contact (" + path + ")";
-            case "unreadable" -> "SECURITY.md could not be read (" + path + ")";
+            // A URL that was not fetched: the data-source note says why (offline mode, or the error).
+            case "unreadable" -> d.securityMdFromUrl() ? "SECURITY.md not checked (" + path + ")"
+                    : "SECURITY.md could not be read (" + path + ")";
             default -> "SECURITY.md missing";
         };
     }

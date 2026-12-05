@@ -40,7 +40,7 @@ The age is the modification time of the file in the cache folder. If you copy th
 
 ## Run the check offline
 
-`--offline` uses the cached copies only, whatever their age. It sends no request: OSV is not queried, and a `securityTxtUrl` is not fetched.
+`--offline` uses the cached copies only, whatever their age. It sends no request: OSV is not queried, and neither a `securityTxtUrl` nor a `--security-md-url` is fetched.
 
 Without OSV, Witnyx cannot tell which vulnerabilities affect your components. So an offline check finds no actively exploited and no other known vulnerabilities, and it is always incomplete.
 It still checks end of life with the cached endoflife.date copy, the quality of the SBOM, and the `SECURITY.md` and `.well-known/security.txt` files in the repository.

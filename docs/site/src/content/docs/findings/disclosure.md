@@ -39,6 +39,7 @@ What the "Disclosure:" line can say, and whether it is a finding:
 | `SECURITY.md found (PATH)` | none |
 | `SECURITY.md has no contact (PATH)` | `[WARN]` |
 | `SECURITY.md could not be read (PATH)` | none |
+| `SECURITY.md not checked (URL)` | none; a note says why |
 | `SECURITY.md missing` | `[WARN]` |
 | `security.txt valid until DATE (SOURCE)` | none |
 | `security.txt expires on DATE (SOURCE)` | `[INFO]`: it expires within 30 days |
@@ -73,6 +74,25 @@ At most the first 64 KiB of each file are read.
 
 Only files inside the repository count.
 A symbolic link that leads outside it counts as no file; a link that stays inside, such as `.github/SECURITY.md` pointing to `../SECURITY.md`, is followed.
+
+### A SECURITY.md URL
+
+When a repository has no `SECURITY.md` in `.github/`, the root or `docs/`, GitHub shows the default of the account that owns it, from that account's public `.github` repository, on the repository's Security tab.
+Witnyx reads only the repository, so give it the address of that default with `--security-md-url`:
+
+```bash
+witnyx check --security-md-url https://raw.githubusercontent.com/OWNER/.github/HEAD/SECURITY.md
+```
+
+- The URL is used only when the repository has no `SECURITY.md` of its own, as on GitHub. A file in the repository wins, even one without a contact or one that cannot be read, and then nothing is fetched.
+- The report names the URL as the path, for example `SECURITY.md found (URL)`. A file there without a contact is reported as `SECURITY.md has no contact`, and its fix names no file, since a pull request to this repository cannot change it.
+- Give the address of the file itself, not of a page that shows it. On GitHub, that is its `raw.githubusercontent.com` address.
+- The URL must be an absolute `https` URL. Plain `http` is accepted only for `localhost`, `127.0.0.1` and `[::1]`, for local tests. Any other URL is a `WX-CONFIG` error, before any network request.
+- The request is a plain GET that sends nothing about you, the SBOM or the repository. Redirects are not followed, and at most 64 KiB is read: a redirect or a larger file counts as a failed fetch.
+- `--offline` never fetches the URL.
+
+When the file is not fetched, or the fetch fails, the line says `SECURITY.md not checked (URL)`, there is no `SECURITY.md` finding, and the check stays complete.
+The note names the reason, for example `offline mode; SECURITY.md not checked`.
 
 ### security.txt
 
@@ -112,6 +132,7 @@ next: Add a security contact (email address or URL) to SECURITY.md
 
 Then replace `(add your security contact here)` in the template with the address that receives your security reports.
 A file that has no contact yet is reported as `SECURITY.md has no contact`.
+When your account keeps one `SECURITY.md` for all its repositories in its public `.github` repository, give that file's address with `--security-md-url` instead (see [A SECURITY.md URL](#a-securitymd-url)).
 
 For `security.txt`, publish a file like this as `/.well-known/security.txt` on your website, over `https`:
 

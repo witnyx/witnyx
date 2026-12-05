@@ -13,17 +13,22 @@ import java.util.TreeSet;
 
 /**
  * @param sbomPath how the SBOM is named in the report (the path the user gave)
- * @param offline  use cached data only; the live vulnerability lookup and the security.txt URL fetch are skipped
+ * @param offline  use cached data only; the live vulnerability lookup and the security.txt and SECURITY.md URL
+ *                 fetches are skipped
  * @param strict   an incomplete check exits with code 2
  * @param timeout  the time budget for all network work in one run (spec §6)
  * @param repoDir        the repository to check for SECURITY.md and security.txt; null skips repository files
  * @param securityTxtUrl where to fetch security.txt; null uses the config's URL, else the repository file. A URL
  *                       given here is the operator's and is fetched as given; the config's URL is repository
  *                       content and is fetched only from a public https host
+ * @param securityMdUrl  where the SECURITY.md that applies to the repository is published, such as the owner's
+ *                       default in its .github repository; fetched only when the repository has no SECURITY.md of its
+ *                       own (GitHub's rule). Null means none. It is the operator's, and is fetched as given
  * @param config         .witnyx.yml as loaded; null means none
  */
 public record CheckOptions(Set<FailOnRule> failOn, boolean strict, boolean offline, String sbomPath, Caller caller,
-                           Duration timeout, Path repoDir, URI securityTxtUrl, WitnyxConfig config) {
+                           Duration timeout, Path repoDir, URI securityTxtUrl, URI securityMdUrl,
+                           WitnyxConfig config) {
 
     public static final Duration DEFAULT_TIMEOUT = Duration.ofSeconds(120);
 
@@ -43,9 +48,15 @@ public record CheckOptions(Set<FailOnRule> failOn, boolean strict, boolean offli
         config = config == null ? WitnyxConfig.EMPTY : config;
     }
 
+    /** Without a SECURITY.md URL. */
+    public CheckOptions(Set<FailOnRule> failOn, boolean strict, boolean offline, String sbomPath, Caller caller,
+                        Duration timeout, Path repoDir, URI securityTxtUrl, WitnyxConfig config) {
+        this(failOn, strict, offline, sbomPath, caller, timeout, repoDir, securityTxtUrl, null, config);
+    }
+
     public CheckOptions(Set<FailOnRule> failOn, boolean strict, boolean offline, String sbomPath, Caller caller,
                         Duration timeout) {
-        this(failOn, strict, offline, sbomPath, caller, timeout, null, null, null);
+        this(failOn, strict, offline, sbomPath, caller, timeout, null, null, null, null);
     }
 
     public CheckOptions(Set<FailOnRule> failOn, boolean strict, boolean offline, String sbomPath, Caller caller) {

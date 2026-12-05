@@ -672,6 +672,43 @@ class CheckCommandTest {
     }
 
     @Test
+    void theSecurityMdUrlStandsInWhenTheRepositoryHasNone() {
+        server.on("GET", "/witnyx/.github/HEAD/SECURITY.md", 200, "# Security policy\n\nEmail security@example.com\n");
+        String url = server.baseUri().resolve("/witnyx/.github/HEAD/SECURITY.md").toString();
+
+        run(withFeeds("check", sbomFile().toString(), "--security-md-url", url));
+
+        assertThat(out.toString()).contains("Disclosure: SECURITY.md found (" + url + ") · ")
+                .doesNotContain("SECURITY.md missing");
+    }
+
+    @Test
+    void offlineDoesNotFetchTheSecurityMdUrl() {
+        server.on("GET", "/witnyx/.github/HEAD/SECURITY.md", 200, "Email security@example.com\n");
+        String url = server.baseUri().resolve("/witnyx/.github/HEAD/SECURITY.md").toString();
+
+        run(withFeeds("check", sbomFile().toString(), "--offline", "--security-md-url", url));
+
+        assertThat(server.requests()).noneMatch(r -> r.path().equals("/witnyx/.github/HEAD/SECURITY.md"));
+        assertThat(out.toString())
+                .contains("Disclosure: SECURITY.md not checked (" + url + ") · ")
+                .contains("Note: security-md: offline mode; SECURITY.md not checked")
+                .doesNotContain("SECURITY.md missing");
+    }
+
+    @Test
+    void refusesAPlainHttpSecurityMdUrl() {
+        int exitCode = run(withFeeds("check", sbomFile().toString(),
+                "--security-md-url", "http://example.com/SECURITY.md"));
+
+        assertThat(exitCode).isEqualTo(2);
+        assertThat(err.toString())
+                .contains("error WX-CONFIG: SECURITY.md URL must use https: http://example.com/SECURITY.md")
+                .contains("hint: For example https://raw.githubusercontent.com/OWNER/.github/HEAD/SECURITY.md.");
+        assertThat(server.requests()).isEmpty();
+    }
+
+    @Test
     void offlineDoesNotFetchTheSecurityTxtUrl() {
         server.on("GET", "/.well-known/security.txt", 200, securityTxt(LocalDate.now(ZoneOffset.UTC).plusMonths(6)));
         String url = server.baseUri().resolve("/.well-known/security.txt").toString();

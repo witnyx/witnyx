@@ -1142,8 +1142,11 @@ class ReleaseCheckTest {
         }
         Assumptions.assumeFalse(Files.isReadable(md), "this user can read any file (root)");
 
-        Report report = checkWithSecurityTxt().run(sbom, inRepo(repo, null, null));
+        // The file is still the repository's own, so a SECURITY.md URL does not stand in for it.
+        Report report = checkWithSecurityTxt().run(sbom,
+                withSecurityMdUrl(repo, server.baseUri().resolve("/witnyx/.github/HEAD/SECURITY.md"), false));
 
+        assertThat(server.requests()).noneMatch(r -> r.path().endsWith("/SECURITY.md"));
         assertThat(report.disclosure().securityMd()).isEqualTo("unreadable");
         assertThat(report.disclosure().securityMdPath()).isEqualTo("SECURITY.md");
         assertThat(report.findings()).noneMatch(f -> f.id().equals("disclosure:security-md"));
@@ -1430,6 +1433,121 @@ class ReleaseCheckTest {
                 inRepo(repo, URI.create("http://example.com/.well-known/security.txt"), null)))
                 .isInstanceOfSatisfying(WitnyxException.class, e -> assertThat(e.code()).isEqualTo(ErrorCode.CONFIG));
         // Refused at the top of run(), before OSV, KEV or any other request.
+        assertThat(server.requests()).isEmpty();
+    }
+
+    private static final String SECURITY_MD_PATH = "/witnyx/.github/HEAD/SECURITY.md";
+
+    /** A check of the repository with the SECURITY.md URL that applies when it has none of its own. */
+    private static CheckOptions withSecurityMdUrl(Path repo, URI securityMdUrl, boolean offline) {
+        return new CheckOptions(FailOnRule.defaults(), false, offline, "bom.json", Caller.unknown(),
+                CheckOptions.DEFAULT_TIMEOUT, repo, null, securityMdUrl, null);
+    }
+
+    @Test
+    void theSecurityMdUrlStandsInWhenTheRepositoryHasNone(@TempDir Path repo) {
+        stubFeeds();
+        server.on("GET", SECURITY_MD_PATH, 200, "# Security policy\n\nEmail security@example.com\n");
+        URI url = server.baseUri().resolve(SECURITY_MD_PATH);
+
+        Report report = checkWithSecurityTxt().run(sbom, withSecurityMdUrl(repo, url, false));
+
+        assertThat(report.disclosure().securityMd()).isEqualTo("found");
+        assertThat(report.disclosure().securityMdPath()).isEqualTo(url.toString());
+        assertThat(report.findings()).noneMatch(f -> f.id().equals("disclosure:security-md"));
+        assertThat(report.nextActions()).noneMatch(a -> a.contains("SECURITY.md"));
+        assertThat(report.dataSources()).contains(DataSourceStatus.optional("security-md", "ok", null, null));
+        com.witnyx.core.testing.SchemaAssert.assertValid(com.witnyx.core.report.Schemas.resource("report"),
+                new com.witnyx.core.report.JsonReportWriter().write(report));
+    }
+
+    @Test
+    void aSecurityMdUrlWithoutAContactIsAFindingThatNamesNoRepositoryFile(@TempDir Path repo) {
+        stubFeeds();
+        server.on("GET", SECURITY_MD_PATH, 200, "# Security policy\n\nAsk on our forum.\n");
+        URI url = server.baseUri().resolve(SECURITY_MD_PATH);
+
+        Report report = checkWithSecurityTxt().run(sbom, withSecurityMdUrl(repo, url, false));
+
+        assertThat(report.disclosure().securityMd()).isEqualTo("no-contact");
+        assertThat(report.disclosure().securityMdPath()).isEqualTo(url.toString());
+        // A pull request cannot change that file, so the fix names none; SARIF then points at the SBOM.
+        assertThat(report.findings()).filteredOn(f -> f.id().equals("disclosure:security-md")).singleElement()
+                .satisfies(f -> assertThat(f.fix().files()).isEmpty());
+        assertThat(report.nextActions()).contains("Add a security contact (email address or URL) to " + url);
+    }
+
+    @Test
+    void aSecurityMdOfTheRepositoryWinsEvenWithoutAContactAndTheUrlIsNotFetched(@TempDir Path repo)
+            throws IOException {
+        stubFeeds();
+        server.on("GET", SECURITY_MD_PATH, 200, "Email security@example.com\n");
+        Files.createDirectories(repo.resolve("docs"));
+        Files.writeString(repo.resolve("docs/security.md"), "Ask on our forum.\n");
+
+        Report report = checkWithSecurityTxt().run(sbom,
+                withSecurityMdUrl(repo, server.baseUri().resolve(SECURITY_MD_PATH), false));
+
+        assertThat(server.requests()).noneMatch(r -> r.path().equals(SECURITY_MD_PATH));
+        assertThat(report.disclosure().securityMd()).isEqualTo("no-contact");
+        assertThat(report.disclosure().securityMdPath()).isEqualTo("docs/security.md");
+        assertThat(report.dataSources()).extracting(DataSourceStatus::name).doesNotContain("security-md");
+    }
+
+    @Test
+    void offlineTheSecurityMdUrlIsNotFetchedAndNoFindingIsMade(@TempDir Path repo) {
+        stubFeeds();
+        server.on("GET", SECURITY_MD_PATH, 200, "Email security@example.com\n");
+        URI url = server.baseUri().resolve(SECURITY_MD_PATH);
+
+        Report report = checkWithSecurityTxt().run(sbom, withSecurityMdUrl(repo, url, true));
+
+        assertThat(server.requests()).noneMatch(r -> r.path().equals(SECURITY_MD_PATH));
+        assertThat(report.disclosure().securityMd()).isEqualTo("unreadable");
+        assertThat(report.disclosure().securityMdPath()).isEqualTo(url.toString());
+        assertThat(report.findings()).noneMatch(f -> f.id().equals("disclosure:security-md"));
+        assertThat(report.dataSources()).contains(
+                DataSourceStatus.optional("security-md", "skipped", null, "offline mode; SECURITY.md not checked"));
+    }
+
+    @Test
+    void aSecurityMdUrlThatCannotBeFetchedIsANoteNotAFinding(@TempDir Path repo) {
+        stubFeeds();
+        URI url = server.baseUri().resolve(SECURITY_MD_PATH); // not stubbed: 404
+
+        Report report = checkWithSecurityTxt().run(sbom, withSecurityMdUrl(repo, url, false));
+
+        assertThat(report.disclosure().securityMd()).isEqualTo("unreadable");
+        assertThat(report.disclosure().securityMdPath()).isEqualTo(url.toString());
+        assertThat(report.findings()).noneMatch(f -> f.id().equals("disclosure:security-md"));
+        assertThat(report.result().complete()).isTrue();
+        assertThat(report.dataSources()).contains(DataSourceStatus.optional("security-md", "error", null,
+                "HTTP 404 from 127.0.0.1; SECURITY.md not checked"));
+    }
+
+    @Test
+    void withoutAClientTheSecurityMdUrlIsNotFetched(@TempDir Path repo) {
+        stubFeeds();
+        URI url = server.baseUri().resolve(SECURITY_MD_PATH);
+
+        Report report = check.run(sbom, withSecurityMdUrl(repo, url, false)); // the 3-argument constructor: no client
+
+        assertThat(server.requests()).noneMatch(r -> r.path().equals(SECURITY_MD_PATH));
+        assertThat(report.disclosure().securityMd()).isEqualTo("unreadable");
+        assertThat(report.dataSources()).contains(DataSourceStatus.optional("security-md", "skipped", null,
+                "fetching a SECURITY.md URL is not configured; SECURITY.md not checked"));
+    }
+
+    @Test
+    void refusesAPlainHttpSecurityMdUrlBeforeAnyRequest(@TempDir Path repo) {
+        stubFeeds();
+
+        assertThatThrownBy(() -> checkWithSecurityTxt().run(sbom,
+                withSecurityMdUrl(repo, URI.create("http://example.com/SECURITY.md"), false)))
+                .isInstanceOfSatisfying(WitnyxException.class, e -> {
+                    assertThat(e.code()).isEqualTo(ErrorCode.CONFIG);
+                    assertThat(e.getMessage()).isEqualTo("SECURITY.md URL must use https: http://example.com/SECURITY.md");
+                });
         assertThat(server.requests()).isEmpty();
     }
 

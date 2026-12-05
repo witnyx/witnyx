@@ -134,4 +134,62 @@ class SecurityTxtClientTest {
         assertThatCode(() -> new SecurityTxtClient(HttpTransport.create("test", HttpClient.Redirect.NEVER)))
                 .doesNotThrowAnyException();
     }
+
+    private URI securityMdUrl() {
+        return server.baseUri().resolve("/witnyx/.github/HEAD/SECURITY.md");
+    }
+
+    @Test
+    void fetchesASecurityMd() throws FeedException {
+        server.on("GET", "/witnyx/.github/HEAD/SECURITY.md", 200, "Email security@example.com\n");
+
+        assertThat(client.fetchSecurityMd(securityMdUrl(), Deadline.NONE)).isEqualTo("Email security@example.com\n");
+    }
+
+    @Test
+    void acceptsASecurityMdOfExactly64KiBAndRefusesALargerOne() throws FeedException {
+        String contact = "Email security@example.com\n";
+        server.on("GET", "/witnyx/.github/HEAD/SECURITY.md", 200,
+                "#".repeat(SecurityTxtClient.MAX_SECURITY_MD_BYTES - contact.length()) + contact);
+        assertThat(client.fetchSecurityMd(securityMdUrl(), Deadline.NONE)).hasSize(64 * 1024).endsWith(contact);
+
+        server.on("GET", "/large/SECURITY.md", 200, "#".repeat(64 * 1024) + "\n" + contact);
+        assertThatThrownBy(() -> client.fetchSecurityMd(server.baseUri().resolve("/large/SECURITY.md"), Deadline.NONE))
+                .isInstanceOf(FeedException.class)
+                .hasMessage("response from 127.0.0.1 is larger than 64 KiB");
+    }
+
+    @Test
+    void neverFollowsASecurityMdRedirect() {
+        server.on("GET", "/witnyx/.github/HEAD/SECURITY.md", 301, "",
+                Map.of("Location", server.baseUri().resolve("/moved/SECURITY.md").toString()));
+
+        assertThatThrownBy(() -> client.fetchSecurityMd(securityMdUrl(), Deadline.NONE))
+                .isInstanceOf(FeedException.class)
+                .hasMessage("redirect not followed (HTTP 301)");
+        assertThat(server.requests()).noneMatch(r -> r.path().equals("/moved/SECURITY.md"));
+    }
+
+    @Test
+    void aSecurityMdUrlFollowsTheSameRuleWithItsOwnWords() {
+        assertThatCode(() -> {
+            SecurityTxtClient.requireAllowedSecurityMd(URI.create("https://raw.githubusercontent.com/o/.github/HEAD/SECURITY.md"));
+            SecurityTxtClient.requireAllowedSecurityMd(URI.create("http://127.0.0.1:8080/SECURITY.md"));
+        }).doesNotThrowAnyException();
+        assertThatThrownBy(() -> SecurityTxtClient.requireAllowedSecurityMd(URI.create("http://example.com/SECURITY.md")))
+                .isInstanceOfSatisfying(WitnyxException.class, e -> {
+                    assertThat(e.code()).isEqualTo(ErrorCode.CONFIG);
+                    assertThat(e.getMessage()).isEqualTo("SECURITY.md URL must use https: http://example.com/SECURITY.md");
+                    assertThat(e.hint()).isEqualTo(SECURITY_MD_HINT);
+                });
+        assertThatThrownBy(() -> SecurityTxtClient.requireAllowedSecurityMd(URI.create("SECURITY.md")))
+                .isInstanceOfSatisfying(WitnyxException.class, e -> {
+                    assertThat(e.code()).isEqualTo(ErrorCode.CONFIG);
+                    assertThat(e.getMessage()).isEqualTo("SECURITY.md URL must be an absolute https URL: SECURITY.md");
+                    assertThat(e.hint()).isEqualTo(SECURITY_MD_HINT);
+                });
+    }
+
+    private static final String SECURITY_MD_HINT =
+            "For example https://raw.githubusercontent.com/OWNER/.github/HEAD/SECURITY.md.";
 }

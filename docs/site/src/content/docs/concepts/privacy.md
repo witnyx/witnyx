@@ -44,6 +44,10 @@ The [Disclosure](/findings/disclosure) check reads `.well-known/security.txt` fr
 - A URL from `.witnyx.yml` is part of the repository, which a pull request can change. It is fetched only when no proxy would carry the request and every address of its host is public, so its host name is looked up in DNS first.
 - With `--offline`, the URL is never fetched.
 
+### SECURITY.md
+
+The [Disclosure](/findings/disclosure) check reads `SECURITY.md` from your repository, with no request. Only when the repository has none and you give a URL with `--security-md-url` does `check` fetch that one file, under the rules of a `security.txt` URL given with `--security-txt-url`: a `GET` with the same `User-Agent` that carries nothing about the SBOM or the repository, `https` only, no redirects, and at most 64 KiB read. With `--offline`, the URL is never fetched.
+
 ## What other commands send
 
 - `witnyx cache update` downloads the three lists, from the same three addresses as `check`, whatever the age of the cached copies. It sends nothing to OSV.

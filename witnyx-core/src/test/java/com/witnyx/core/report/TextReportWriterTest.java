@@ -354,6 +354,19 @@ class TextReportWriterTest {
     }
 
     @Test
+    void aSecurityMdUrlThatWasNotFetchedIsNotCheckedRatherThanUnreadable() {
+        Report base = SampleReports.withDisclosureFound();
+        String url = "https://raw.githubusercontent.com/witnyx/.github/HEAD/SECURITY.md";
+        Report report = new Report(base.schema(), base.tool(), base.checkedAt(), base.caller(), base.product(),
+                base.sbom(), base.result(), base.summary(), base.quality(),
+                new DisclosureResult("unreadable", url, "valid", ".well-known/security.txt", "2027-05-20T00:00:00Z"),
+                base.findings(), base.dataSources(), base.nextActions(), base.regulatoryNote(), base.agentNotes());
+
+        // The data-source note says why: offline mode, or the error.
+        assertThat(writer.write(report)).contains("Disclosure: SECURITY.md not checked (" + url + ") · ");
+    }
+
+    @Test
     void showsDisclosureGapsBeforeTheBuildResult() {
         String text = writer.write(SampleReports.withDisclosureGaps());
 

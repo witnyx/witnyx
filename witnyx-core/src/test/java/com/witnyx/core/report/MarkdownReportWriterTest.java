@@ -1,5 +1,6 @@
 package com.witnyx.core.report;
 
+import com.witnyx.core.checks.disclosure.DisclosureResult;
 import com.witnyx.core.checks.quality.QualityResult;
 import com.witnyx.core.testing.SampleReports;
 import org.junit.jupiter.api.Test;
@@ -122,6 +123,18 @@ class MarkdownReportWriterTest {
                 .contains("| Disclosure | SECURITY.md ✅ · security.txt ✅ |\n");
         assertThat(writer.write(SampleReports.withHostileDisclosure()))
                 .contains("| Disclosure | SECURITY.md ⚠️ no contact · security.txt ⚠️ could not be fetched |\n");
+    }
+
+    @Test
+    void aSecurityMdUrlThatWasNotFetchedIsNotChecked() {
+        Report base = SampleReports.withDisclosureFound();
+        Report report = new Report(base.schema(), base.tool(), base.checkedAt(), base.caller(), base.product(),
+                base.sbom(), base.result(), base.summary(), base.quality(),
+                new DisclosureResult("unreadable", "https://raw.githubusercontent.com/witnyx/.github/HEAD/SECURITY.md",
+                        "valid", ".well-known/security.txt", "2027-05-20T00:00:00Z"),
+                base.findings(), base.dataSources(), base.nextActions(), base.regulatoryNote(), base.agentNotes());
+
+        assertThat(writer.write(report)).contains("| Disclosure | SECURITY.md not checked · security.txt ✅ |\n");
     }
 
     @Test
