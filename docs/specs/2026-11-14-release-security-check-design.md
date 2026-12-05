@@ -314,12 +314,13 @@ Composite action:
 1. Pick the binary for the runner (Linux x64/ARM64, macOS ARM64, Windows x64), download it from the pinned CLI release, and verify its SHA-256 against the checksums committed in the action repository. Mismatch → fail.
 2. Restore the feed cache (`actions/cache`).
 3. If `sbom` is empty and none is found, generate a CycloneDX JSON SBOM with `anchore/sbom-action`.
-4. Run `witnyx check` with Markdown and JSON outputs (plus SARIF when enabled).
+4. Run `witnyx check` with Markdown and JSON outputs (plus SARIF when enabled). With `release-sbom` (added 2026-12-05, Plan X5, Action 1.3.0), the SBOM is the one attached to a release of the same repository (`latest-release` or a tag) instead of one in the workspace: the asset named by `sbom`'s file name, or by the file name in `sbom.path` of the release's JSON report (`report-file`'s name). A release without it, or no release, fails the run with exit code 2: nothing was checked. Step 9 is skipped, so a release's findings never replace the default branch's code-scanning alerts.
 5. Append the Markdown to `$GITHUB_STEP_SUMMARY`.
 6. Optional, with `baseline` (added 2026-12-04, Plan X1): download the SBOM and JSON report attached to a release of the same repository (`latest-release` or a tag), compare them with this run's with `witnyx diff` (§10.5), append the Markdown diff to `$GITHUB_STEP_SUMMARY` and, on a pull request, post or update one comment (identified by a hidden marker) with `GITHUB_TOKEN`. The comment carries the diff, not the report. Nothing in this step fails the job: no release, a release without the files, a CLI without `diff` or a refused comment is a notice or a warning.
 7. Optional, with `attach-to-release` (added 2026-12-04, Plan X4, Action 1.2.0): on a `release` event, or the push of a tag (that tag's release, draft or published), attach this run's evidence to the release in one `gh release upload --clobber`. The files: the SBOM and the JSON report under the names that step 6 reads; the HTML report of the same check, `<report-file stem>.html` (CLI 0.2.0+); and, when `.witnyx.yml` holds an approval and `vex-author` names who issues it, the OpenVEX document of `witnyx vex export` (§8.3), `<report-file stem>.openvex.json` (CLI 0.3.0+). These names are stable: `baseline` and later tools read them. The files are attached whatever the check found; nothing is attached when the check could not run. Needs `contents: write`. Nothing in this step fails the job: another event, a missing release or permission, an immutable published release or an older CLI is a warning. With immutable releases, the workflow creates a draft on the tag push, runs the Action, then publishes.
-8. Optional: upload SARIF with `github/codeql-action/upload-sarif`.
-9. Optional (default on): keep the JSON report as a workflow artifact (`actions/upload-artifact`).
+8. Optional, with `issue` (added 2026-12-05, Plan X5, Action 1.3.0), on a `schedule` or `workflow_dispatch` run only: keep one issue that lists the findings of the `exploited` rule (actively exploited, or a known malicious package, and not assessed as not affected). The issue is found again by a hidden first line, `<!-- witnyx/check:issue <report-file stem> -->`, among the issues that `GITHUB_TOKEN` opened; its last line, `<!-- witnyx/check:state {...} -->`, records what was checked and the findings listed. A run writes only when that changes, each change as a comment (GitHub notifies watchers of comments, not of edits); it closes the issue when no finding is left after a complete check, and never after an incomplete one. A person's close is respected: one comment records it, and only a finding the issue does not list reopens it. While the issue lists every finding and `exploited` is the only rule that triggered, the job ends green. Needs `issues: write`. Nothing in this step fails the job: a refused write is a warning, and the job then fails on the findings as usual.
+9. Optional: upload SARIF with `github/codeql-action/upload-sarif`.
+10. Optional (default on): keep the JSON report as a workflow artifact (`actions/upload-artifact`).
 
 All third-party actions are pinned by commit SHA.
 
@@ -332,12 +333,14 @@ All third-party actions are pinned by commit SHA.
 | `pr-comment` | `true` | With `baseline` only: the diff as one pull-request comment. Needs `pull-requests: write` |
 | `attach-to-release` | `false` | Attach the evidence to the release (step 7). Needs `contents: write` |
 | `vex-author` | — | With `attach-to-release`: who issues the OpenVEX document; published in it. No default: empty means no document, with a warning when there are approvals |
+| `release-sbom` | — | `latest-release` or a release tag: check the SBOM attached to that release (step 4); no SARIF upload |
+| `issue` | `false` | On a scheduled or manual run, keep one issue for the `exploited` findings (step 8). Needs `issues: write` |
 | `sarif` | `false` | Needs `security-events: write`; private repos need GitHub's paid code-security licence |
 | `keep-report` | `true` | JSON report as artifact — the awareness record |
 | `security-txt-url` | — | |
 | `strict` | `false` | |
 
-Outputs: `result` (`pass`/`fail`/`incomplete`), `exploited-count`, `report-path`, `diff-file` (the JSON diff, with `baseline`), and `attached` (the names of the files attached to the release, with `attach-to-release`).
+Outputs: `result` (`pass`/`fail`/`incomplete`), `exploited-count`, `report-path`, `diff-file` (the JSON diff, with `baseline`), `attached` (the names of the files attached to the release, with `attach-to-release`), and `issue` (the number of the issue, with `issue`, when it lists every current finding).
 
 Smallest workflow:
 
