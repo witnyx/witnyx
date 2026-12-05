@@ -196,6 +196,24 @@ class McpCheckToolsTest {
         assertThat(cli.server().requests()).isEmpty();
     }
 
+    /** The report names the config's security.txt URL, so one that could carry a token is refused, unshown. */
+    @Test
+    void aConfigSecurityTxtUrlThatCouldCarryATokenIsAToolErrorThatDoesNotShowIt() throws IOException {
+        sbom();
+        Files.writeString(root.resolve(".witnyx.yml"),
+                "version: 1\nsecurityTxtUrl: https://example.com/.well-known/security.txt?token=s3cr3t\n");
+        client.initialize("test-client");
+
+        JsonNode result = client.call("check_sbom", Map.of());
+        JsonNode error = error(result);
+
+        assertThat(error.path("code").asText()).isEqualTo("WX-CONFIG");
+        assertThat(error.path("message").asText()).isEqualTo(root.resolve(".witnyx.yml") + ": securityTxtUrl: must "
+                + "not contain a user name, password, query or fragment (the URL is written into every report).");
+        assertThat(text(result)).doesNotContain("s3cr3t");
+        assertThat(cli.server().requests()).isEmpty();
+    }
+
     @Test
     void unknownAndInvalidArgumentsAreToolErrors() throws IOException {
         sbom();

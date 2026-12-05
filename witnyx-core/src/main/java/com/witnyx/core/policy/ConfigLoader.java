@@ -94,11 +94,21 @@ public final class ConfigLoader {
     }
 
     /**
-     * Whether a security.txt URL may be fetched (ruling 10): an absolute https URL with a host, or plain http on a
-     * loopback host, for tests and local previews. RFC 9116 requires HTTPS. The loader, SecurityTxtClient and
-     * ReleaseCheck all apply this one rule.
+     * Whether a security.txt or SECURITY.md URL may be used: {@link #usesAllowedSchemeAndHost} (ruling 10), and
+     * nothing in it but the address. The report names the URL as given, in every format and in an upload, so it may
+     * carry no user name or password, no query and no fragment, any of which can hold a token. A public file needs
+     * none of them. The loader, SecurityTxtClient and ReleaseCheck all apply this one rule.
      */
     public static boolean isAllowedSecurityTxtUrl(URI url) {
+        return usesAllowedSchemeAndHost(url) && url.getRawUserInfo() == null && url.getRawQuery() == null
+                && url.getRawFragment() == null;
+    }
+
+    /**
+     * Ruling 10: an absolute https URL with a host, or plain http on a loopback host, for tests and local previews.
+     * RFC 9116 requires HTTPS. What else the URL holds is not looked at here.
+     */
+    public static boolean usesAllowedSchemeAndHost(URI url) {
         if (url == null || !url.isAbsolute() || url.getHost() == null) {
             return false;
         }
@@ -298,6 +308,11 @@ public final class ConfigLoader {
             URI uri = new URI(value);
             if (isAllowedSecurityTxtUrl(uri)) {
                 return uri;
+            }
+            if (usesAllowedSchemeAndHost(uri)) {
+                // The message never repeats the URL: what it holds besides the address may be a secret.
+                throw error(source + ": securityTxtUrl: must not contain a user name, password, query or fragment "
+                        + "(the URL is written into every report).");
             }
         } catch (URISyntaxException e) {
             // reported below

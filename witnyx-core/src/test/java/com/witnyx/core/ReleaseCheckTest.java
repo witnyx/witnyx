@@ -56,6 +56,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -1548,6 +1549,34 @@ class ReleaseCheckTest {
                     assertThat(e.code()).isEqualTo(ErrorCode.CONFIG);
                     assertThat(e.getMessage()).isEqualTo("SECURITY.md URL must use https: http://example.com/SECURITY.md");
                 });
+        assertThat(server.requests()).isEmpty();
+    }
+
+    /**
+     * The report names the security.txt and SECURITY.md URLs as given, in every format and in an upload, so one with
+     * user info, a query or a fragment is refused at the top of run(), whichever way it came: the flag, a config built
+     * without the loader, or the SECURITY.md URL. The refusal shows none of it either.
+     */
+    @Test
+    void aUrlThatCouldCarryATokenNeverReachesTheReport(@TempDir Path repo) {
+        stubFeeds();
+        URI withUserInfo = URI.create(server.baseUri().resolve(SECURITY_MD_PATH).toString()
+                .replace("://", "://user:s3cr3t@"));
+        URI withQuery = server.baseUri().resolve("/.well-known/security.txt?token=s3cr3t");
+        URI withFragment = server.baseUri().resolve("/.well-known/security.txt#s3cr3t");
+        Map<String, CheckOptions> runs = new LinkedHashMap<>();
+        runs.put("SECURITY.md URL with user info", withSecurityMdUrl(repo, withUserInfo, false));
+        runs.put("SECURITY.md URL with a query, offline", withSecurityMdUrl(repo, withQuery, true));
+        runs.put("security.txt flag with a fragment", inRepo(repo, withFragment, null));
+        runs.put("security.txt in a config with a query", inRepo(repo, null, configWithUrl(withQuery)));
+
+        runs.forEach((name, options) -> assertThatThrownBy(() -> checkWithSecurityTxt().run(sbom, options))
+                .as(name)
+                .isInstanceOfSatisfying(WitnyxException.class, e -> {
+                    assertThat(e.code()).isEqualTo(ErrorCode.CONFIG);
+                    assertThat(e.getMessage()).contains("must not contain a user name, password, query or fragment")
+                            .doesNotContain("s3cr3t");
+                }));
         assertThat(server.requests()).isEmpty();
     }
 

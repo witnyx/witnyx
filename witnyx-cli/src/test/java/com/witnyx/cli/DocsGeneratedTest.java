@@ -313,7 +313,8 @@ class DocsGeneratedTest {
                 "| `product.version` | string, number, boolean or null |  |\n",
                 "| `notAffected` | array of object or null | ",
                 "| `notAffected[].justification` | string | Required. One of `component_not_present`, ",
-                "plain http is accepted only for localhost, 127.0.0.1 or \\[::1\\]. |\n");
+                "plain http is accepted only for localhost, 127.0.0.1 or \\[::1\\]. It may not contain a user name, "
+                        + "password, query or fragment, because the URL is written into every report. |\n");
     }
 
     @Test

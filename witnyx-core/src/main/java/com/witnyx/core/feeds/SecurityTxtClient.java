@@ -47,19 +47,25 @@ public final class SecurityTxtClient {
     }
 
     /**
-     * RFC 9116 requires HTTPS. Plain HTTP is allowed only on this machine, for tests and local previews. The rule is
-     * {@link ConfigLoader#isAllowedSecurityTxtUrl}, shared with the config file; this method only words the error.
+     * RFC 9116 requires HTTPS. Plain HTTP is allowed only on this machine, for tests and local previews. The URL may
+     * hold nothing but the address, as it is written into the report. The rule is
+     * {@link ConfigLoader#isAllowedSecurityTxtUrl}, shared with the config file; this method only words the error,
+     * which shows the URL without its user info, query and fragment.
      */
     public static void requireAllowed(URI url) {
         if (ConfigLoader.isAllowedSecurityTxtUrl(url)) {
             return;
         }
+        if (ConfigLoader.usesAllowedSchemeAndHost(url)) {
+            throw new WitnyxException(ErrorCode.CONFIG, "security.txt URL must not contain a user name, password, "
+                    + "query or fragment: " + shown(url), MORE_THAN_AN_ADDRESS, false);
+        }
         String scheme = url.getScheme() == null ? "" : url.getScheme().toLowerCase(Locale.ROOT);
         if (url.isAbsolute() && url.getHost() != null && scheme.equals("http")) {
-            throw new WitnyxException(ErrorCode.CONFIG, "security.txt URL must use https: " + url,
+            throw new WitnyxException(ErrorCode.CONFIG, "security.txt URL must use https: " + shown(url),
                     "RFC 9116 requires security.txt to be served over HTTPS.", false);
         }
-        throw new WitnyxException(ErrorCode.CONFIG, "security.txt URL must be an absolute https URL: " + url,
+        throw new WitnyxException(ErrorCode.CONFIG, "security.txt URL must be an absolute https URL: " + shown(url),
                 "For example https://example.com/.well-known/security.txt.", false);
     }
 
@@ -68,12 +74,48 @@ public final class SecurityTxtClient {
         if (ConfigLoader.isAllowedSecurityTxtUrl(url)) {
             return;
         }
+        if (ConfigLoader.usesAllowedSchemeAndHost(url)) {
+            throw new WitnyxException(ErrorCode.CONFIG, "SECURITY.md URL must not contain a user name, password, "
+                    + "query or fragment: " + shown(url), MORE_THAN_AN_ADDRESS, false);
+        }
         String scheme = url.getScheme() == null ? "" : url.getScheme().toLowerCase(Locale.ROOT);
         String hint = "For example https://raw.githubusercontent.com/OWNER/.github/HEAD/SECURITY.md.";
         if (url.isAbsolute() && url.getHost() != null && scheme.equals("http")) {
-            throw new WitnyxException(ErrorCode.CONFIG, "SECURITY.md URL must use https: " + url, hint, false);
+            throw new WitnyxException(ErrorCode.CONFIG, "SECURITY.md URL must use https: " + shown(url), hint, false);
         }
-        throw new WitnyxException(ErrorCode.CONFIG, "SECURITY.md URL must be an absolute https URL: " + url, hint,
-                false);
+        throw new WitnyxException(ErrorCode.CONFIG, "SECURITY.md URL must be an absolute https URL: " + shown(url),
+                hint, false);
+    }
+
+    private static final String MORE_THAN_AN_ADDRESS =
+            "The URL is written into every report, so give the public file's address alone.";
+
+    /**
+     * The URL as an error may show it. User info, a query or a fragment may hold a secret, and an error reaches the
+     * terminal, CI logs and an agent, so a URL with any of them shows only its scheme, host, port and path. User info
+     * counts wherever an {@code @} stands in the authority, also one Java does not parse as a server's (such as a
+     * host with an underscore). An opaque URL with an {@code @} or a fragment shows only its scheme.
+     */
+    static String shown(URI url) {
+        String authority = url.getRawAuthority();
+        if (url.isOpaque()) {
+            boolean plain = url.getRawFragment() == null && url.getRawSchemeSpecificPart().indexOf('@') < 0;
+            return plain ? url.toString() : url.getScheme() + ":";
+        }
+        if (url.getRawQuery() == null && url.getRawFragment() == null
+                && (authority == null || authority.indexOf('@') < 0)) {
+            return url.toString();
+        }
+        StringBuilder shown = new StringBuilder();
+        if (url.getScheme() != null) {
+            shown.append(url.getScheme()).append(':');
+        }
+        if (authority != null) {
+            shown.append("//").append(authority.substring(authority.lastIndexOf('@') + 1));
+        }
+        if (url.getRawPath() != null) {
+            shown.append(url.getRawPath());
+        }
+        return shown.toString();
     }
 }

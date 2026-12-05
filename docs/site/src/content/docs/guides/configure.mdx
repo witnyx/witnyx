@@ -58,7 +58,7 @@ securityTxtUrl: https://example.com/.well-known/security.txt
 | `version` | Required. Always `1`. | None |
 | `failOn` | When the build fails, as a list of rules. Without it, the build fails only on actively exploited vulnerabilities and known malicious packages. [Choose when the build fails](/guides/fail-on) lists the rules. | `--fail-on` |
 | `product.name`, `product.version` | The product name and version in the report, instead of the SBOM's. | `--product-name`, `--product-version` |
-| `securityTxtUrl` | Fetch `security.txt` from this address instead of reading `.well-known/security.txt` in the repository. It must be an absolute https URL; plain http is accepted only for `localhost`, `127.0.0.1` or `[::1]`. | `--security-txt-url` |
+| `securityTxtUrl` | Fetch `security.txt` from this address instead of reading `.well-known/security.txt` in the repository. It must be an absolute https URL; plain http is accepted only for `localhost`, `127.0.0.1` or `[::1]`. It may not contain a user name, password, query or fragment, since the report names it. | `--security-txt-url` |
 | `notAffected` | Vulnerabilities assessed as not affecting the product. [Mark a finding "not affected"](/guides/not-affected) explains the entries. | None |
 
 A few rules hold for the whole file:

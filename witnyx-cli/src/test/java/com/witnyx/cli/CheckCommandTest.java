@@ -28,6 +28,7 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -705,6 +706,59 @@ class CheckCommandTest {
         assertThat(err.toString())
                 .contains("error WX-CONFIG: SECURITY.md URL must use https: http://example.com/SECURITY.md")
                 .contains("hint: For example https://raw.githubusercontent.com/OWNER/.github/HEAD/SECURITY.md.");
+        assertThat(server.requests()).isEmpty();
+    }
+
+    /**
+     * The report names these URLs as given, and reports are published, so a URL that could carry a token is
+     * refused before anything is fetched or written, whichever way it came; the error never shows the token.
+     */
+    @Test
+    void aUrlThatCouldCarryATokenIsRefusedAndNeverShown() throws IOException {
+        String securityMd = server.baseUri().resolve("/witnyx/.github/HEAD/SECURITY.md").toString();
+        String securityTxt = server.baseUri().resolve("/.well-known/security.txt").toString();
+        Path report = dir.resolve("report.json");
+        Map<List<String>, String> errors = new LinkedHashMap<>();
+        errors.put(List.of("--security-md-url", securityMd.replace("://", "://user:s3cr3t@")),
+                "error WX-CONFIG: SECURITY.md URL must not contain a user name, password, query or fragment: "
+                        + securityMd);
+        errors.put(List.of("--security-txt-url", securityTxt + "?token=s3cr3t"),
+                "error WX-CONFIG: security.txt URL must not contain a user name, password, query or fragment: "
+                        + securityTxt);
+        errors.put(List.of("--offline", "--security-txt-url", securityTxt + "#s3cr3t"),
+                "error WX-CONFIG: security.txt URL must not contain a user name, password, query or fragment: "
+                        + securityTxt);
+
+        for (Map.Entry<List<String>, String> e : errors.entrySet()) {
+            err.getBuffer().setLength(0);
+            List<String> args = new ArrayList<>(List.of("check", sbomFile().toString(), "--output", "json=" + report));
+            args.addAll(e.getKey());
+
+            assertThat(run(withFeeds(args.toArray(String[]::new)))).as("%s", e.getKey()).isEqualTo(2);
+
+            assertThat(err.toString()).as("%s", e.getKey()).contains(e.getValue())
+                    .contains("hint: The URL is written into every report, so give the public file's address alone.")
+                    .doesNotContain("s3cr3t");
+            // The JSON output holds the error document instead of a report.
+            assertThat(report).content().as("%s", e.getKey()).contains("\"WX-CONFIG\"").doesNotContain("s3cr3t");
+        }
+        assertThat(out.toString()).doesNotContain("s3cr3t");
+        assertThat(server.requests()).isEmpty();
+    }
+
+    @Test
+    void aConfigSecurityTxtUrlThatCouldCarryATokenIsRefusedAndNeverShown() throws IOException {
+        Path report = dir.resolve("report.json");
+        writeConfig("version: 1\nsecurityTxtUrl: https://user:s3cr3t@example.com/.well-known/security.txt\n");
+
+        int exitCode = run(withFeeds("check", sbomFile().toString(), "--output", "json=" + report));
+
+        assertThat(exitCode).isEqualTo(2);
+        assertThat(err.toString())
+                .contains("/.witnyx.yml: securityTxtUrl: must not contain a user name, password, "
+                        + "query or fragment (the URL is written into every report).")
+                .doesNotContain("s3cr3t");
+        assertThat(report).content().contains("\"WX-CONFIG\"").doesNotContain("s3cr3t");
         assertThat(server.requests()).isEmpty();
     }
 

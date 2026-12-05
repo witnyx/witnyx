@@ -41,12 +41,13 @@ The [Disclosure](/findings/disclosure) check reads `.well-known/security.txt` fr
 
 - It is a `GET` of that URL, with the same `User-Agent`. It carries nothing about the SBOM or the repository.
 - The URL must use `https`; plain `http` is accepted only for an address on your own machine. Redirects are never followed, so the request cannot be sent on to another host, and at most 32 KiB of the answer is read.
+- The report names the URL, so it may not contain a user name or password, a query or a fragment: a token in any of them would be published with the report. Such a URL stops the check before any request, and the error does not repeat those parts.
 - A URL from `.witnyx.yml` is part of the repository, which a pull request can change. It is fetched only when no proxy would carry the request and every address of its host is public, so its host name is looked up in DNS first.
 - With `--offline`, the URL is never fetched.
 
 ### SECURITY.md
 
-The [Disclosure](/findings/disclosure) check reads `SECURITY.md` from your repository, with no request. Only when the repository has none and you give a URL with `--security-md-url` does `check` fetch that one file, under the rules of a `security.txt` URL given with `--security-txt-url`: a `GET` with the same `User-Agent` that carries nothing about the SBOM or the repository, `https` only, no redirects, and at most 64 KiB read. With `--offline`, the URL is never fetched.
+The [Disclosure](/findings/disclosure) check reads `SECURITY.md` from your repository, with no request. Only when the repository has none and you give a URL with `--security-md-url` does `check` fetch that one file, under the rules of a `security.txt` URL given with `--security-txt-url`: a `GET` with the same `User-Agent` that carries nothing about the SBOM or the repository, `https` only, no user name, password, query or fragment, no redirects, and at most 64 KiB read. With `--offline`, the URL is never fetched.
 
 ## What other commands send
 

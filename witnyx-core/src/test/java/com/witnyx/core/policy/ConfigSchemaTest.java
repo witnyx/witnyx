@@ -224,6 +224,35 @@ class ConfigSchemaTest {
         }
     }
 
+    /** The URL is written into every report, so both refuse anything in it but the address. */
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "https://user:s3cr3t@example.com/.well-known/security.txt",
+            "https://s3cr3t@example.com/.well-known/security.txt",
+            "https://@example.com/.well-known/security.txt",
+            "https://example.com/.well-known/security.txt?token=s3cr3t",
+            "https://example.com/.well-known/security.txt?",
+            "https://example.com?token=s3cr3t",
+            "https://example.com/.well-known/security.txt#s3cr3t",
+            "https://example.com#s3cr3t",
+            "http://user:s3cr3t@localhost:8080/.well-known/security.txt",
+            "http://localhost:8080/.well-known/security.txt?token=s3cr3t",
+            "http://[::1]/.well-known/security.txt#s3cr3t"})
+    void aUrlWithUserInfoAQueryOrAFragmentIsRefusedByBoth(String url) throws Exception {
+        String yaml = "version: 1\nsecurityTxtUrl: \"" + url + "\"\n";
+
+        assertThatThrownBy(() -> loader.parse(yaml, ".witnyx.yml")).isInstanceOf(WitnyxException.class);
+        assertThat(problems(yaml)).as(url).isNotEmpty();
+    }
+
+    @Test
+    void anAtSignInThePathIsAcceptedByBoth() throws Exception {
+        String yaml = "version: 1\nsecurityTxtUrl: https://example.com/@team/security.txt\n";
+        loader.parse(yaml, ".witnyx.yml");
+
+        assertThat(problems(yaml)).isEmpty();
+    }
+
     @Test
     void aUrlWithSpacesAroundItIsAcceptedByBoth() throws Exception {
         // The loader strips them, and the schema's pattern allows them.
