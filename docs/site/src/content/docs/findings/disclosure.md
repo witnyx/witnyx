@@ -84,6 +84,8 @@ Witnyx reads only the repository, so give it the address of that default with `-
 witnyx check --security-md-url https://raw.githubusercontent.com/OWNER/.github/HEAD/SECURITY.md
 ```
 
+On GitHub Actions, [`witnyx/check`](/ci/github-actions#witnyxs-own-action) 1.4.0 or later finds that address and passes it for you.
+
 - The URL is used only when the repository has no `SECURITY.md` of its own, as on GitHub. A file in the repository wins, even one without a contact or one that cannot be read, and then nothing is fetched.
 - The report names the URL as the path, for example `SECURITY.md found (URL)`. A file there without a contact is reported as `SECURITY.md has no contact`, and its fix names no file, since a pull request to this repository cannot change it.
 - Give the address of the file itself, not of a page that shows it. On GitHub, that is its `raw.githubusercontent.com` address.
