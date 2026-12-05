@@ -3,7 +3,7 @@ title: Docker
 description: Run the release security check from the Docker image in any CI job that can run containers, with a data cache and the report files in the workspace.
 ---
 
-The image `ghcr.io/witnyx/witnyx` runs `witnyx` in any CI job that can start a container with `docker run`. There is no binary to download and check: Docker pulls the image by its tag. To be sure that the image never changes under you, add its digest to the tag, as in `ghcr.io/witnyx/witnyx:0.4.2@sha256:` followed by the digest.
+The image `ghcr.io/witnyx/witnyx` runs `witnyx` in any CI job that can start a container with `docker run`. There is no binary to download and check: Docker pulls the image by its tag. To be sure that the image never changes under you, add its digest to the tag, as in `ghcr.io/witnyx/witnyx:0.6.0@sha256:` followed by the digest.
 
 ## The command
 
@@ -13,7 +13,7 @@ Run it in the project folder, after the step that writes the software bill of ma
 docker run --rm \
   --user "$(id -u):$(id -g)" \
   --volume "$PWD:/work" \
-  ghcr.io/witnyx/witnyx:0.4.2 \
+  ghcr.io/witnyx/witnyx:0.6.0 \
   check bom.json --no-agent --cache-dir .witnyx-cache --output json=witnyx-report.json --output markdown=witnyx-report.md
 ```
 

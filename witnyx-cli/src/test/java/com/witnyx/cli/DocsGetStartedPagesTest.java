@@ -225,8 +225,8 @@ class DocsGetStartedPagesTest {
         String install = DocsSite.read(DocsSite.page("install"));
         assertThat(install).contains("## Maven", "https://maven.witnyx.dev", "com.witnyx:witnyx-cli",
                 "includeGroup(\"com.witnyx\")", "Maven Central",
-                "curl -fLO https://maven.witnyx.dev/com/witnyx/witnyx-cli/0.4.2/witnyx-cli-0.4.2.jar",
-                "gpg --verify witnyx-cli-0.4.2.jar.asc witnyx-cli-0.4.2.jar");
+                "curl -fLO https://maven.witnyx.dev/com/witnyx/witnyx-cli/0.6.0/witnyx-cli-0.6.0.jar",
+                "gpg --verify witnyx-cli-0.6.0.jar.asc witnyx-cli-0.6.0.jar");
         assertThat(install).containsPattern("release key, `[0-9A-F]{40}`");
     }
 
