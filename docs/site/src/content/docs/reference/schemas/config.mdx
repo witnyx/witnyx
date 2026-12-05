@@ -17,7 +17,7 @@ Where the schema and the loader differ, the loader decides:
 - It accepts a number or a boolean where a text is expected, such as `product.name` or `note`; the schema allows them only for `product.version`.
 - It allows only one `quality:` value in `failOn`.
 - It refuses two `notAffected` entries with the same `id`, in any letter case, and the same `component`.
-- It refuses a date that does not exist, such as `2027-02-30`, an `expires` that is not after `approvedOn`, and an `expires` more than 12 months after `approvedOn`.
+- It refuses a date or a month that does not exist, such as `2027-02-30` or a `product.supportUntil` of `2031-13`, an `expires` that is not after `approvedOn`, and an `expires` more than 12 months after `approvedOn`.
 - Its rule for the host of `securityTxtUrl` is narrower: the host may have no underscore, and may not be empty.
 
 Its ID is `https://witnyx.dev/schemas/config/v1.json`.

@@ -38,6 +38,11 @@ class TextReportGoldenTest {
     }
 
     @Test
+    void supportPeriod() {
+        Golden.assertMatches(writer.write(SampleReports.withSupportPeriod()), "golden/text/support-period.txt");
+    }
+
+    @Test
     void failedOnQuality() {
         Golden.assertMatches(writer.write(SampleReports.failedOnQuality(SampleReports.minimalQuality(), "quality:50")),
                 "golden/text/failed-on-quality.txt");

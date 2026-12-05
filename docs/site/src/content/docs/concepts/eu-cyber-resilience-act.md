@@ -32,6 +32,8 @@ On the basis of your assessment of its cybersecurity risks, a product is made av
 
 The support period is at least five years, or as long as the product is expected to be in use when that is shorter ([Article 13(8)](https://eur-lex.europa.eu/eli/reg/2024/2847/oj/eng)). Its end date, at least the month and the year, is stated at the time of purchase ([Article 13(19)](https://eur-lex.europa.eu/eli/reg/2024/2847/oj/eng)). Each security update stays available for at least 10 years after it is issued, or for the rest of the support period if that is longer ([Article 13(9)](https://eur-lex.europa.eu/eli/reg/2024/2847/oj/eng)).
 
+When you declare the end date in `.witnyx.yml` as [`product.supportUntil`](/config#productsupportuntil), the [End of life](/findings/eol#before-the-support-period-ends) check also lists the components whose own end of life comes before it.
+
 ### Keep an SBOM
 
 The SBOM covers at least the product's top-level dependencies, in a commonly used, machine-readable format ([Annex I, Part II, point 1](https://eur-lex.europa.eu/eli/reg/2024/2847/oj/eng)). It is part of the technical documentation, and a market surveillance authority can ask for it ([Annex VII, points 2(b) and 8](https://eur-lex.europa.eu/eli/reg/2024/2847/oj/eng)). The Act leaves it to you whether to make it available to users; if you do, the information for users says where to find it ([Annex II, point 9](https://eur-lex.europa.eu/eli/reg/2024/2847/oj/eng)).

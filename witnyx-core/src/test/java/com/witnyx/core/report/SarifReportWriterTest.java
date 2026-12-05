@@ -132,6 +132,21 @@ class SarifReportWriterTest {
     }
 
     @Test
+    void saysWhenAComponentEndsBeforeTheSupportPeriod() throws Exception {
+        List<JsonNode> results = results(SampleReports.withSupportPeriod());
+
+        assertThat(results).extracting(r -> r.path("message").path("text").asText()).contains(
+                "Spring Framework 6.0 (org.springframework:spring-core 6.0.23) reached end of life on 2024-06-30. "
+                        + "Upgrade to 7.0.10.",
+                "Example Framework 3 (com.example:example-core 3.2.1) reaches end of life on 2027-01-31, before the "
+                        + "support period ends (2031-12).",
+                "Jackson 2.19 (com.fasterxml.jackson.core:jackson-databind 2.19.1) reaches end of life on 2029-06-30, "
+                        + "before the support period ends (2031-12).");
+        assertThat(results).extracting(r -> r.path("level").asText())
+                .containsExactly("error", "note", "note", "note");
+    }
+
+    @Test
     void fingerprintsEachFlawAndComponent() throws Exception {
         // SHA-256 of "exploited|CVE-2021-44228|pkg:maven/org.apache.logging.log4j/log4j-core@2.14.1"
         assertThat(fingerprint(results(SampleReports.failing()).getFirst()))

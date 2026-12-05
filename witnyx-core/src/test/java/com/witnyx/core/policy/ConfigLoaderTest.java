@@ -256,6 +256,41 @@ class ConfigLoaderTest {
     }
 
     @Test
+    void theSupportPeriodEndsInAMonthOrOnADay() {
+        assertThat(parse("version: 1\nproduct:\n  supportUntil: 2031-12\n").product())
+                .isEqualTo(new ProductOverride(null, null, new SupportUntil("2031-12", LocalDate.of(2031, 12, 31))));
+        assertThat(parse("version: 1\nproduct:\n  name: shop\n  supportUntil: \" 2031-06-15 \"\n").product())
+                .isEqualTo(new ProductOverride("shop", null,
+                        new SupportUntil("2031-06-15", LocalDate.of(2031, 6, 15))));
+        assertThat(parse("version: 1\nproduct:\n  supportUntil: 2031-06-15\n").product().supportUntil())
+                .isEqualTo(new SupportUntil("2031-06-15", LocalDate.of(2031, 6, 15)));
+        assertThat(parse("version: 1\nproduct:\n  supportUntil: 2032-02\n").product().supportUntil().lastDay())
+                .isEqualTo(LocalDate.of(2032, 2, 29));
+        assertThat(parse("version: 1\nproduct:\n  supportUntil:\n").product().supportUntil()).isNull();
+        assertThat(parse("version: 1\nproduct:\n  supportUntil: \" \"\n").product().supportUntil()).isNull();
+        assertThat(parse("version: 1\nproduct:\n  name: shop\n").product().supportUntil()).isNull();
+    }
+
+    @Test
+    void theSupportPeriodMustBeAMonthOrADayThatExists() {
+        for (String value : List.of("2031-13", "2031-00", "2031-02-30", "31-12", "2031/12", "December 2031",
+                "203112", "+2031-12", "2031-12-31T00:00")) {
+            assertConfigError("version: 1\nproduct:\n  supportUntil: \"" + value + "\"\n",
+                    ".witnyx.yml: product.supportUntil: '" + value
+                            + "' is not a month or a day (use YYYY-MM or YYYY-MM-DD).");
+        }
+        // A bare number is read as text, as product.version is, and refused the same way.
+        assertConfigError("version: 1\nproduct:\n  supportUntil: 2031\n",
+                ".witnyx.yml: product.supportUntil: '2031' is not a month or a day (use YYYY-MM or YYYY-MM-DD).");
+    }
+
+    @Test
+    void aMisspeltSupportPeriodFieldIsAnUnknownField() {
+        assertConfigError("version: 1\nproduct:\n  supportuntil: 2031-12\n",
+                ".witnyx.yml:3: product.supportuntil: unknown field.");
+    }
+
+    @Test
     void theSecurityTxtUrlMustBeHttpsOrPlainHttpOnThisMachine() {
         // Ruling 10: RFC 9116 requires HTTPS; plain http is allowed only for a loopback host (tests, local previews).
         assertThat(parse("version: 1\nsecurityTxtUrl: http://localhost:8080/.well-known/security.txt\n").securityTxtUrl())

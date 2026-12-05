@@ -254,8 +254,9 @@ class HelpJsonTest {
         JsonNode upload = reference("upload");
 
         assertThat(longNames(check)).containsExactly("--fail-on", "--repo-dir", "--config", "--security-txt-url",
-                "--security-md-url", "--output", "--product-name", "--product-version", "--no-color", "--agent", "--strict", "--offline",
-                "--timeout", "--cache-dir", "--help", "--version", "--format");
+                "--security-md-url", "--output", "--product-name", "--product-version", "--support-until",
+                "--no-color", "--agent", "--strict", "--offline", "--timeout", "--cache-dir", "--help", "--version",
+                "--format");
         assertThat(longNames(init)).containsExactly("--repo-dir", "--write", "--agent", "--help", "--version",
                 "--format");
         assertThat(longNames(update)).containsExactly("--cache-dir", "--timeout", "--help", "--version", "--format");

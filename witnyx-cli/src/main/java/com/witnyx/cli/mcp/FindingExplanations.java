@@ -18,12 +18,34 @@ final class FindingExplanations {
             + "version the feed does not list. Check the machines that installed it, such as developer laptops and "
             + "CI runners.";
 
+    /**
+     * An end-of-life finding whose release cycle is still supported but ends before the product's declared support
+     * period does (Plan X6): its details carry {@code beforeSupportPeriodEnd}. The date is a person's, so the text
+     * tells an agent to leave it. A cycle already past its end keeps the end-of-life text, which is more urgent.
+     */
+    static final String BEFORE_SUPPORT_PERIOD_END = "endoflife.date shows that the release cycle of this component "
+            + "reaches the end of its support on or before the end of the product's support period, which a person "
+            + "declared in .witnyx.yml or with --support-until. After that date its "
+            + "maintainers publish no more security fixes for it, so the product would carry an unsupported component "
+            + "for the rest of its support period. Plan to move to a supported release before then: the details give "
+            + "the end date and the declared end. The support period is the manufacturer's decision, so do not set or "
+            + "change it to make this finding go away.";
+
     private FindingExplanations() {
     }
 
-    /** The explanation of one finding: {@link #MALICIOUS} for a known malicious package, else its kind's. */
+    /**
+     * The explanation of one finding: {@link #MALICIOUS} for a known malicious package,
+     * {@link #BEFORE_SUPPORT_PERIOD_END} for an end-of-life finding with the support-period marker that is not past its
+     * end of life, else its kind's.
+     */
     static String of(Finding finding) {
-        return ReportFindings.isMalicious(finding) ? MALICIOUS : of(finding.kind());
+        if (ReportFindings.isMalicious(finding)) {
+            return MALICIOUS;
+        }
+        return ReportFindings.isBeforeSupportPeriodEnd(finding) && !ReportFindings.isPastEndOfLife(finding)
+                ? BEFORE_SUPPORT_PERIOD_END
+                : of(finding.kind());
     }
 
     static String of(FindingKind kind) {

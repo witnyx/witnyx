@@ -170,7 +170,8 @@ public final class MarkdownReportWriter {
         }
         List<Finding> eol = ReportFindings.unresolved(report.findings(), FindingKind.EOL);
         long past = eol.stream().filter(ReportFindings::isPastEndOfLife).count();
-        long soon = eol.stream().filter(f -> f.severity() == Severity.INFO).count();
+        long soon = EolGroups.soon(report).size();
+        long beforeSupportEnd = EolGroups.onlyBeforeSupportEnd(report).size();
         List<String> parts = new ArrayList<>();
         if (past > 0) {
             parts.add(past + (past == 1 ? " component past end of life" : " components past end of life"));
@@ -179,6 +180,11 @@ public final class MarkdownReportWriter {
             parts.add(soon + (soon == 1
                     ? " component reaches end of life within 90 days"
                     : " components reach end of life within 90 days"));
+        }
+        if (beforeSupportEnd > 0) {
+            // Each part counts other components, so the parts add up; the section below gives the support total.
+            parts.add(beforeSupportEnd + (beforeSupportEnd == 1 ? " component ends" : " components end")
+                    + " before the support period (" + code(report.supportPeriod().until()) + ")");
         }
         return parts.isEmpty() ? "0" : String.join(" · ", parts);
     }
@@ -264,24 +270,42 @@ public final class MarkdownReportWriter {
     private static void appendEndOfLife(StringBuilder b, Report report) {
         List<Finding> eol = ReportFindings.unresolved(report.findings(), FindingKind.EOL);
         List<Finding> past = eol.stream().filter(ReportFindings::isPastEndOfLife).toList();
-        List<Finding> soon = eol.stream().filter(f -> f.severity() == Severity.INFO).toList();
-        if (past.isEmpty() && soon.isEmpty()) {
+        List<Finding> soon = EolGroups.soon(report);
+        List<Finding> beforeSupportEnd = EolGroups.onlyBeforeSupportEnd(report);
+        SupportPeriod period = report.supportPeriod();
+        if (past.isEmpty() && soon.isEmpty() && period == null) {
             return;
         }
         List<String> items = new ArrayList<>();
-        EolGroups.of(past).forEach(group -> items.add(eolItem(group)));
-        EolGroups.of(soon).forEach(group -> items.add(eolItem(group)));
+        EolGroups.of(past).forEach(group -> items.add(eolItem(group, "")));
+        EolGroups.of(soon).forEach(group -> items.add(eolItem(group, "")));
+        EolGroups.of(beforeSupportEnd).forEach(group -> items.add(eolItem(group, ", before the support period ends")));
         b.append("\n### End of life\n");
-        appendList(b, items, false);
+        if (!items.isEmpty()) {
+            appendList(b, items, false);
+        }
+        if (period != null) {
+            // Plan X6: the declared end, how many components were compared, and whether the end has passed.
+            StringBuilder s = new StringBuilder("\n**Support period until ").append(code(period.until()))
+                    .append(".** ");
+            s.append(period.wasCompared() ? EolGroups.comparedSentence(report)
+                    : "Not compared: no end-of-life data.");
+            String ended = EolGroups.endedSentence(report, MarkdownText::code);
+            if (ended != null) {
+                s.append(' ').append(ended);
+            }
+            b.append(s).append('\n');
+        }
     }
 
-    private static String eolItem(EolGroups.EolGroup group) {
+    /** One item per product and cycle; {@code note}, our own words, goes between the sentence and the components. */
+    private static String eolItem(EolGroups.EolGroup group, String note) {
         String named = group.findings().stream()
                 .limit(NAMED)
                 .map(MarkdownReportWriter::component)
                 .collect(Collectors.joining(", "));
         int more = group.findings().size() - NAMED;
-        return EolGroups.sentence(group, MarkdownText::code, "→") + " (" + named
+        return EolGroups.sentence(group, MarkdownText::code, "→") + note + " (" + named
                 + (more > 0 ? " and " + more + " more" : "") + ")";
     }
 

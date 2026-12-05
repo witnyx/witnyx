@@ -16,6 +16,7 @@ import com.witnyx.core.feeds.osv.OsvClient;
 import com.witnyx.core.policy.FailOnRule;
 import com.witnyx.core.policy.NotAffectedEntry;
 import com.witnyx.core.policy.ProductOverride;
+import com.witnyx.core.policy.SupportUntil;
 import com.witnyx.core.policy.WitnyxConfig;
 import com.witnyx.core.report.Caller;
 import com.witnyx.core.report.ComponentRef;
@@ -24,7 +25,10 @@ import com.witnyx.core.report.Finding;
 import com.witnyx.core.report.FindingKind;
 import com.witnyx.core.report.FindingStatus;
 import com.witnyx.core.report.Report;
+import com.witnyx.core.report.ReportFindings;
+import com.witnyx.core.report.Result;
 import com.witnyx.core.report.Severity;
+import com.witnyx.core.report.SupportPeriod;
 import com.witnyx.core.sbom.Purl;
 import com.witnyx.core.sbom.Sbom;
 import com.witnyx.core.sbom.SbomLoader;
@@ -568,6 +572,82 @@ class ReleaseCheckTest {
         assertThat(report.result().exitCode()).isEqualTo(1);
         assertThat(report.dataSources()).extracting(DataSourceStatus::name)
                 .containsExactly("osv", "cisa-kev", "endoflife-date");
+    }
+
+    /** spring-core 7.0.1: Spring Framework 7.0 ends on 2027-07-31 in the sample, more than 90 days after NOW. */
+    private static Sbom springSevenSbom() {
+        return new SbomLoader().load(TestResources.text("/sboms/cyclonedx-eol.json")
+                .replace("6.0.23", "7.0.1").getBytes(StandardCharsets.UTF_8), "bom.json");
+    }
+
+    private static CheckOptions failOnEolUntil(String supportUntil) {
+        WitnyxConfig config = new WitnyxConfig(null,
+                new ProductOverride(null, null, SupportUntil.parse(supportUntil).orElseThrow()), null, List.of());
+        return new CheckOptions(Set.of(FailOnRule.EOL), false, false, "bom.json", Caller.unknown(),
+                CheckOptions.DEFAULT_TIMEOUT, null, null, config);
+    }
+
+    private void stubEndOfLife() {
+        server.on("POST", "/v1/querybatch", 200, "{\"results\":[{}]}");
+        server.on("GET", "/kev.json", 200, TestResources.text("/kev/kev-sample.json"));
+        server.on("GET", "/eol.json", 200, TestResources.text("/eol/products-full-sample.json"));
+    }
+
+    @Test
+    void aCycleThatEndsBeforeTheSupportPeriodIsReportedButDoesNotFailTheBuild() {
+        stubEndOfLife();
+
+        Report report = withEndOfLife().run(springSevenSbom(), failOnEolUntil("2031-12"));
+
+        assertThat(withoutQuality(report)).singleElement().satisfies(f -> {
+            assertThat(f.id()).isEqualTo("eol:spring-framework@7.0");
+            assertThat(f.severity()).isEqualTo(Severity.INFO);
+            assertThat(f.details()).containsEntry(ReportFindings.BEFORE_SUPPORT_PERIOD_END, "2031-12");
+        });
+        assertThat(report.summary().eol()).isZero();
+        assertThat(report.result().status()).isEqualTo(Result.PASS);
+        assertThat(report.result().triggeredBy()).isEmpty();
+        assertThat(report.result().exitCode()).isZero();
+        assertThat(report.supportPeriod()).isEqualTo(new SupportPeriod("2031-12", 1, 1));
+        assertThat(report.nextActions()).noneMatch(a -> a.contains("support period"));
+    }
+
+    @Test
+    void withoutASupportPeriodTheSameCycleIsNotReported() {
+        stubEndOfLife();
+
+        Report report = withEndOfLife().run(springSevenSbom(), options(FailOnRule.EOL, false, false));
+
+        assertThat(withoutQuality(report)).isEmpty();
+        assertThat(report.supportPeriod()).isNull();
+    }
+
+    @Test
+    void aSupportPeriodThatHasEndedIsStillComparedAndGetsANextStep() {
+        stubEndOfLife();
+
+        Report report = withEndOfLife().run(eolSbom(), failOnEolUntil("2025-06"));
+
+        assertThat(withoutQuality(report)).singleElement().satisfies(f -> {
+            assertThat(f.severity()).isEqualTo(Severity.HIGH);
+            assertThat(f.details()).containsEntry(ReportFindings.BEFORE_SUPPORT_PERIOD_END, "2025-06");
+        });
+        assertThat(report.result().triggeredBy()).containsExactly("eol");
+        assertThat(report.supportPeriod()).isEqualTo(new SupportPeriod("2025-06", 1, 1));
+        assertThat(report.nextActions()).contains("Check the end of the support period, 2025-06 (--support-until or "
+                + "product.supportUntil in .witnyx.yml): that date has passed");
+    }
+
+    @Test
+    void aSupportPeriodWithoutEndOfLifeDataIsDeclaredButNotCompared() {
+        server.on("POST", "/v1/querybatch", 200, "{\"results\":[{}]}");
+        server.on("GET", "/kev.json", 200, TestResources.text("/kev/kev-sample.json"));
+        server.on("GET", "/eol.json", 503, "");
+
+        Report report = withEndOfLife().run(springSevenSbom(), failOnEolUntil("2031-12"));
+
+        assertThat(report.supportPeriod()).isEqualTo(SupportPeriod.notCompared("2031-12"));
+        assertThat(report.result().complete()).isTrue();
     }
 
     @Test

@@ -20,6 +20,7 @@ import java.util.Objects;
  * @param securityMdUrl  the operator's SECURITY.md URL, used when the repository has no SECURITY.md; null means none
  * @param productName    beats the config's product name; null or blank keeps it
  * @param productVersion beats the config's product version; null or blank keeps it
+ * @param supportUntil   beats the config's product.supportUntil, a month or a day; null or blank keeps it (Plan X6)
  * @param strict         an incomplete check exits with code 2
  * @param offline        cached data only
  * @param timeout        the budget for reading a found SBOM, and then for the network requests
@@ -28,8 +29,9 @@ import java.util.Objects;
  * @param caller         who runs the check; an agent gets the agent notes
  */
 public record CheckRequest(SbomSource sbom, Path repoDir, Path configFile, String failOn, URI securityTxtUrl,
-                           URI securityMdUrl, String productName, String productVersion, boolean strict,
-                           boolean offline, Duration timeout, Path cacheDir, FeedUrls feeds, Caller caller) {
+                           URI securityMdUrl, String productName, String productVersion, String supportUntil,
+                           boolean strict, boolean offline, Duration timeout, Path cacheDir, FeedUrls feeds,
+                           Caller caller) {
 
     public CheckRequest {
         Objects.requireNonNull(sbom, "sbom");

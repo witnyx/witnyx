@@ -165,6 +165,30 @@ class HtmlReportWriterTest {
     }
 
     @Test
+    void theSupportPeriodIsShownWithHowManyComponentsWereCompared() {
+        assertThat(writer.write(SampleReports.withSupportPeriodNoneFound())).contains("<h2>End of life</h2>\n"
+                + "<h3 class=\"status-info\"><span class=\"tag\">INFO</span> No compared component reaches end of "
+                + "life before the support period ends (2031-12)</h3>\n"
+                + "<p>Compared 2 of 3 components. The other 1 could not be compared.</p>\n");
+        assertThat(writer.write(SampleReports.withSupportPeriodNotCompared()))
+                .contains("<span class=\"tag\">INFO</span> "
+                        + "Not compared with the support period (2031-12): no end-of-life data</h3>\n</section>\n");
+        assertThat(writer.write(SampleReports.withEndedSupportPeriod())).contains("<span class=\"tag\">INFO</span> "
+                + "No other component reaches end of life before the support period ends (2025-06)</h3>\n"
+                + "<p>Compared 1 of 3 components: 1 ends before the support period ends. The other 2 could not be "
+                + "compared. The declared end of the support period, 2025-06, has passed.</p>\n");
+    }
+
+    @Test
+    void saysNothingAboutASupportPeriodWhenNoneIsDeclared() {
+        for (Report report : SampleReports.all().values()) {
+            if (report.supportPeriod() == null) {
+                assertThat(writer.write(report)).doesNotContain("support period");
+            }
+        }
+    }
+
+    @Test
     void noStatusIsShownByEmojiAlone() {
         for (Report report : SampleReports.all().values()) {
             assertThat(writer.write(report)).doesNotContain("✅", "❌", "⚠️");

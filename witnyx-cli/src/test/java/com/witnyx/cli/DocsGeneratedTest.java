@@ -251,7 +251,8 @@ class DocsGeneratedTest {
                 .contains("within the `--timeout` budget. Without it, the first match in `--repo-dir` of"));
         assertThat(section(files.get("commands/witnyx.md"), "Subcommands"))
                 .anySatisfy(row -> assertThat(row).contains("unless `--require-upload` is given"));
-        assertThat(files.get("config-fields.md")).contains("`--product-name` and `--product-version` win over this.");
+        assertThat(files.get("config-fields.md"))
+                .contains("`--product-name`, `--product-version` and `--support-until` win over this.");
     }
 
     @Test
@@ -304,7 +305,8 @@ class DocsGeneratedTest {
 
         assertThat(fields).startsWith("| Field | Type | Description |\n|---|---|---|\n");
         assertThat(firstCells(List.of(fields.split("\n")))).containsExactly("`version`", "`failOn`", "`product`",
-                "`product.name`", "`product.version`", "`securityTxtUrl`", "`notAffected`", "`notAffected[].id`",
+                "`product.name`", "`product.version`", "`product.supportUntil`", "`securityTxtUrl`", "`notAffected`",
+                "`notAffected[].id`",
                 "`notAffected[].component`", "`notAffected[].justification`", "`notAffected[].note`",
                 "`notAffected[].assessedBy`", "`notAffected[].approvedBy`", "`notAffected[].approvedOn`",
                 "`notAffected[].expires`");

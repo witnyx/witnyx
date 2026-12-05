@@ -286,6 +286,29 @@ class MarkdownReportWriterTest {
     }
 
     @Test
+    void givesTheSupportPeriodAndHowManyComponentsWereCompared() {
+        assertThat(writer.write(SampleReports.withSupportPeriodNoneFound())).contains("\n### End of life\n\n"
+                + "**Support period until `2031-12`.** Compared 2 of 3 components. The other 1 could "
+                + "not be compared.\n");
+        assertThat(writer.write(SampleReports.withSupportPeriodNotCompared()))
+                .contains("\n**Support period until `2031-12`.** Not compared: no end-of-life data.\n");
+        assertThat(writer.write(SampleReports.withEndedSupportPeriod()))
+                .contains("| End of life | 1 component past end of life |")
+                .contains("\n**Support period until `2025-06`.** Compared 1 of 3 components: 1 ends before the "
+                        + "support period ends. The other 2 could not be compared. The declared end of "
+                        + "the support period, `2025-06`, has passed.\n");
+    }
+
+    @Test
+    void saysNothingAboutASupportPeriodWhenNoneIsDeclared() {
+        for (Report report : SampleReports.all().values()) {
+            if (report.supportPeriod() == null) {
+                assertThat(writer.write(report)).doesNotContain("support period").doesNotContain("Support period");
+            }
+        }
+    }
+
+    @Test
     void usesTheTextReportsWording() {
         // Plan 3B ruling 10: one wording for both writers.
         assertThat(writer.write(SampleReports.passing()))

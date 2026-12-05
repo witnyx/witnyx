@@ -468,6 +468,40 @@ class TextReportWriterTest {
     }
 
     @Test
+    void saysWhenNoComparedComponentEndsBeforeTheSupportPeriod() {
+        assertThat(writer.write(SampleReports.withSupportPeriodNoneFound()))
+                .contains("\n\n[INFO] No compared component "
+                        + "reaches end of life before the support period ends (2031-12)\n"
+                        + "  Compared 2 of 3 components. The other 1 could not be compared.\n");
+    }
+
+    @Test
+    void saysTheSupportPeriodWasNotComparedWithoutEndOfLifeData() {
+        String text = writer.write(SampleReports.withSupportPeriodNotCompared());
+
+        assertThat(text).contains("\n[INFO] Not compared with the support period (2031-12): no end-of-life data\n");
+        assertThat(text).doesNotContain("Compared ");
+    }
+
+    @Test
+    void saysNoOtherComponentWhenTheBlocksAboveHoldThemAndThatTheDeclaredEndHasPassed() {
+        assertThat(writer.write(SampleReports.withEndedSupportPeriod())).contains("\n\n[INFO] No other component "
+                + "reaches end of life before the support period ends (2025-06)\n"
+                + "  Compared 1 of 3 components: 1 ends before the support period ends. The other 2 could not be "
+                + "compared.\n"
+                + "  The declared end of the support period, 2025-06, has passed.\n");
+    }
+
+    @Test
+    void saysNothingAboutASupportPeriodWhenNoneIsDeclared() {
+        for (Report report : SampleReports.all().values()) {
+            if (report.supportPeriod() == null) {
+                assertThat(writer.write(report)).doesNotContain("support period");
+            }
+        }
+    }
+
+    @Test
     void putsABlankLineBeforeTheEndOfLifeInfoHeader() {
         assertThat(writer.write(SampleReports.withEndOfLife()))
                 .contains("(org.springframework:spring-core 6.0.23)\n\n[INFO] 1 component reaches end of life");

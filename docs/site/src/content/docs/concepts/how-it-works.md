@@ -31,7 +31,7 @@ witnyx check bom.json --output json=witnyx-report.json --output sarif=witnyx.sar
 | Check | What it reports | What it needs |
 |---|---|---|
 | [Actively exploited](/findings/exploited) | Vulnerabilities in your components that CISA lists as exploited, tagged when ENISA lists them too | OSV and CISA KEV; ENISA for the tag |
-| [End of life](/findings/eol) | Components whose release is past its end of life, or within 90 days of it | endoflife.date |
+| [End of life](/findings/eol) | Components whose release is past its end of life, within 90 days of it, or ends before the support period you declare | endoflife.date |
 | [Other known vulnerabilities](/findings/vulnerability) | The other vulnerabilities OSV knows, the most severe first | OSV |
 | [SBOM quality](/findings/quality) | "EU legal minimum" and "Completeness" against BSI TR-03183-2 | The SBOM alone |
 | [Disclosure](/findings/disclosure) | A `SECURITY.md` with a contact, and a `security.txt` as RFC 9116 describes it | The repository, or the `security.txt` URL you give |

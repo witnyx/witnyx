@@ -95,6 +95,12 @@ final class CheckCommand implements Callable<Integer> {
             description = "Product version for the report (default: product.version in .witnyx.yml, else the SBOM's).")
     String productVersion;
 
+    @Option(names = "--support-until", paramLabel = "MONTH",
+            description = "When the product's support period ends, YYYY-MM or YYYY-MM-DD; the end-of-life check also "
+                    + "reports each component whose end of life comes before it (default: product.supportUntil in "
+                    + ".witnyx.yml).")
+    String supportUntil;
+
     @Option(names = "--no-color",
             description = "Plain ASCII text without colours on the terminal (also when NO_COLOR is set).")
     boolean noColor;
@@ -155,7 +161,7 @@ final class CheckCommand implements Callable<Integer> {
             SbomSource source = "-".equals(sbom) ? new SbomSource.Bytes(readStandardInput(budget), STANDARD_INPUT)
                     : sbom == null ? new SbomSource.Discover() : new SbomSource.Given(sbom);
             CheckRun.Loaded input = CheckRun.load(new CheckRequest(source, repoDir, configFile, failOn,
-                    securityTxtUrl, securityMdUrl, productName, productVersion, strict, offline, budget,
+                    securityTxtUrl, securityMdUrl, productName, productVersion, supportUntil, strict, offline, budget,
                     cacheDir.cacheDir, feeds, caller), this::announce);
             progress("checking " + (input.sbomName() == null ? STANDARD_INPUT : TerminalText.safe(input.sbomName()))
                     + " (" + components(input.componentCount()) + ")");

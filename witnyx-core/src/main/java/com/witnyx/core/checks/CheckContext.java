@@ -6,6 +6,7 @@ import com.witnyx.core.feeds.eol.EolCatalog;
 import com.witnyx.core.feeds.euvd.EuvdIndex;
 import com.witnyx.core.feeds.kev.KevCatalog;
 import com.witnyx.core.feeds.osv.OsvVulnerability;
+import com.witnyx.core.policy.SupportUntil;
 import com.witnyx.core.sbom.Component;
 import com.witnyx.core.sbom.Purl;
 
@@ -27,10 +28,11 @@ import java.util.Objects;
  * @param now             this run's timestamp, also the "aware at" time of every finding
  * @param quality         the SBOM quality result, or null when it could not be assessed
  * @param disclosure      SECURITY.md and security.txt as gathered, or null when no repository was given
+ * @param supportUntil    when the product's support period ends, as declared; null when none is (Plan X6)
  */
 public record CheckContext(List<Component> components, Map<Purl, List<OsvVulnerability>> vulnerabilities,
                            KevCatalog kev, EuvdIndex euvd, EolCatalog eol, Instant now, QualityResult quality,
-                           DisclosureSources disclosure) {
+                           DisclosureSources disclosure, SupportUntil supportUntil) {
 
     public CheckContext {
         components = List.copyOf(components);
@@ -42,32 +44,43 @@ public record CheckContext(List<Component> components, Map<Purl, List<OsvVulnera
         Objects.requireNonNull(now, "now");
     }
 
+    /** A context with no support period declared. */
+    public CheckContext(List<Component> components, Map<Purl, List<OsvVulnerability>> vulnerabilities,
+                        KevCatalog kev, EuvdIndex euvd, EolCatalog eol, Instant now, QualityResult quality,
+                        DisclosureSources disclosure) {
+        this(components, vulnerabilities, kev, euvd, eol, now, quality, disclosure, null);
+    }
+
     public static CheckContext of(List<Component> components, Instant now) {
-        return new CheckContext(components, Map.of(), null, null, null, now, null, null);
+        return new CheckContext(components, Map.of(), null, null, null, now, null, null, null);
     }
 
     public CheckContext withVulnerabilities(Map<Purl, List<OsvVulnerability>> vulnerabilities) {
-        return new CheckContext(components, vulnerabilities, kev, euvd, eol, now, quality, disclosure);
+        return new CheckContext(components, vulnerabilities, kev, euvd, eol, now, quality, disclosure, supportUntil);
     }
 
     public CheckContext withKev(KevCatalog kev) {
-        return new CheckContext(components, vulnerabilities, kev, euvd, eol, now, quality, disclosure);
+        return new CheckContext(components, vulnerabilities, kev, euvd, eol, now, quality, disclosure, supportUntil);
     }
 
     public CheckContext withEuvd(EuvdIndex euvd) {
-        return new CheckContext(components, vulnerabilities, kev, euvd, eol, now, quality, disclosure);
+        return new CheckContext(components, vulnerabilities, kev, euvd, eol, now, quality, disclosure, supportUntil);
     }
 
     public CheckContext withEol(EolCatalog eol) {
-        return new CheckContext(components, vulnerabilities, kev, euvd, eol, now, quality, disclosure);
+        return new CheckContext(components, vulnerabilities, kev, euvd, eol, now, quality, disclosure, supportUntil);
     }
 
     public CheckContext withQuality(QualityResult quality) {
-        return new CheckContext(components, vulnerabilities, kev, euvd, eol, now, quality, disclosure);
+        return new CheckContext(components, vulnerabilities, kev, euvd, eol, now, quality, disclosure, supportUntil);
     }
 
     public CheckContext withDisclosure(DisclosureSources disclosure) {
-        return new CheckContext(components, vulnerabilities, kev, euvd, eol, now, quality, disclosure);
+        return new CheckContext(components, vulnerabilities, kev, euvd, eol, now, quality, disclosure, supportUntil);
+    }
+
+    public CheckContext withSupportUntil(SupportUntil supportUntil) {
+        return new CheckContext(components, vulnerabilities, kev, euvd, eol, now, quality, disclosure, supportUntil);
     }
 
     /** OSV records for one package URL; empty when there are none or it was not looked up. */

@@ -63,6 +63,11 @@ class ConfigSchemaTest {
             "version: 1\nfailOn: [\"quality:80\"]\n",
             "version: 1\nproduct:\n  name: shop\n  version: \"2.0\"\n",
             "version: 1\nproduct:\n  name: \" \"\n",
+            "version: 1\nproduct:\n  supportUntil: 2031-12\n",
+            "version: 1\nproduct:\n  name: shop\n  supportUntil: 2031-06-15\n",
+            "version: 1\nproduct:\n  supportUntil: \" 2031-12 \"\n",
+            "version: 1\nproduct:\n  supportUntil:\n",
+            "version: 1\nproduct:\n  supportUntil: \"\"\n",
             "version: 1\nsecurityTxtUrl: http://localhost:8080/.well-known/security.txt\n",
             "version: 1\nsecurityTxtUrl: https://example.com/.well-known/security.txt\n",
             "version: 1\nnotAffected:\n  - id: CVE-2025-12345\n    component: pkg:maven/org.example/lib\n"
@@ -84,6 +89,11 @@ class ConfigSchemaTest {
             "version: 1\nfailOn: [medium]\n",
             "version: 1\nfailOn: [none, exploited]\n",
             "version: 1\nproduct:\n  name: shop\n  vendor: example\n",
+            "version: 1\nproduct:\n  supportuntil: 2031-12\n",
+            "version: 1\nsupportUntil: 2031-12\n",
+            "version: 1\nproduct:\n  supportUntil: 2031/12\n",
+            "version: 1\nproduct:\n  supportUntil: 2031\n",
+            "version: 1\nproduct:\n  supportUntil: 31-12\n",
             "version: 1\nsecurityTxtUrl: http://example.com/.well-known/security.txt\n",
             "version: 1\nnotAffected:\n  - id: CVE-2025-12345\n    component: pkg:maven/org.example/lib\n"
                     + "    justification: component_not_present\n    expires: 2027-05-20\n"
@@ -132,7 +142,9 @@ class ConfigSchemaTest {
                     + "    approvedBy: Jane <jane@example.com>\n    approvedOn: 2026-11-01\n",
             "version: 1\nfailOn: [\"quality:80\", \"quality:60\"]\n",
             "version: 1\nsecurityTxtUrl: https://ex_ample.com/\n",
-            "version: 1\nsecurityTxtUrl: https://:443/\n"})
+            "version: 1\nsecurityTxtUrl: https://:443/\n",
+            "version: 1\nproduct:\n  supportUntil: 2031-13\n",
+            "version: 1\nproduct:\n  supportUntil: 2031-02-30\n"})
     void documentedDifferenceTheLoaderIsStricter(String yaml) throws Exception {
         assertThatThrownBy(() -> loader.parse(yaml, ".witnyx.yml")).isInstanceOf(WitnyxException.class);
 

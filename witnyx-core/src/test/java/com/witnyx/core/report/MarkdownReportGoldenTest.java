@@ -38,6 +38,11 @@ class MarkdownReportGoldenTest {
     }
 
     @Test
+    void supportPeriod() {
+        Golden.assertMatches(writer.write(SampleReports.withSupportPeriod()), "golden/markdown/support-period.md");
+    }
+
+    @Test
     void failedOnQuality() {
         Golden.assertMatches(writer.write(SampleReports.failedOnQuality(SampleReports.minimalQuality(), "quality:50")),
                 "golden/markdown/failed-on-quality.md");

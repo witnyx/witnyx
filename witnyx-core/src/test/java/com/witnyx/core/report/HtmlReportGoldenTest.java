@@ -35,6 +35,11 @@ class HtmlReportGoldenTest {
     }
 
     @Test
+    void supportPeriod() {
+        Golden.assertMatches(writer.write(SampleReports.withSupportPeriod()), "golden/html/support-period.html");
+    }
+
+    @Test
     void failedOnQuality() {
         Golden.assertMatches(
                 writer.write(SampleReports.failedOnQuality(SampleReports.failingQuality(), "quality:80")),

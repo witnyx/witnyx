@@ -5,7 +5,7 @@ description: Every field of .witnyx.yml, where Witnyx looks for the file, and ho
 
 import { Content as ConfigFields } from '../../generated/config-fields.md';
 
-`.witnyx.yml` holds a repository's Witnyx settings: when `witnyx check` fails the build, the product name and version in the report, which otherwise come from the software bill of materials (SBOM), where the product's `security.txt` is published, and the vulnerabilities assessed as not affecting the product.
+`.witnyx.yml` holds a repository's Witnyx settings: when `witnyx check` fails the build, the product name and version in the report, which otherwise come from the software bill of materials (SBOM), when the product's support period ends, where the product's `security.txt` is published, and the vulnerabilities assessed as not affecting the product.
 [`witnyx init`](/reference/commands/init) creates one, with a comment on each field.
 Every field but `version` is optional, and an option on the command line wins over the same setting in the file.
 
@@ -19,6 +19,7 @@ failOn:
 product:
   name: my-app
   version: 2.4.1
+  supportUntil: 2031-12
 securityTxtUrl: https://example.com/.well-known/security.txt
 notAffected:
   - id: CVE-2025-12345
@@ -45,6 +46,7 @@ Its JSON Schema is `https://witnyx.dev/schemas/config/v1.json`.
 A mistake in the file stops the check with exit code 2 and [`WX-CONFIG`](/reference/errors#wx-config).
 The message names the file and the line, or the field, such as `notAffected[0].approvedBy`.
 Unknown fields are errors too, so a misspelt `approvedBy` cannot drop an approval unnoticed.
+Fields added within version 1 are optional, and a file that uses one needs a Witnyx release that knows it: an older release stops with `WX-CONFIG`, as for any unknown field.
 
 **See also:** [Configure .witnyx.yml](/guides/configure), [Choose when the build fails](/guides/fail-on) and [Mark a finding "not affected"](/guides/not-affected).
 
@@ -95,16 +97,27 @@ failOn:
 
 ## `product`
 
-The product name and version that the report shows.
-Without them, the report takes the name and version from the SBOM.
-`--product-name` and `--product-version` win over this field, and an empty value counts as not set.
+The product name and version that the report shows, and when the product's support period ends.
+Without a name and version, the report takes them from the SBOM.
+`--product-name`, `--product-version` and `--support-until` win over this field, and an empty value counts as not set.
 
 ```yaml
 version: 1
 product:
   name: my-app
   version: 2.4.1
+  supportUntil: 2031-12
 ```
+
+### `product.supportUntil`
+
+When the product's support period ends, as you state it to the people who use the product: a month, `YYYY-MM`, which runs to its last day, or a day, `YYYY-MM-DD`.
+With it, the end-of-life check also reports each component whose release cycle ends on or before that day (see [Before the support period ends](/findings/eol#before-the-support-period-ends)), and the report says how many components it could compare.
+
+- Witnyx never sets the date, suggests one or judges it, and agents leave it to a person.
+- A month or a day that does not exist, such as `2031-13` or `2031-02-30`, is an error. A date that has already passed is not: the check compares with it, and the report says it has passed.
+- `--support-until` takes the same values and wins over the field.
+- The field needs Witnyx 0.6.0 or later; an older release stops with `WX-CONFIG`.
 
 ## `securityTxtUrl`
 

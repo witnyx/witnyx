@@ -289,6 +289,22 @@ class InitCommandTest {
     }
 
     @Test
+    void theProductExampleDeclaresASupportPeriodOnlyWhenAPersonUncommentsIt() throws IOException {
+        String template = InitCommand.template("witnyx.yml");
+        // The commented-out product example, uncommented: it must load and match the schema.
+        String example = template.substring(template.indexOf("# product:")).lines()
+                .takeWhile(line -> line.startsWith("# "))
+                .map(line -> line.substring(2))
+                .collect(Collectors.joining("\n", "version: 1\n", "\n"));
+
+        WitnyxConfig config = new ConfigLoader().parse(example, ".witnyx.yml");
+
+        assertThat(config.product().supportUntil().text()).isEqualTo("2031-12");
+        assertThat(SchemaAssert.problems(Schemas.resource("config"), new YAMLMapper().readTree(example))).isEmpty();
+        assertThat(new ConfigLoader().parse(template, ".witnyx.yml").product()).isNull();
+    }
+
+    @Test
     void theSecurityTemplateNamesNoContact() {
         assertThat(DisclosureCheck.hasContact(InitCommand.template("SECURITY.md"))).isFalse();
     }
