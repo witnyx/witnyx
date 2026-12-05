@@ -153,6 +153,7 @@ Two results:
 ### 7.4 Disclosure readiness (`kind: disclosure`)
 
 - `SECURITY.md` in the repository root, `.github/` or `docs/`, containing at least one email address, or a URL that looks like a way to report (its address, its line or its section's heading is about reporting; badges, images and licence links do not count) → pass.
+- `--security-md-url` (added 2026-12-05): when the repository has no `SECURITY.md` in those three places, the file at this URL stands in, as GitHub shows the owner's default from its public `.github` repository. A repository file wins, even one without a contact or one that cannot be read, and then nothing is fetched. The URL follows the `--security-txt-url` rules (https, no redirects) and is never fetched with `--offline`; at most 64 KiB is read. The report names the URL as `securityMdPath`; a `no-contact` finding names no file to edit. Not fetched, or a failed fetch → `unreadable` with the URL and a `security-md` data-source note, never a finding. Report v1 is unchanged.
 - `security.txt` at `.well-known/security.txt` in the repository, or fetched from `--security-txt-url`: must contain `Contact` and an `Expires` date in the future (RFC 9116). Missing → `medium` with a template; `Expires` within 30 days → `info`.
 
 ### 7.5 Other known vulnerabilities (`kind: vulnerability`)
@@ -212,7 +213,7 @@ notAffected:
 | `witnyx schema [report\|error\|config\|init\|help\|upload\|diff\|vex]` | Print the JSON Schema |
 | `witnyx version` | Version and cache age |
 
-`check` flags: `--fail-on`, `--output <format>=<path>` (repeatable; formats `text`, `markdown`, `html`, `sarif`, `json`; text to the terminal by default), `--repo-dir` (default `.`), `--security-txt-url`, `--config` (default `.witnyx.yml` in `--repo-dir`), `--product-name`, `--product-version`, `--offline`, `--strict`, `--timeout`, `--cache-dir`, `--agent` / `--no-agent`, `--no-color`.
+`check` flags: `--fail-on`, `--output <format>=<path>` (repeatable; formats `text`, `markdown`, `html`, `sarif`, `json`; text to the terminal by default), `--repo-dir` (default `.`), `--security-txt-url`, `--security-md-url`, `--config` (default `.witnyx.yml` in `--repo-dir`), `--product-name`, `--product-version`, `--offline`, `--strict`, `--timeout`, `--cache-dir`, `--agent` / `--no-agent`, `--no-color`.
 
 `--help --format json` prints a machine-readable command reference. The name `upload` is reserved. (Plan U implements it; [`docs/upload-contract-v1.md`](../upload-contract-v1.md) documents what it sends.)
 
@@ -434,7 +435,7 @@ The result is recorded in the report's `caller` field (`type`: `human`, `ci`, `a
 
 ## 15. Security and privacy
 
-- Data leaving the runner: package IDs and versions to OSV; plain downloads from CISA, ENISA and endoflife.date; optional fetch of the given `security.txt` URL. Nothing to Witnyx.
+- Data leaving the runner: package IDs and versions to OSV; plain downloads from CISA, ENISA and endoflife.date; optional fetch of the given `security.txt` and `SECURITY.md` URLs. Nothing to Witnyx.
 - No telemetry, no update checks.
 - Our supply chain: release binaries with SHA-256 checksums, Sigstore signatures and GitHub build-provenance attestations; our own CycloneDX SBOM per release, checked by our own tool in CI; dependencies updated by Dependabot; `SECURITY.md` and `security.txt` for Witnyx itself.
 - The Action verifies the binary checksum before running it and pins third-party actions by SHA.

@@ -129,7 +129,7 @@ final class CheckSbomTool implements McpTool {
         AtomicReference<ReportCache.FileStamp> sbom = new AtomicReference<>(
                 target.sbom() == null ? null : ReportCache.FileStamp.of(target.sbom()));
         CheckRun.Loaded loaded = CheckRun.load(new CheckRequest(target.source(), target.repoDir(), null, failOn, null,
-                null, null, false, offline, timeout, context.cacheDir(), context.feeds(), caller),
+                null, null, null, false, offline, timeout, context.cacheDir(), context.feeds(), caller),
                 found -> sbom.set(ReportCache.FileStamp.of(found)));
         Report report = loaded.run(context.clock());
         context.cache().put(Path.of(loaded.sbomName()), target.repoDir(), generation,

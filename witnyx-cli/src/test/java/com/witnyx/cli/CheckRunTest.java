@@ -64,14 +64,14 @@ class CheckRunTest {
 
     /** A request on {@code sbom} in the test's folder, with the stub's feeds, a 30-second budget and nothing else. */
     private CheckRequest request(SbomSource sbom, Caller caller) {
-        return new CheckRequest(sbom, dir, null, null, null, null, null, false, false, Duration.ofSeconds(30),
+        return new CheckRequest(sbom, dir, null, null, null, null, null, null, false, false, Duration.ofSeconds(30),
                 cli.cacheDir(), feeds(), caller);
     }
 
     /** Like {@link #request}, offline, with these settings. */
     private CheckRequest offline(SbomSource sbom, Path configFile, String failOn, URI securityTxtUrl,
                                  String productName, String productVersion) {
-        return new CheckRequest(sbom, dir, configFile, failOn, securityTxtUrl, productName, productVersion, false,
+        return new CheckRequest(sbom, dir, configFile, failOn, securityTxtUrl, null, productName, productVersion, false,
                 true, Duration.ofSeconds(30), cli.cacheDir(), feeds(), Caller.human(null));
     }
 

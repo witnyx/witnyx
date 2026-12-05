@@ -123,8 +123,9 @@ public final class DisclosureCheck implements Check {
             case "no-contact" -> {
                 details.put("path", r.securityMdPath());
                 details.put("template", SECURITY_MD_TEMPLATE);
-                yield finding(SECURITY_MD, Severity.MEDIUM, details,
-                        new Fix("edit-file", null, List.of(r.securityMdPath())));
+                // A repository file can be edited in a pull request; a SECURITY.md URL cannot.
+                yield finding(SECURITY_MD, Severity.MEDIUM, details, new Fix("edit-file", null,
+                        r.securityMdFromUrl() ? List.of() : List.of(r.securityMdPath())));
             }
             default -> null;
         };

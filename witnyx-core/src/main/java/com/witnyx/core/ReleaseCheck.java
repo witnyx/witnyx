@@ -143,10 +143,13 @@ public final class ReleaseCheck {
     }
 
     public Report run(Sbom sbom, CheckOptions options) {
-        // Ruling 10: refuse a security.txt URL that may not be fetched before any network work.
+        // Ruling 10: refuse a security.txt or SECURITY.md URL that may not be fetched before any network work.
         URI securityTxtUrl = securityTxtUrl(options);
         if (securityTxtUrl != null) {
             SecurityTxtClient.requireAllowed(securityTxtUrl);
+        }
+        if (options.securityMdUrl() != null) {
+            SecurityTxtClient.requireAllowedSecurityMd(options.securityMdUrl());
         }
         Instant now = clock.instant();
         Deadline deadline = Deadline.after(options.timeout(), clock);
@@ -416,10 +419,10 @@ public final class ReleaseCheck {
     }
 
     /**
-     * SECURITY.md (.github, repository root, docs; name in any case) and security.txt (the URL when given, flag
-     * before config, else .well-known/security.txt). Null when no repository was given (spec §7.4). The URL was
-     * already checked at the top of {@link #run}. Only files inside the repository are read: a link that leads
-     * outside it counts as no file.
+     * SECURITY.md (.github, repository root, docs; name in any case; else the SECURITY.md URL when given) and
+     * security.txt (the URL when given, flag before config, else .well-known/security.txt). Null when no repository
+     * was given (spec §7.4). The URLs were already checked at the top of {@link #run}. Only files inside the
+     * repository are read: a link that leads outside it counts as no file.
      */
     private DisclosureSources gatherDisclosure(CheckOptions options, Coverage coverage, Deadline deadline) {
         Path repo = options.repoDir();
@@ -460,6 +463,14 @@ public final class ReleaseCheck {
         if (mdUnreadable) {
             mdPath = unreadablePath;
         }
+        // GitHub's rule: a SECURITY.md published elsewhere, such as the owner's default in its .github repository,
+        // applies only when the repository has no SECURITY.md at all. Its own file wins, with or without a contact,
+        // and even when it cannot be read.
+        if (mdPath == null && options.securityMdUrl() != null) {
+            mdPath = options.securityMdUrl().toString();
+            mdContent = fetchSecurityMd(options, coverage, deadline);
+            mdUnreadable = mdContent == null; // not fetched: a note, never a finding
+        }
 
         URI url = securityTxtUrl(options);
         if (url == null) {
@@ -489,6 +500,27 @@ public final class ReleaseCheck {
             coverage.add(DataSourceStatus.optional("security-txt", "error", null,
                     e.getMessage() + "; security.txt not checked"));
             return DisclosureSources.of(mdPath, mdContent, mdUnreadable, url.toString(), true, null, true, false);
+        }
+    }
+
+    /**
+     * The text at the SECURITY.md URL; null when it is not fetched (--offline, or no client) or cannot be, with a
+     * "security-md" line in dataSources that says why. The URL is the operator's, so it is fetched as given.
+     */
+    private String fetchSecurityMd(CheckOptions options, Coverage coverage, Deadline deadline) {
+        if (options.offline() || securityTxt == null) {
+            String reason = options.offline() ? "offline mode" : "fetching a SECURITY.md URL is not configured";
+            coverage.add(DataSourceStatus.optional("security-md", "skipped", null, reason + "; SECURITY.md not checked"));
+            return null;
+        }
+        try {
+            String text = securityTxt.fetchSecurityMd(options.securityMdUrl(), deadline);
+            coverage.add(DataSourceStatus.optional("security-md", "ok", null, null));
+            return text;
+        } catch (FeedException e) {
+            coverage.add(DataSourceStatus.optional("security-md", "error", null,
+                    e.getMessage() + "; SECURITY.md not checked"));
+            return null;
         }
     }
 

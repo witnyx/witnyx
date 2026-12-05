@@ -71,6 +71,9 @@ public final class CheckRun {
         if (request.securityTxtUrl() != null) {
             SecurityTxtClient.requireAllowed(request.securityTxtUrl()); // the config's URL was checked by ConfigLoader
         }
+        if (request.securityMdUrl() != null) {
+            SecurityTxtClient.requireAllowedSecurityMd(request.securityMdUrl());
+        }
         // A blank failOn (e.g. an unset CI variable) counts as not given: the config's failOn, then the default.
         String failOn = request.failOn();
         Set<FailOnRule> rules = failOn != null && !failOn.isBlank() ? FailOnRule.parse(failOn)
@@ -215,7 +218,8 @@ public final class CheckRun {
                     clock);
             // Plan 2B contract: CheckOptions.securityTxtUrl carries only the operator's URL, never the config's.
             return check.run(sbom, new CheckOptions(rules, request.strict(), request.offline(), sbomName,
-                    request.caller(), request.timeout(), request.repoDir(), request.securityTxtUrl(), config));
+                    request.caller(), request.timeout(), request.repoDir(), request.securityTxtUrl(),
+                    request.securityMdUrl(), config));
         }
     }
 }

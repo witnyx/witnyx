@@ -17,6 +17,7 @@ import java.util.Objects;
  * @param failOn         the rules, comma-separated as for {@code --fail-on}; null or blank uses the config's, then
  *                       the default
  * @param securityTxtUrl the operator's security.txt URL; null uses the config's, then the repository file
+ * @param securityMdUrl  the operator's SECURITY.md URL, used when the repository has no SECURITY.md; null means none
  * @param productName    beats the config's product name; null or blank keeps it
  * @param productVersion beats the config's product version; null or blank keeps it
  * @param strict         an incomplete check exits with code 2
@@ -27,8 +28,8 @@ import java.util.Objects;
  * @param caller         who runs the check; an agent gets the agent notes
  */
 public record CheckRequest(SbomSource sbom, Path repoDir, Path configFile, String failOn, URI securityTxtUrl,
-                           String productName, String productVersion, boolean strict, boolean offline,
-                           Duration timeout, Path cacheDir, FeedUrls feeds, Caller caller) {
+                           URI securityMdUrl, String productName, String productVersion, boolean strict,
+                           boolean offline, Duration timeout, Path cacheDir, FeedUrls feeds, Caller caller) {
 
     public CheckRequest {
         Objects.requireNonNull(sbom, "sbom");

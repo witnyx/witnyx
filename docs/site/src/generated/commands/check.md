@@ -1,7 +1,7 @@
 ## Usage
 
 ```text
-witnyx check [-hV] [--[no-]agent] [--no-color] [--offline] [--strict] [--cache-dir=DIR] [--config=FILE] [--fail-on=RULES] [--format=FORMAT] [--product-name=NAME] [--product-version=VERSION] [--repo-dir=DIR] [--security-txt-url=URL] [--timeout=SECONDS] [--output=FORMAT=PATH]... [SBOM]
+witnyx check [-hV] [--[no-]agent] [--no-color] [--offline] [--strict] [--cache-dir=DIR] [--config=FILE] [--fail-on=RULES] [--format=FORMAT] [--product-name=NAME] [--product-version=VERSION] [--repo-dir=DIR] [--security-md-url=URL] [--security-txt-url=URL] [--timeout=SECONDS] [--output=FORMAT=PATH]... [SBOM]
 ```
 
 ## Arguments
@@ -18,6 +18,7 @@ witnyx check [-hV] [--[no-]agent] [--no-color] [--offline] [--strict] [--cache-d
 | `--repo-dir` | `DIR` | `.` | The repository root (default: the current directory). |
 | `--config` | `FILE` |  | Config file (default: .witnyx.yml in `--repo-dir`, when it exists). |
 | `--security-txt-url` | `URL` |  | Fetch security.txt from this https URL instead of reading .well-known/security.txt in `--repo-dir` (default: securityTxtUrl in .witnyx.yml). |
+| `--security-md-url` | `URL` |  | Fetch SECURITY.md from this https URL when `--repo-dir` has none of its own in .github/, the root or docs/, for example the owner's default in its public .github repository. |
 | `--output` | `FORMAT=PATH` (repeatable) |  | Also write the report to a file. FORMAT is text, markdown, html, sarif or json, for example `--output` sarif=witnyx.sarif or `--output` html=report.html. Repeatable; a format may name several files. When the check cannot run, json files get the error document instead. |
 | `--product-name` | `NAME` |  | Product name for the report (default: product.name in .witnyx.yml, else the SBOM's). |
 | `--product-version` | `VERSION` |  | Product version for the report (default: product.version in .witnyx.yml, else the SBOM's). |

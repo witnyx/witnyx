@@ -202,7 +202,8 @@ public final class MarkdownReportWriter {
         String securityMd = switch (String.valueOf(d.securityMd())) {
             case "found" -> "SECURITY.md ✅";
             case "no-contact" -> "SECURITY.md ⚠️ no contact";
-            case "unreadable" -> "SECURITY.md ⚠️ could not be read"; // Task 2 status
+            case "unreadable" -> d.securityMdFromUrl() ? "SECURITY.md not checked" // a URL; a note says why
+                    : "SECURITY.md ⚠️ could not be read"; // Task 2 status
             default -> "SECURITY.md ⚠️ missing";
         };
         String securityTxt = switch (String.valueOf(d.securityTxt())) {

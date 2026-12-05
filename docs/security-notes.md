@@ -24,7 +24,7 @@ A security.txt URL taken from `.witnyx.yml` is fetched only when its host resolv
 
 Only https URLs are fetched, so a server on a private address would also need a valid certificate for the public host name. What is left is a signal: whether the fetch failed, and with which error, can tell the config file's author whether something answers at a private address.
 
-A URL given with `--security-txt-url` is not checked this way, because the person running the check chose it.
+A URL given with `--security-txt-url` or `--security-md-url` is not checked this way, because the person running the check chose it.
 
 ## A proxy hides the address
 
