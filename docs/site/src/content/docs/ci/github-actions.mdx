@@ -169,7 +169,7 @@ jobs:
 
       # Build your project and write its SBOM to bom.json here.
 
-      - uses: witnyx/check@83b94d8487620780aacc24af3de9fa16f551a65a # v1.3.0
+      - uses: witnyx/check@8c1928b4556f15bad02be2f886bac9864967cd9f # v1.4.0
         with:
           sbom: bom.json
 ```
@@ -191,11 +191,12 @@ The inputs you are most likely to set:
 
 The [Action's README](https://github.com/witnyx/check#inputs) lists every input and output.
 
-Three things to know:
+Four things to know:
 
 - **An approval is only as trustworthy as its review.** A "not affected" entry in `.witnyx.yml` counts once a person has approved it in that file, and a pull request can change the file. Review every change to `.witnyx.yml` as you review code, for example with a code owner for it. The Action passes `--fail-on` itself, so the file cannot weaken when the job fails.
 - **SARIF locations.** The Action checks from the workspace root and refuses `--repo-dir` in `args`, so every location in the SARIF report is relative to the repository root, as code scanning expects. For a project in a subfolder, pass its SBOM with `sbom`.
 - **Private repositories** need GitHub Code Security for code scanning. Without it, set `upload-sarif: false`.
+- **Your account's default `SECURITY.md`.** When the repository has no `SECURITY.md` of its own, the Action (1.4.0 or later, with Witnyx 0.5.0 or later) looks for the default in your account's public `.github` repository with the job's token, and passes its address as [`--security-md-url`](/findings/disclosure#a-securitymd-url). This needs no extra permission. A `--security-md-url` in `args` is used instead.
 
 ### Attach the evidence to each release
 
@@ -245,7 +246,7 @@ jobs:
 
       # Build the release and write its SBOM to bom.json here.
 
-      - uses: witnyx/check@83b94d8487620780aacc24af3de9fa16f551a65a # v1.3.0
+      - uses: witnyx/check@8c1928b4556f15bad02be2f886bac9864967cd9f # v1.4.0
         with:
           sbom: bom.json
           attach-to-release: true
@@ -295,7 +296,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: witnyx/check@83b94d8487620780aacc24af3de9fa16f551a65a # v1.3.0
+      - uses: witnyx/check@8c1928b4556f15bad02be2f886bac9864967cd9f # v1.4.0
         with:
           release-sbom: latest-release
           issue: true
