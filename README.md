@@ -1,14 +1,16 @@
 # Witnyx
 
-Release security check for software sold in the EU: actively exploited vulnerabilities, end-of-life components, SBOM quality and vulnerability-disclosure readiness. It runs locally in your CI. No account needed.
+Release security check for software sold in the EU. Witnyx reads your SBOM and reports actively exploited vulnerabilities, known malicious packages, end-of-life components, SBOM quality and vulnerability-disclosure readiness: the release topics the EU Cyber Resilience Act asks manufacturers to keep an eye on. It runs locally in your CI, with no account and no telemetry. It records evidence and points to gaps; it does not make anyone compliant.
 
-Status: early development. The design is in `docs/specs/`.
+- Install it with Homebrew (`brew install witnyx/tap/witnyx`), run it in GitHub Actions with [witnyx/check](https://github.com/witnyx/check), or download it from the [releases](https://github.com/witnyx/witnyx/releases).
+- Read the documentation at [docs.witnyx.dev](https://docs.witnyx.dev).
+- Try the free browser tools at [witnyx.dev](https://witnyx.dev): scope and product class, Article 14 reporting deadlines, security.txt, and information for users.
 
 Licensed under the Apache License 2.0.
 
 ## Documentation
 
-The documentation for people who use the tool is a site in `docs/site/` (Astro Starlight), to be published at docs.witnyx.dev at launch. To read it locally, run `pnpm install` and then `pnpm dev` in `docs/site/` (Node 26 and pnpm 12). [`docs/site/README.md`](docs/site/README.md) explains how its reference pages are generated and checked.
+The documentation for people who use the tool is published at [docs.witnyx.dev](https://docs.witnyx.dev); its source is the site in `docs/site/` (Astro Starlight). The design is in `docs/specs/`. To read the site locally, run `pnpm install` and then `pnpm dev` in `docs/site/` (Node 26 and pnpm 12). [`docs/site/README.md`](docs/site/README.md) explains how its reference pages are generated and checked.
 
 ## Try it (development build)
 
