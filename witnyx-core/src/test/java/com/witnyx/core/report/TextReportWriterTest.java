@@ -527,7 +527,8 @@ class TextReportWriterTest {
         assertThat(text).doesNotContain("—").doesNotContain("→").doesNotContain("·")
                 .contains("Witnyx release security check - my-app 2.4.1\n")
                 .contains("  SBOM creator: missing | Timestamp: present\n")
-                .contains("Continuous monitoring and 24-hour reporting alerts -> witnyx.dev\n");
+                .contains("Free tools and documentation -> witnyx.dev\n")
+                .doesNotContain("Continuous monitoring");
     }
 
     @Test
