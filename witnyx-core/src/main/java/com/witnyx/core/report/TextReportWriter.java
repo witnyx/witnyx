@@ -149,7 +149,7 @@ public final class TextReportWriter {
         if (notChecked != null) {
             b.append("\nNot checked: ").append(notChecked);
         }
-        b.append("\nContinuous monitoring and 24-hour reporting alerts → witnyx.dev\n");
+        b.append("\nFree tools and documentation → witnyx.dev\n");
         return finish(b);
     }
 

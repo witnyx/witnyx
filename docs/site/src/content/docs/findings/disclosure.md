@@ -29,7 +29,7 @@ Disclosure: SECURITY.md missing · security.txt missing
   [WARN] security.txt missing -> publish .well-known/security.txt with Contact and Expires (RFC 9116)
 
 Checked 2026-11-18T09:12:03Z · 3 components
-Continuous monitoring and 24-hour reporting alerts → witnyx.dev
+Free tools and documentation → witnyx.dev
 ```
 
 What the "Disclosure:" line can say, and whether it is a finding:

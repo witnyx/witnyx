@@ -3,4 +3,4 @@ Witnyx release security check — my-app 2.4.1
 [INCOMPLETE] 3 components not checked (osv: HTTP 503 from api.osv.dev)
 
 Checked 2026-11-14T09:12:03Z · 3 components
-Continuous monitoring and 24-hour reporting alerts → witnyx.dev
+Free tools and documentation → witnyx.dev

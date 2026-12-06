@@ -103,7 +103,7 @@ Note: enisa-euvd: No cached ENISA data available for offline use; exploited find
 Note: endoflife-date: No cached end-of-life data available for offline use; end-of-life check skipped
 
 Checked 2026-11-18T09:12:03Z · 3 components
-Continuous monitoring and 24-hour reporting alerts → witnyx.dev
+Free tools and documentation → witnyx.dev
 ```
 
 An incomplete check exits 0, because no `--fail-on` rule triggered. Add `--strict` to make it exit 2 instead. The report is still written, with `result.exitCode` 2:
