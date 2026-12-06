@@ -10,4 +10,4 @@ Pending human review: 1
 
 Checked 2026-11-14T09:12:03Z · 3 components (1 not checked: no package ID or version)
 Not checked: nested-lib 1.0.0
-Continuous monitoring and 24-hour reporting alerts → witnyx.dev
+Free tools and documentation → witnyx.dev
