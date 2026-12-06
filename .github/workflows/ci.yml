@@ -15,7 +15,8 @@ permissions:
 # The same Maven download settings as release.yml, whose comment explains them. Maven Central answers HTTP 429 when
 # too many requests arrive, most often when a changed pom.xml misses the cache and a job downloads everything: run
 # 47354715146 failed after Maven's default 30 s of retries on two BOMs. scripts/mvn-retry.sh, which runs every Maven
-# call below, runs Maven again after a failed download, and only then, through Google's mirror of Central.
+# call below, runs Maven again after a failed download, and only then, through Google's mirror of Central, and the
+# job's later Maven calls start there.
 env:
   MAVEN_OPTS: >-
     -Daether.transport.http.retryHandler.count=6

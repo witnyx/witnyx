@@ -2,7 +2,8 @@
 <!-- Maven settings that send every request for Maven Central to Google's mirror of it. scripts/mvn-retry.sh passes
      this file with -gs to the runs after a download from Maven Central failed, because Central answers HTTP 429 to
      GitHub's runners for many minutes at a time. The mirror serves the same files; a file published in the last
-     hours may not be there yet. -->
+     hours may not be there yet. -gs replaces Maven's own conf/settings.xml, so its one mirror is copied here: it blocks
+     repositories reached over plain HTTP, which a dependency's POM may name. -->
 <settings xmlns="http://maven.apache.org/SETTINGS/1.2.0"
           xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
           xsi:schemaLocation="http://maven.apache.org/SETTINGS/1.2.0 https://maven.apache.org/xsd/settings-1.2.0.xsd">
@@ -12,6 +13,13 @@
       <name>Google's mirror of Maven Central</name>
       <url>https://maven-central.storage-download.googleapis.com/maven2/</url>
       <mirrorOf>central</mirrorOf>
+    </mirror>
+    <mirror>
+      <id>maven-default-http-blocker</id>
+      <mirrorOf>external:http:*</mirrorOf>
+      <name>Pseudo repository to mirror external repositories initially using HTTP.</name>
+      <url>http://0.0.0.0/</url>
+      <blocked>true</blocked>
     </mirror>
   </mirrors>
 </settings>

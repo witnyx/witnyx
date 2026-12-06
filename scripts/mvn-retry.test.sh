@@ -6,11 +6,16 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/bin"
 failures=0
+# The wrapper notes a fallback in GITHUB_ENV for the job's later steps; keep the job's own file and setting out of it.
+export GITHUB_ENV="$work/github-env"
+unset MVN_RETRY_MIRROR
 
-# The stand-in mvn reads one outcome per run from $work/plan (ok, download, metadata, import, test or warned-test),
-# counts its runs in $work/runs and keeps the arguments of each run, one per line, in $work/args.N, and those of the
-# last run in $work/args. import is CI's first failure on HTTP 429 (run 47354715146); warned-test is a failing test in
-# a run where Maven retried a download itself and then got it.
+# The stand-in mvn reads one outcome per run from $work/plan (ok, download, metadata, import, range, range-3.9,
+# no-version, test or warned-test), counts its runs in $work/runs and keeps the arguments of each run, one per line, in
+# $work/args.N, and those of the last run in $work/args. import is CI's first failure on HTTP 429 (run 47354715146);
+# range and range-3.9 are Maven 3.10's and Maven 3.9's failure when the maven-metadata.xml of a version range got HTTP
+# 429 (maven-gpg-plugin's Bouncy Castle range, in the central job); no-version is a range that no version satisfies;
+# warned-test is a failing test in a run where Maven retried a download itself and then got it.
 cat > "$work/bin/mvn" <<'EOF'
 #!/usr/bin/env bash
 runs=$(( $(cat "$STUB/runs" 2>/dev/null || echo 0) + 1 ))
@@ -22,6 +27,21 @@ case "$(sed -n "${runs}p" "$STUB/plan")" in
   download) echo "[ERROR] Could not transfer artifact org.example:x:jar:1 from/to central (https://repo.maven.apache.org/maven2): Read timed out"; exit 1 ;;
   metadata) echo "[ERROR] Could not transfer metadata org.example:x/maven-metadata.xml from/to central: status code: 429"; exit 1 ;;
   import) echo "[ERROR] Non-resolvable import POM: The following artifacts could not be resolved: org.example:bom:pom:1 (absent): Could not transfer artifact org.example:bom:pom:1 from/to central (https://repo.maven.apache.org/maven2): HTTP Status: 429 @ line 62, column 19"; exit 1 ;;
+  range)
+    echo "[WARNING] Could not transfer metadata org.example:x/maven-metadata.xml from/to central (https://repo.maven.apache.org/maven2): HTTP Status: 429"
+    echo "[ERROR] Failed to execute goal org.example:p:1:sign (sign) on project y: Execution sign of goal org.example:p:1:sign failed: Plugin org.example:p:1 or one of its dependencies could not be resolved:"
+    printf '[ERROR] \torg.eclipse.aether.resolution.VersionRangeResolutionException: No versions available for org.example:x:jar:[1.81,1.82) within specified range\n'
+    exit 1 ;;
+  range-3.9)
+    echo "[WARNING] Could not transfer metadata org.example:x/maven-metadata.xml from/to central (https://repo.maven.apache.org/maven2): status code: 429, reason phrase: Too Many Requests (429)"
+    echo "[ERROR] Failed to execute goal org.example:p:1:sign (sign) on project y: Execution sign of goal org.example:p:1:sign failed: Plugin org.example:p:1 or one of its dependencies could not be resolved:"
+    printf '[ERROR] \tNo versions available for org.example:x:jar:[1.81,1.82) within specified range\n'
+    exit 1 ;;
+  no-version)
+    echo "[WARNING] Could not transfer metadata /.meta/prefixes.txt from/to central (https://repo.maven.apache.org/maven2): HTTP Status: 429"
+    echo "[WARNING] Could not transfer metadata org.example:other/maven-metadata.xml from/to central (https://repo.maven.apache.org/maven2): HTTP Status: 429"
+    printf '[ERROR] \torg.eclipse.aether.resolution.VersionRangeResolutionException: No versions available for org.example:x:jar:[5,6) within specified range\n'
+    exit 1 ;;
   test) echo "[ERROR] Tests run: 3, Failures: 1"; exit 1 ;;
   warned-test)
     echo "[WARNING] Could not transfer metadata /.meta/prefixes.txt from/to central (https://repo.maven.apache.org/maven2): HTTP Status: 429"
@@ -55,6 +75,9 @@ expect 'a build that passes runs once' 0 1 ok
 expect 'a failed download runs Maven again' 0 2 download ok
 expect 'a failed metadata download runs Maven again' 0 3 metadata download ok
 expect 'an import POM that failed to download runs Maven again' 0 2 import ok
+expect 'a version range whose metadata failed to download runs Maven again' 0 2 range ok
+expect 'a version range whose metadata failed to download runs Maven 3.9 again' 0 2 range-3.9 ok
+expect 'a version range that no version satisfies is not run again' 1 1 no-version ok
 expect 'a failing test is not run again' 1 1 test ok
 expect 'a failing test is not run again after a warning about a download' 1 1 warned-test ok
 expect 'a test that fails after a failed download is not run a third time' 1 2 download test ok
@@ -85,11 +108,62 @@ else
   failures=$((failures + 1))
 fi
 
+# A later step of the same job starts on the mirror: Central's 429 answers outlast one step, and a file that came from
+# the mirror counts for Central only once Central serves it again (Maven: "present, but unavailable").
+printf '%s\n' download ok > "$work/plan"
+rm -f "$work/runs" "$GITHUB_ENV"
+STUB="$work" MVN_RETRY_WAIT=0 PATH="$work/bin:$PATH" bash "$here/mvn-retry.sh" -B verify > /dev/null 2>&1
+if [ "$(cat "$GITHUB_ENV" 2>/dev/null)" = "MVN_RETRY_MIRROR=1" ]; then
+  echo "ok   a fallback to the mirror is kept in GITHUB_ENV for the job's later steps"
+else
+  echo "FAIL a fallback to the mirror is kept in GITHUB_ENV for the job's later steps"
+  sed 's/^/  | /' "$GITHUB_ENV" 2>/dev/null
+  failures=$((failures + 1))
+fi
+
+printf '%s\n' ok > "$work/plan"
+rm -f "$work/runs" "$GITHUB_ENV" "$work"/args.*
+out=$(STUB="$work" MVN_RETRY_MIRROR=1 PATH="$work/bin:$PATH" bash "$here/mvn-retry.sh" -B verify 2>&1)
+if [ "$(cat "$work/args.1")" = "$(printf '%s\n' -gs "$here/maven-central-mirror.xml" -B verify)" ] &&
+   grep -q "^mvn-retry: .*earlier in this job.*Google.s mirror" <<< "$out" && [ ! -e "$GITHUB_ENV" ]; then
+  echo "ok   with MVN_RETRY_MIRROR=1 the first run already uses Google's mirror"
+else
+  echo "FAIL with MVN_RETRY_MIRROR=1 the first run already uses Google's mirror"
+  sed 's/^/  | /' "$work/args.1"
+  printf '%s\n' "$out" | sed 's/^/  | /'
+  failures=$((failures + 1))
+fi
+
+printf '%s\n' test ok > "$work/plan"
+rm -f "$work/runs" "$GITHUB_ENV"
+STUB="$work" MVN_RETRY_WAIT=0 PATH="$work/bin:$PATH" bash "$here/mvn-retry.sh" -B verify > /dev/null 2>&1
+printf '%s\n' download ok > "$work/plan"
+rm -f "$work/runs"
+out=$(env -u GITHUB_ENV STUB="$work" MVN_RETRY_WAIT=0 PATH="$work/bin:$PATH" bash "$here/mvn-retry.sh" -B verify 2>&1)
+code=$?
+if [ ! -e "$GITHUB_ENV" ] && [ "$code" = 0 ] && ! grep -q -E '^mvn-retry.sh: |unbound variable|No such file' <<< "$out"; then
+  echo "ok   GITHUB_ENV is written only after a fallback, and only when it is set"
+else
+  echo "FAIL GITHUB_ENV is written only after a fallback, and only when it is set"
+  printf '%s\n' "$out" | sed 's/^/  | /'
+  failures=$((failures + 1))
+fi
+
 if grep -q '<mirrorOf>central</mirrorOf>' "$here/maven-central-mirror.xml" &&
    grep -q '<url>https://maven-central.storage-download.googleapis.com/maven2/</url>' "$here/maven-central-mirror.xml"; then
   echo "ok   the mirror settings send Maven Central's requests to Google's mirror"
 else
   echo "FAIL the mirror settings send Maven Central's requests to Google's mirror"
+  failures=$((failures + 1))
+fi
+
+# -gs replaces Maven's own conf/settings.xml, whose one mirror blocks repositories reached over plain HTTP; the mirror
+# settings must keep it, or a mirror run of the release build could download from such a repository.
+blocker=$(awk '/<mirror>/ { block = "" } { block = block $0 "\n" } /<\/mirror>/ && block ~ /<id>maven-default-http-blocker<\/id>/ { printf "%s", block }' "$here/maven-central-mirror.xml")
+if grep -q -F '<mirrorOf>external:http:*</mirrorOf>' <<< "$blocker" && grep -q -F '<blocked>true</blocked>' <<< "$blocker"; then
+  echo "ok   the mirror settings keep Maven's block on repositories reached over plain HTTP"
+else
+  echo "FAIL the mirror settings keep Maven's block on repositories reached over plain HTTP"
   failures=$((failures + 1))
 fi
 
