@@ -36,7 +36,7 @@ When you declare the end date in `.witnyx.yml` as [`product.supportUntil`](/conf
 
 ### Keep an SBOM
 
-The SBOM covers at least the product's top-level dependencies, in a commonly used, machine-readable format ([Annex I, Part II, point 1](https://eur-lex.europa.eu/eli/reg/2024/2847/oj/eng)). It is part of the technical documentation, and a market surveillance authority can ask for it ([Annex VII, points 2(b) and 8](https://eur-lex.europa.eu/eli/reg/2024/2847/oj/eng)). The Act leaves it to you whether to make it available to users; if you do, the information for users says where to find it ([Annex II, point 9](https://eur-lex.europa.eu/eli/reg/2024/2847/oj/eng)).
+The SBOM covers at least the product's top-level dependencies, in a commonly used, machine-readable format ([Annex I, Part II, point 1](https://eur-lex.europa.eu/eli/reg/2024/2847/oj/eng)). It is part of the technical documentation, and a market surveillance authority can ask for it ([Annex VII, points 2(b) and 8](https://eur-lex.europa.eu/eli/reg/2024/2847/oj/eng)). The Act leaves it to you whether to make it available to users; if you do, the information for users says where to find it ([Annex II, point 9](https://eur-lex.europa.eu/eli/reg/2024/2847/oj/eng)). Annex II lists nine points for that information, and the free [information for users](https://witnyx.dev/user-information) page on witnyx.dev writes them out as text for your product's documentation, in your browser.
 
 ### Report actively exploited vulnerabilities
 
