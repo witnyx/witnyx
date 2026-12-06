@@ -11,7 +11,7 @@
   <packaging>pom</packaging>
 
   <name>Witnyx</name>
-  <description>Release security check: exploited vulnerabilities, end of life, SBOM quality and disclosure readiness</description>
+  <description>Release security check for the EU Cyber Resilience Act: exploited vulnerabilities, end of life, SBOM quality and disclosure readiness</description>
   <url>https://witnyx.dev</url>
   <licenses>
     <license>
