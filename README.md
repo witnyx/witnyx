@@ -39,9 +39,9 @@ witnyx diff --old last-release/bom.json --old last-release/witnyx-report.json --
 
 Keep `bom.json` and the report that `check` writes with `--output json=witnyx-report.json` with each release ([compare two releases](docs/site/src/content/docs/guides/compare-releases.md)).
 
-## Uploading to a Witnyx server
+## Uploading to your own server
 
-The Witnyx server is in development and not public yet.
+The Witnyx server is open source, in [`witnyx/server`](https://github.com/witnyx/server), and you run it yourself. [Your own server](https://docs.witnyx.dev/cloud/) shows its demo, its guide and an upload step for CI.
 
 `witnyx upload` sends an SBOM, and optionally the report that `check` wrote for it, to the Witnyx server in `--api-url` or `WITNYX_API_URL`, which records the deploy. It has no default server. It needs the server's address and a key in `WITNYX_API_KEY`; without either, nothing is sent. By default it never blocks a deploy: an upload that is not recorded prints a warning and exits 0, and once the key and the options were accepted, the failure is remembered and reported with the next upload that succeeds. `--require-upload` makes it exit 2 instead.
 

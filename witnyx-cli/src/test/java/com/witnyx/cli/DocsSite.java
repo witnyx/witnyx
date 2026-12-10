@@ -205,7 +205,7 @@ final class DocsSite {
         return words;
     }
 
-    private static List<String> linesOutsideFences(String text) {
+    static List<String> linesOutsideFences(String text) {
         List<String> outside = new ArrayList<>();
         String[] lines = text.split("\n", -1);
         char fenceChar = 0;

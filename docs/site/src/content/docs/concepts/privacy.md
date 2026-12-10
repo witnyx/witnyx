@@ -94,7 +94,7 @@ The cache folder is `--cache-dir`, or without it:
 
 Reports go only to the files you name with `--output`. Delete the cache folder at any time: the next run downloads the lists again, and only the remembered upload failures are lost.
 
-**See also:** [Connect the MCP server](/guides/mcp), whose tools make the requests of `check`; [Witnyx server](/cloud); and [Work offline](/guides/offline).
+**See also:** [Connect the MCP server](/guides/mcp), whose tools make the requests of `check`; [Your own server](/cloud); and [Work offline](/guides/offline).
 
 ## This site
 

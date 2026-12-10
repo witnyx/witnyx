@@ -265,7 +265,7 @@ for test in scripts/*.test.sh; do bash "$test"; done
 - Tests never use the network: use `StubHttpServer` and `@TempDir`. CLI tests pass their own `Environment`, so the developer's variables never change a result.
 - Renderer output is checked against golden files. After an intended change, regenerate them with `-Dwitnyx.golden.update=true`, then read the diff: it may contain only the change you meant.
 - A change to the JSON shape of the report, the error document, `.witnyx.yml`, the `init` plan, the command reference, the upload document or the diff document updates its schema in `witnyx-core/src/main/resources/com/witnyx/core/schemas/` in the same commit.
-- `Report.SCHEMA` and `UploadRules.REPORT_SCHEMA` are a contract with the cloud service's `ReportCheck.SCHEMA_V1`: the same string in two repositories, changed only together with it. Once a CLI has been released, a new report identifier needs a new `uploadVersion` (see `docs/upload-contract-v1.md`).
+- `Report.SCHEMA` and `UploadRules.REPORT_SCHEMA` are a contract with `witnyx/server`'s `ReportCheck.SCHEMA_V1`: the same string in two repositories, changed only together with it. Once a CLI has been released, a new report identifier needs a new `uploadVersion` (see `docs/upload-contract-v1.md`).
 - The design is in `docs/specs/`. The plans, spikes and follow-ups written before 2026-12-01 are in the archived source that `docs/HISTORY.md` names; read them there for the reasons behind the code.
 
 ### Documentation site

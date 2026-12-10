@@ -13,7 +13,7 @@ const groups = [
   { label: 'Findings', items: findings },
   { label: 'Reference', items: reference },
   { label: 'Concepts', items: concepts },
-  { label: 'Witnyx server', items: cloud },
+  { label: 'Your own server', items: cloud },
 ];
 
 export const sidebar = groups.filter((group) => group.items.length > 0);
