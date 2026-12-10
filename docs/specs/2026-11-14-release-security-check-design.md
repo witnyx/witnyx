@@ -27,7 +27,7 @@ It is Witnyx's developer-acquisition tool. It runs entirely in the developer's C
 | Where analysis runs | Locally in the developer's CI. Only package IDs and versions go to public data sources. Nothing reaches Witnyx; `upload` sends only to a server the user names. No telemetry |
 | Default build failure | Only actively exploited vulnerabilities; everything else warns; configurable with `--fail-on` |
 | Packaging | GraalVM native binaries + plain JAR + Docker image; Action downloads the binary |
-| License | Apache-2.0 for CLI, Action and core library; hosted service closed |
+| License | Apache-2.0 for the CLI, Action, core library and server (`witnyx/server`, from Launch C) |
 | Stack | Java 25, Maven, picocli, Jackson; no Spring in core or CLI |
 | Naming | No bare "CRA" in any name or label; "EU Cyber Resilience Act" written in full (§13) |
 | Agents | Agent-ready contract in v0.1; MCP server in v0.2 (§12) |

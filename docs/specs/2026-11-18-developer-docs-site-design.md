@@ -86,7 +86,7 @@ The set of finding pages is exactly the set of `FindingKind` ids (`exploited`, `
 | Concepts | How a check works | `/concepts/how-it-works` | The pipeline from SBOM to report, data sources and caching, complete versus incomplete |
 | | EU Cyber Resilience Act basics | `/concepts/eu-cyber-resilience-act` | What the Act asks of software makers, which parts the tool helps with, which it does not, key dates with sources; not legal advice |
 | | Privacy | `/concepts/privacy` | Only component identifiers go to public data sources; nothing reaches Witnyx; no telemetry |
-| Witnyx server | Coming later | `/cloud/` | What the server is planned to do, and that upload sends to a server you name |
+| Your own server | Run your own server | `/cloud/` | The server, its demo, the self-host guide and CI upload steps |
 
 The home page (`/`) introduces the tool in a few sentences, shows one real failing report, and links to Install and Your first check.
 
