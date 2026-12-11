@@ -8,11 +8,13 @@
 #   CENTRAL_COUNT_RETRY_DELAY  seconds between the retries of a read (default 10; the test uses 1)
 # It reads BASE_URL/com/witnyx/witnyx-parent/maven-metadata.xml, then the Last-Modified header of each
 # listed version's POM, and prints how many fall in MONTH.
-# Central answers GitHub's runners HTTP 429 at times, for longer than curl's default backoff (1, 2 and 4 s): in
-# v0.6.0's run (48676407555) the metadata got four in a row. So each read is retried 6 times, 10 s apart, as the
-# workflows' MAVEN_OPTS retry Maven's downloads. curl retries HTTP 408, 429, 500, 502, 503 and 504 and timeouts, not
-# a 404, which is an answer. It waits longer when the server sends Retry-After, and gives up at once when that wait
-# would take the read past 2 minutes of retries.
+# Central answers GitHub's runners HTTP 429 at times: in v0.6.0's run (48676407555) the metadata got four in a row
+# within curl's default backoff (1, 2 and 4 s). So each read is retried 6 times, 10 s apart, about a minute in all.
+# That outlasts a short burst, not a long one: in that run Central answered 429 for at least 15 min, longer than
+# Maven's own retries (MAVEN_OPTS, 10 to 60 s apart), and the count then fails, so release.yml uploads nothing to
+# the Portal. curl retries HTTP 408, 429, 500, 502, 503 and 504 and timeouts, not a 404, which is an answer. It waits
+# longer when the server sends Retry-After, and gives up at once when that wait would take the read past 2 minutes of
+# retries.
 # Exit codes: 0 a count was printed; 2 the metadata or a POM date could not be read (stderr says which).
 set -euo pipefail
 
