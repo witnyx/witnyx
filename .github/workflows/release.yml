@@ -282,8 +282,10 @@ jobs:
           retention-days: ${{ needs.plan.outputs.publish == 'true' && 30 || 7 }}
       # Central gets vX.Y.0 releases only, and only while this month has room (plan M10). The count sees only releases
       # already published on Central, not deployments still waiting for Publish in the Portal, so the summary says so.
-      # A count that cannot be read uploads, because the Portal's own checks and the owner's Publish press are the
-      # next guard.
+      # A count that cannot be read, even after the script's retries, uploads nothing (the owner's choice, 2026-12-11):
+      # in v0.6.0's run (48676407555) the old rule, upload when in doubt, left a deployment in the Portal in a month
+      # the owner had chosen to skip. The release still goes to maven.witnyx.dev, and the central-bundle artifact above
+      # allows an upload by hand.
       - name: Decide whether this release goes to Maven Central
         id: month
         if: env.PUBLISH == 'true'
@@ -296,8 +298,8 @@ jobs:
           rc=0
           count=$(bash scripts/central-month-count.sh) || rc=$?
           if [ "$rc" -ne 0 ] || ! [[ "$count" =~ ^[0-9]+$ ]]; then
-            echo "upload=true" >> "$GITHUB_OUTPUT"
-            echo "Maven Central: this month's count could not be read; uploaded to the Portal. Check the Usage Center before pressing Publish." >> "$GITHUB_STEP_SUMMARY"
+            echo "upload=false" >> "$GITHUB_OUTPUT"
+            echo "Maven Central: this month's count could not be read, so not uploaded. It goes to maven.witnyx.dev when the draft is published. The tag run keeps the signed bundle (central-bundle) for an upload by hand." >> "$GITHUB_STEP_SUMMARY"
           elif [ "$count" -lt "$CENTRAL_MONTHLY_RELEASES" ]; then
             echo "upload=true" >> "$GITHUB_OUTPUT"
             echo "Maven Central: $count Witnyx releases published there this month; deployments still waiting in the Portal are not counted. Uploaded to the Portal. Check the Usage Center before pressing Publish." >> "$GITHUB_STEP_SUMMARY"
