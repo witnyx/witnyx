@@ -575,6 +575,8 @@ class ReleaseCheckTest {
         assertThat(report.result().exitCode()).isEqualTo(1);
         assertThat(report.dataSources()).extracting(DataSourceStatus::name)
                 .containsExactly("osv", "cisa-kev", "endoflife-date");
+        // The eol rule needs the data, so the source is required for this run (issue #7).
+        assertThat(report.dataSources().getLast().required()).isTrue();
     }
 
     /** spring-core 7.0.1: Spring Framework 7.0 ends on 2027-07-31 in the sample, more than 90 days after NOW. */
@@ -584,9 +586,13 @@ class ReleaseCheckTest {
     }
 
     private static CheckOptions failOnEolUntil(String supportUntil) {
+        return failOnUntil(FailOnRule.EOL, supportUntil);
+    }
+
+    private static CheckOptions failOnUntil(FailOnRule rule, String supportUntil) {
         WitnyxConfig config = new WitnyxConfig(null,
                 new ProductOverride(null, null, SupportUntil.parse(supportUntil).orElseThrow()), null, List.of());
-        return new CheckOptions(Set.of(FailOnRule.EOL), false, false, "bom.json", Caller.unknown(),
+        return new CheckOptions(Set.of(rule), false, false, "bom.json", Caller.unknown(),
                 CheckOptions.DEFAULT_TIMEOUT, null, null, config);
     }
 
@@ -647,7 +653,8 @@ class ReleaseCheckTest {
         server.on("GET", "/kev.json", 200, TestResources.text("/kev/kev-sample.json"));
         server.on("GET", "/eol.json", 503, "");
 
-        Report report = withEndOfLife().run(springSevenSbom(), failOnEolUntil("2031-12"));
+        // Only the eol rule needs the data (issue #7), so a declared support period alone leaves the run complete.
+        Report report = withEndOfLife().run(springSevenSbom(), failOnUntil(FailOnRule.EXPLOITED, "2031-12"));
 
         assertThat(report.supportPeriod()).isEqualTo(SupportPeriod.notCompared("2031-12"));
         assertThat(report.result().complete()).isTrue();
@@ -663,20 +670,36 @@ class ReleaseCheckTest {
 
         assertThat(report.summary().eol()).isNull();
         assertThat(report.summary().exploited()).isZero();
-        assertThat(report.result().complete()).isTrue(); // end-of-life data is optional (spec §14)
+        // End-of-life data is optional when no --fail-on rule needs it (spec §14, issue #7).
+        assertThat(report.result().complete()).isTrue();
+        assertThat(report.dataSources()).filteredOn(s -> s.name().equals("endoflife-date")).singleElement()
+                .satisfies(s -> assertThat(s.required()).isFalse());
     }
 
+    /**
+     * Issue #7: with eol among the --fail-on rules, endoflife.date is a required source. Without its data the rule
+     * cannot be evaluated, so the run is incomplete, not a pass: exit code 0, or 2 with --strict.
+     */
     @Test
-    void endOfLifeDataBeingDownDoesNotMakeTheCheckIncomplete() {
+    void endOfLifeDataBeingDownLeavesAnEolGateIncomplete() {
         server.on("POST", "/v1/querybatch", 200, "{\"results\":[{}]}");
         server.on("GET", "/kev.json", 200, TestResources.text("/kev/kev-sample.json"));
 
         Report report = withEndOfLife().run(eolSbom(), options(FailOnRule.EOL, false, false));
 
-        assertThat(report.result().complete()).isTrue();
+        assertThat(report.result().complete()).isFalse();
+        assertThat(report.result().status()).isEqualTo("incomplete");
+        assertThat(report.result().exitCode()).isZero();
+        assertThat(report.sbom().notChecked()).isEqualTo(report.sbom().componentCount());
         assertThat(withoutQuality(report)).isEmpty();
         assertThat(report.dataSources()).filteredOn(s -> s.name().equals("endoflife-date")).singleElement()
-                .satisfies(s -> assertThat(s.message()).endsWith("; end-of-life check skipped"));
+                .satisfies(s -> {
+                    assertThat(s.status()).isEqualTo("error");
+                    assertThat(s.required()).isTrue();
+                    assertThat(s.message()).endsWith("; end-of-life check skipped");
+                });
+        assertThat(withEndOfLife().run(eolSbom(), options(FailOnRule.EOL, true, false)).result().exitCode())
+                .isEqualTo(2);
     }
 
     @Test

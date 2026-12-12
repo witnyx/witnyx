@@ -69,9 +69,9 @@ $ witnyx check bom.json --offline --strict
 
 ## Incomplete checks
 
-A check is incomplete when one of its two required sources gave no usable answer: OSV, for known vulnerabilities, or CISA's Known Exploited Vulnerabilities catalogue.
+A check is incomplete when a required source gave no usable answer: OSV, for known vulnerabilities, or CISA's Known Exploited Vulnerabilities catalogue, and endoflife.date when `eol` is a `--fail-on` rule.
 That happens when a source cannot be reached or its answer cannot be used, when the `--timeout` budget runs out, with `--offline`, and when no component has a package URL with a version, so that OSV cannot be asked.
-ENISA's list and endoflife.date are not required: when they fail, the report adds a note instead.
+ENISA's list is never required, and endoflife.date only for the `eol` rule: otherwise, when they fail, the report adds a note instead.
 
 | The check | Without `--strict` | With `--strict` |
 |---|---|---|

@@ -166,7 +166,7 @@ Two results:
 
 ### 8.1 `--fail-on`
 
-Comma-separated; default `exploited`. Values: `exploited`, `critical`, `high`, `eol`, `quality:<min %>`, `none`. Findings marked "not affected" (approved) never trigger it. Since v0.2.0, `exploited` also triggers on a known malicious package (§7.5): no new value, so report v1 and config v1 keep their rule lists and the Action keeps its default.
+Comma-separated; default `exploited`. Values: `exploited`, `critical`, `high`, `eol`, `quality:<min %>`, `none`. Findings marked "not affected" (approved) never trigger it. A rule that needs a data source makes it required for the run: with `eol`, a run without end-of-life data is incomplete (§14, 2026-12-12, issue #7). Since v0.2.0, `exploited` also triggers on a known malicious package (§7.5): no new value, so report v1 and config v1 keep their rule lists and the Action keeps its default.
 
 ### 8.2 Exit codes
 
@@ -434,6 +434,7 @@ The result is recorded in the report's `caller` field (`type`: `human`, `ci`, `a
 | OSV unreachable / rate-limited after retries | Report marked incomplete; affected components "not checked" | 0 (2 with `--strict`) |
 | KEV download fails | Use cache ≤ 7 days old and say so; otherwise incomplete | 0 (2 with `--strict`) |
 | EUVD or endoflife.date fails | Those enrichments skipped and noted; does not make the exploited check incomplete | 0 |
+| endoflife.date fails and `eol` is a `--fail-on` rule (2026-12-12, issue #7) | endoflife.date is a required source for the run: the `eol` rule cannot be evaluated, so the report is marked incomplete, not a pass | 0 (2 with `--strict`) |
 | `.witnyx.yml` invalid | `WX-CONFIG` with line and field | 2 |
 | Time budget exceeded | Stop cleanly; report what was checked; incomplete | 0 (2 with `--strict`) |
 | Unexpected exception | `WX-INTERNAL` with an issue-tracker link; no stack trace on stdout | 2 |

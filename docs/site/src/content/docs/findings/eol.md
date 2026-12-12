@@ -121,8 +121,9 @@ The absence of a finding does not show that a component is supported.
 
 ### When end-of-life data is missing
 
-endoflife.date is an optional source.
-When neither a download nor a usable cached copy is available, the end-of-life check is skipped, a note says so, and the check stays complete.
+endoflife.date is an optional source, unless `eol` is a `--fail-on` rule.
+When neither a download nor a usable cached copy is available, the end-of-life check is skipped.
+Without `eol` among the `--fail-on` rules, a note says so and the check stays complete.
 On a machine whose cache is empty, an offline run shows it:
 
 ```console run exit="0" sbom="cyclonedx-eol.json" excerpt
@@ -132,7 +133,8 @@ Note: endoflife-date: No cached end-of-life data available for offline use; end-
 
 The count is then left out, never shown as 0: the Markdown report's table says `not checked`, and the JSON summary has no `eol` key.
 In the JSON report's `dataSources`, `endoflife-date` has the status `error` and the same message.
-Because the source is optional, `--strict` does not treat the skipped check as incomplete, and the `eol` rule cannot fail the build without data.
+With `eol` among the `--fail-on` rules, endoflife.date is a required source instead, because the rule cannot be evaluated without its data.
+The check is then incomplete, not a pass: the headline says `[INCOMPLETE]` and names `endoflife-date` and why, `required` is `true` in `dataSources`, and `--strict` exits with 2.
 
 ## How to fix it
 

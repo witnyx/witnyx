@@ -72,6 +72,7 @@ Use `none` to see the report while you introduce the check, and choose the rules
 ## When a check is incomplete
 
 A check is incomplete when a required data source gave no answer: OSV, which lists the known vulnerabilities of each package, or CISA's Known Exploited Vulnerabilities catalogue.
+With `eol` among the rules, endoflife.date is required too, because the rule cannot be evaluated without its end-of-life data.
 No component then counts as checked. The text report's headline says `[INCOMPLETE]` and names the source, and in the JSON report `result.complete` is `false`.
 An incomplete check is not a pass: it says nothing about the vulnerabilities it could not look up. [How a check works](/concepts/how-it-works#complete-and-incomplete-checks) explains the data sources.
 
