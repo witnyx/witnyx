@@ -8,3 +8,10 @@ minimumReleaseAge: 10080
 # so a new dependency with an install script is a decision, not an accident. pnpm 12 reads this key and
 # ignores the older onlyBuiltDependencies.
 allowBuilds: {}
+
+# css-what 8.1.0 fixes GHSA-9j36-46c5-8qff, GHSA-2xp8-p559-r942 and GHSA-4x64-245j-54h4 (Dependabot alerts 1-3).
+# It comes in through astro > svgo 4.1.0 and svgo's css-select 6, which still ask for ^7, and 7.x has no fix.
+# 8.0.0's one breaking change made css-what ESM-only; svgo and css-select load it with import. Remove this entry
+# once svgo asks for css-what 8.1.0 or later.
+overrides:
+  "css-what@<8.1.0": 8.1.0
