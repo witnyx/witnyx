@@ -22,6 +22,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import javax.net.ssl.SSLContext;
+import javax.net.ssl.SSLException;
 import javax.net.ssl.SSLHandshakeException;
 import javax.net.ssl.SSLParameters;
 import java.io.IOException;
@@ -51,6 +52,7 @@ import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 import static java.nio.charset.StandardCharsets.US_ASCII;
@@ -649,32 +651,45 @@ class UploadClientTest {
     }
 
     @Test
-    void httpsToAServerThatDoesNotSpeakTlsIsASecureConnectionFailure() throws IOException {
+    void httpsToAServerThatDoesNotSpeakTlsIsATlsFailureThatIsNotRetried() throws IOException {
         try (RawHttpServer raw = RawHttpServer.startBeforeReading(RawHttpServer::notTls)) {
             // An https URL to a server that does not speak TLS: the handshake fails before the request is sent.
             URI to = UploadClient.endpoint(URI.create("https://127.0.0.1:" + raw.baseUri().getPort()));
             String host = "127.0.0.1:" + to.getPort();
             MultipartBody body = body(new byte[3 * 1024 * 1024]);
 
-            UploadFailure failure = notRecorded(send(to, KEY, body, fiveMinutes()), 3);
+            UploadFailure failure = notRecorded(send(to, KEY, body, fiveMinutes()), 1);
 
-            assertThat(waits).containsExactly(Duration.ofSeconds(1), Duration.ofSeconds(2));
-            assertThat(failure).isEqualTo(new UploadFailure(Reason.NETWORK, ErrorCode.UPLOAD,
-                    "Could not make a secure connection to " + host + ".",
-                    "Check that " + host + " speaks https, with a valid certificate for its name from an authority"
-                            + " that this machine trusts.", true, null, null, null));
+            assertThat(raw.connections()).isEqualTo(1);
+            assertThat(waits).isEmpty();
+            assertThat(failure.reason()).isEqualTo(Reason.TLS);
+            assertThat(failure.code()).isEqualTo(ErrorCode.UPLOAD);
+            // The JDK names the class: SSLException, or a subclass such as SSLHandshakeException.
+            assertThat(failure.message()).matches("Could not make a secure connection to "
+                    + Pattern.quote(host) + " \\(javax\\.net\\.ssl\\.SSL[A-Za-z]*Exception\\)\\.");
+            assertThat(failure.hint()).isEqualTo("Check that " + host + " speaks https, with a valid certificate for"
+                    + " its name from an authority that this machine trusts.");
             assertThat(failure.hint()).doesNotContain("WITNYX_API_KEY");
+            assertThat(failure.retryable()).isFalse();
+            assertThat(failure.httpStatus()).isNull();
         }
     }
 
-    static Stream<Throwable> untrustedCertificates() {
-        return Stream.of(new SSLHandshakeException("PKIX path building failed"),
-                new IOException("handshake", new SSLHandshakeException("PKIX path building failed")));
+    static Stream<Arguments> untrustedCertificates() {
+        return Stream.of(
+                Arguments.of(new SSLHandshakeException("PKIX path building failed"),
+                        "javax.net.ssl.SSLHandshakeException"),
+                Arguments.of(new IOException("handshake", new SSLHandshakeException("PKIX path building failed")),
+                        "javax.net.ssl.SSLHandshakeException"),
+                // The first SSLException in the chain of causes is the one named.
+                Arguments.of(new SSLException("closed", new SSLHandshakeException("PKIX path building failed")),
+                        "javax.net.ssl.SSLException"));
     }
 
     @ParameterizedTest
     @MethodSource("untrustedCertificates")
-    void aServerWhoseCertificateIsNotTrustedIsASecureConnectionFailure(Throwable failure) {
+    void aServerWhoseCertificateIsNotTrustedIsATlsFailureThatNamesTheClassAndIsNotRetried(Throwable failure,
+                                                                                           String named) {
         FailingHttpClient http = new FailingHttpClient(failure);
         URI to = URI.create("https://witnyx.example.com/api/v1/deploys");
 
@@ -683,12 +698,12 @@ class UploadClientTest {
             outcome = client.send(to, KEY, body(SBOM), fiveMinutes());
         }
 
-        assertThat(http.calls).isEqualTo(3);
-        assertThat(waits).containsExactly(Duration.ofSeconds(1), Duration.ofSeconds(2));
-        assertThat(notRecorded(outcome, 3)).isEqualTo(new UploadFailure(Reason.NETWORK, ErrorCode.UPLOAD,
-                "Could not make a secure connection to witnyx.example.com.",
+        assertThat(http.calls).isEqualTo(1);
+        assertThat(waits).isEmpty();
+        assertThat(notRecorded(outcome, 1)).isEqualTo(new UploadFailure(Reason.TLS, ErrorCode.UPLOAD,
+                "Could not make a secure connection to witnyx.example.com (" + named + ").",
                 "Check that witnyx.example.com speaks https, with a valid certificate for its name from an authority "
-                        + "that this machine trusts.", true, null, null, null));
+                        + "that this machine trusts.", false, null, null, null));
     }
 
     @ParameterizedTest

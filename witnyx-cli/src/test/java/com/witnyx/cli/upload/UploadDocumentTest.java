@@ -133,6 +133,7 @@ class UploadDocumentTest {
                 Arguments.of(Reason.SBOM, ErrorCode.SBOM_UNSUPPORTED, null, null, null),
                 Arguments.of(Reason.SBOM, ErrorCode.SBOM_EMPTY, null, null, null),
                 Arguments.of(Reason.NETWORK, ErrorCode.UPLOAD, null, null, null),
+                Arguments.of(Reason.TLS, ErrorCode.UPLOAD, null, null, null),
                 Arguments.of(Reason.TIMEOUT, ErrorCode.UPLOAD, null, null, null),
                 Arguments.of(Reason.RATE_LIMITED, ErrorCode.UPLOAD, 429, "rate_limited", null),
                 Arguments.of(Reason.REJECTED, ErrorCode.UPLOAD, 401, "unauthorized", null),

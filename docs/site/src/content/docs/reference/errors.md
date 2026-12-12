@@ -275,7 +275,8 @@ In agent mode, `failure.reason` in the upload document says which case it was.
 
 ### Likely causes
 
-- `network`: no connection could be made, no secure connection could be made, or the connection failed.
+- `network`: no connection could be made, or the connection failed.
+- `tls`: no secure connection could be made: the server does not speak TLS, or its certificate is not one that this machine trusts for its name. The message names the Java exception's class. `upload` does not try again.
 - `timeout`: the `--timeout` budget ran out.
 - `rate_limited`: the service answered 429: the key used up its uploads for the hour, too many unknown or revoked keys came from this address, or the service was busy with other uploads.
 - `rejected`: the service answered another 4xx status, for example 401 for a key it refused, 404 for a wrong address, or 413 for an upload over its size limits.
@@ -286,7 +287,7 @@ In agent mode, `failure.reason` in the upload document says which case it was.
 ### How to fix it
 
 Follow the hint, which names the likely fix for each case.
-Whether running the command again unchanged can help depends on the case: it can after a network failure, a timeout, a 429 or a 5xx status, and the upload document's `failure.retryable` is then `true`; it cannot after any other 4xx status, a redirect or another unexpected answer, and `failure.retryable` is then `false`.
+Whether running the command again unchanged can help depends on the case: it can after a network failure, a timeout, a 429 or a 5xx status, and the upload document's `failure.retryable` is then `true`; it cannot after a failed secure connection, any other 4xx status, a redirect or another unexpected answer, and `failure.retryable` is then `false`.
 A failure that was remembered is reported to the service with the next upload that succeeds.
 
 ## WX-INTERNAL

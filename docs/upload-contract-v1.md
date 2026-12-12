@@ -207,6 +207,7 @@ Every failure has a reason. The reason decides how a failure is remembered:
 | `bad_input` | `WX-CONFIG` | The server's address, the key, `--env`, `--event` or `--timeout` was refused | not remembered |
 | `sbom` | `WX-CONFIG` or `WX-SBOM-*` | The SBOM is missing, not a regular file, too large or could not be read | `other` |
 | `network` | `WX-UPLOAD` | No connection could be made, or the connection failed | `network` |
+| `tls` | `WX-UPLOAD` | The secure connection could not be made, before any of the upload was handed over | `other` |
 | `timeout` | `WX-UPLOAD` | The `--timeout` budget ran out | `timeout` |
 | `rate_limited` | `WX-UPLOAD` | The service answered 429 | `rate_limited` |
 | `rejected` | `WX-UPLOAD` | The service answered any other 4xx | `rejected` |
@@ -218,9 +219,11 @@ Every failure has a reason. The reason decides how a failure is remembered:
 The `--timeout` budget (default 120 seconds) starts before the checks above and covers the lock on the remembered failures, every attempt, every wait and the answer. At most three attempts are made, and an attempt is repeated only when the service cannot have recorded the upload:
 
 - No connection could be made. The waits are 1 second, then 2 seconds.
-- The connection failed before the whole upload was handed over. The same waits. When the failure was in the secure connection and not one byte of the body had been handed over, the message is "Could not make a secure connection to `<host>`." and the hint is "Check that `<host>` speaks https, with a valid certificate for its name from an authority that this machine trusts." It is a `network` failure that is retried like the others. When at least 2 MiB of the upload had been handed over before the connection closed, the hint adds that the service closes the connection like this when it refuses the key or the hourly limit before reading a large upload.
+- The connection failed before the whole upload was handed over. The same waits. When at least 2 MiB of the upload had been handed over before the connection closed, the hint adds that the service closes the connection like this when it refuses the key or the hourly limit before reading a large upload.
 - A 429. The wait is the `Retry-After` header, from 0 to 60 seconds, or 5 seconds without a usable one. A `Retry-After` above 60 ends the attempts.
 - A 500 whose answer is the contract's error with the code `internal`: the service says it recorded nothing. Waits of 1 second, then 2 seconds.
+
+A secure connection that could not be made, before one byte of the body had been handed over, is a `tls` failure and is not repeated: an untrusted certificate, or a server that does not speak TLS, fails the same way again. Its message names the class of the Java exception, for example "Could not make a secure connection to `<host>` (javax.net.ssl.SSLHandshakeException).", and its hint is "Check that `<host>` speaks https, with a valid certificate for its name from an authority that this machine trusts." Its `retryable` is `false`.
 
 Every wait must end before the budget does; otherwise the attempts end, and the last failure is the result. Nothing else is repeated: not any other answer, such as a 5xx that may come from a proxy while the service went on and recorded the upload, and not a timeout or a broken connection after the whole upload was handed over.
 
