@@ -1234,6 +1234,10 @@
           "parameterTypes": []
         },
         {
+          "name": "repoDir",
+          "parameterTypes": []
+        },
+        {
           "name": "result",
           "parameterTypes": []
         },
