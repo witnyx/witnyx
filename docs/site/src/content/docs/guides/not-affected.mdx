@@ -62,6 +62,10 @@ So the rules for approval are strict:
 
 A file that breaks one of these rules stops the check with [`WX-CONFIG`](/reference/errors#wx-config), and the message names the entry and the field, such as `notAffected[0].approvedBy`.
 
+An approval is only as trustworthy as the review of the change that wrote it, since a pull request can change `.witnyx.yml`.
+Review every change to the file as you review code.
+On GitHub, the Witnyx Action can list the entries each pull request adds or changes, with who approved each: see [Compare with the last release](/ci/github-actions#compare-with-the-last-release).
+
 ## Pending entries
 
 An entry without `approvedBy` is pending human review:
