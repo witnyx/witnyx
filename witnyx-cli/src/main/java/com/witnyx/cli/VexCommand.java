@@ -4,6 +4,7 @@ import com.witnyx.core.error.ErrorCode;
 import com.witnyx.core.error.WitnyxException;
 import com.witnyx.core.sbom.Sbom;
 import com.witnyx.core.sbom.SbomDiscovery;
+import com.witnyx.core.sbom.SbomHints;
 import com.witnyx.core.sbom.SbomLoader;
 import picocli.CommandLine.Command;
 
@@ -46,7 +47,8 @@ final class VexCommand {
             return loader.load(path);
         }
         Path found = SbomDiscovery.find(repoDir);
-        return CheckRun.readInRepository(repoDir, found, SBOM_BUDGET, loader::loadFromRepository);
+        return CheckRun.readInRepository(repoDir, found, SBOM_BUDGET, SbomHints.COMMAND_LINE,
+                loader::loadFromRepository);
     }
 
     /** "1 statement", "2 statements". */

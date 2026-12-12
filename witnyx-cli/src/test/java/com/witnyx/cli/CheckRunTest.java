@@ -11,8 +11,10 @@ import com.witnyx.core.report.Caller;
 import com.witnyx.core.report.FindingKind;
 import com.witnyx.core.report.RegulatoryNote;
 import com.witnyx.core.report.Report;
+import com.witnyx.core.sbom.SbomHints;
 import com.witnyx.core.sbom.SbomLoader;
 import com.witnyx.core.testing.TestResources;
+import com.witnyx.core.testing.TestSbomHints;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeEach;
@@ -271,6 +273,37 @@ class CheckRunTest {
     }
 
     /**
+     * Issue #9: an MCP tool words the hints for an SBOM it cannot find or will not read, since - is a file name there.
+     * The hints reach discovery, the loader and the read that waits for the SBOM.
+     */
+    @Test
+    void theCallerWordsTheHintsForAnSbomItCannotFindOrRead() throws IOException {
+        SbomHints hints = TestSbomHints.TOOL;
+        Path folder = Files.createDirectories(dir.resolve("folder.cdx.json"));
+        Path bom = dir.resolve("bom.json");
+
+        assertThatThrownBy(() -> CheckRun.load(request(new SbomSource.InRepository(dir, folder), Caller.human(null)),
+                hints, found -> {
+                })).isInstanceOfSatisfying(WitnyxException.class, e -> assertThat(e.hint()).isEqualTo(hints.notRead()));
+        Files.delete(folder);
+        assertThatThrownBy(() -> CheckRun.load(request(new SbomSource.Discover(), Caller.human(null)), hints,
+                found -> {
+                })).isInstanceOfSatisfying(WitnyxException.class,
+                e -> assertThat(e.hint()).isEqualTo(hints.none() + " " + SbomLoader.GENERATE_HINT));
+        assertThatThrownBy(() -> CheckRun.readInRepository(dir, bom, Duration.ofMillis(200), hints, (repo, file) -> {
+            try {
+                Thread.sleep(Duration.ofSeconds(30));
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            return null;
+        })).isInstanceOfSatisfying(WitnyxException.class, e -> {
+            assertThat(e.code()).isEqualTo(ErrorCode.TIMEOUT);
+            assertThat(e.hint()).isEqualTo(hints.notRead());
+        });
+    }
+
+    /**
      * The race the regular-file check cannot close (Plan 4A follow-up T2-3): a FIFO swapped in after the check and
      * before the open. The reader here opens the FIFO the way the swap would make it, and blocks.
      */
@@ -283,7 +316,7 @@ class CheckRunTest {
 
         try {
             assertThatThrownBy(() -> CheckRun.readInRepository(dir, fifo, Duration.ofSeconds(1),
-                    (repo, file) -> new SbomLoader().load(file)))
+                    SbomHints.COMMAND_LINE, (repo, file) -> new SbomLoader().load(file)))
                     .isInstanceOfSatisfying(WitnyxException.class, e -> {
                         assertThat(e.code()).isEqualTo(ErrorCode.TIMEOUT);
                         assertThat(e.getMessage()).isEqualTo(fifo + " could not be read within 1 second.");

@@ -2,6 +2,7 @@ package com.witnyx.core.sbom;
 
 import com.witnyx.core.error.ErrorCode;
 import com.witnyx.core.error.WitnyxException;
+import com.witnyx.core.testing.TestSbomHints;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -123,6 +124,34 @@ class SbomDiscoveryTest {
                     + SbomLoader.GENERATE_HINT);
             assertThat(e.hint()).contains("syft dir:. -o cyclonedx-json@1.6=bom.json");
         });
+    }
+
+    /**
+     * Issue #9: for an MCP tool, - is a file name, not standard input. The caller words the hints; the not-found hint
+     * still ends with how to make an SBOM.
+     */
+    @Test
+    void theCallerWordsTheHints() throws IOException {
+        SbomHints hints = TestSbomHints.TOOL;
+
+        assertThatThrownBy(() -> SbomDiscovery.find(repo, hints)).isInstanceOfSatisfying(WitnyxException.class,
+                e -> assertThat(e.hint()).isEqualTo(hints.none() + " " + SbomLoader.GENERATE_HINT));
+        write("lib.cdx.json");
+        write("app.cdx.json");
+        assertThatThrownBy(() -> SbomDiscovery.find(repo, hints)).isInstanceOfSatisfying(WitnyxException.class,
+                e -> assertThat(e.hint()).isEqualTo(hints.several()));
+    }
+
+    @Test
+    void withoutHintsTheCommandLinesAreUsed() throws IOException {
+        assertThat(SbomHints.COMMAND_LINE.several())
+                .isEqualTo("Pass the path of the SBOM to check, or - to read it from standard input.");
+        assertThat(SbomHints.COMMAND_LINE.none()).isEqualTo("Pass the SBOM's path, or - to read it from standard input.");
+        write("lib.cdx.json");
+        write("app.cdx.json");
+
+        assertThatThrownBy(() -> SbomDiscovery.find(repo)).isInstanceOfSatisfying(WitnyxException.class,
+                e -> assertThat(e.hint()).isEqualTo(SbomHints.COMMAND_LINE.several()));
     }
 
     @Test

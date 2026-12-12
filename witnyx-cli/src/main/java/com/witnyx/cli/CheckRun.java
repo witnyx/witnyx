@@ -20,6 +20,7 @@ import com.witnyx.core.policy.WitnyxConfig;
 import com.witnyx.core.report.Report;
 import com.witnyx.core.sbom.Sbom;
 import com.witnyx.core.sbom.SbomDiscovery;
+import com.witnyx.core.sbom.SbomHints;
 import com.witnyx.core.sbom.SbomLoader;
 
 import java.net.http.HttpClient;
@@ -43,10 +44,6 @@ import java.util.function.Consumer;
  */
 public final class CheckRun {
 
-    /** The hint when a found SBOM is not read; SbomLoader words its own refusals the same way. */
-    private static final String FOUND_HINT = "A found SBOM is read only when it is a regular file inside the "
-            + "repository. Pass the SBOM's path, or - to read it from standard input.";
-
     private CheckRun() {
     }
 
@@ -67,6 +64,14 @@ public final class CheckRun {
      * disk.
      */
     public static Loaded load(CheckRequest request, Consumer<Path> found) {
+        return load(request, SbomHints.COMMAND_LINE, found);
+    }
+
+    /**
+     * Like {@link #load(CheckRequest, Consumer)}, with the caller's hints for an SBOM it cannot find in the repository
+     * or will not read there (issue #9). The MCP tools' hints name their sbom argument, where - is a file name.
+     */
+    public static Loaded load(CheckRequest request, SbomHints hints, Consumer<Path> found) {
         WitnyxConfig config = withProductFlags(loadConfig(request), request.productName(),
                 request.productVersion(), request.supportUntil());
         if (request.securityTxtUrl() != null) {
@@ -79,21 +84,21 @@ public final class CheckRun {
         String failOn = request.failOn();
         Set<FailOnRule> rules = failOn != null && !failOn.isBlank() ? FailOnRule.parse(failOn)
                 : config.failOnRules() != null ? config.failOnRules() : FailOnRule.defaults();
-        SbomLoader loader = new SbomLoader();
+        SbomLoader loader = new SbomLoader(hints);
         return switch (request.sbom()) {
             case SbomSource.Given(String given) -> {
                 Path path = pathOf(given);
                 yield new Loaded(request, config, rules, loader.load(path), path.toString());
             }
             case SbomSource.Discover() -> {
-                Path sbom = SbomDiscovery.find(request.repoDir());
+                Path sbom = SbomDiscovery.find(request.repoDir(), hints);
                 found.accept(sbom);
-                yield new Loaded(request, config, rules,
-                        readInRepository(request.repoDir(), sbom, request.timeout(), loader::loadFromRepository),
-                        sbom.toString());
+                yield new Loaded(request, config, rules, readInRepository(request.repoDir(), sbom,
+                        request.timeout(), hints, loader::loadFromRepository), sbom.toString());
             }
             case SbomSource.InRepository(Path root, Path file) -> new Loaded(request, config, rules,
-                    readInRepository(root, file, request.timeout(), loader::loadFromRepository), file.toString());
+                    readInRepository(root, file, request.timeout(), hints, loader::loadFromRepository),
+                    file.toString());
             case SbomSource.Bytes(byte[] bytes, String label) ->
                     new Loaded(request, config, rules, loader.load(bytes, label), null);
         };
@@ -104,10 +109,11 @@ public final class CheckRun {
      * {@code reader}, on its own daemon thread, and waits at most {@code budget}, as {@code check -} waits for
      * standard input (Plan 4A ruling 4). The reader opens the file only when it is a regular file, but a local
      * process can swap a FIFO in after that check, and opening a FIFO blocks until something writes to it. The run
-     * then ends in WX-TIMEOUT instead of never ending, and the blocked thread cannot keep the JVM alive.
-     * Package-private so a test can open a FIFO the way the swap would.
+     * then ends in WX-TIMEOUT instead of never ending, and the blocked thread cannot keep the JVM alive. The hint is
+     * {@code hints.notRead()}. Package-private so a test can open a FIFO the way the swap would.
      */
-    static Sbom readInRepository(Path root, Path sbom, Duration budget, BiFunction<Path, Path, Sbom> reader) {
+    static Sbom readInRepository(Path root, Path sbom, Duration budget, SbomHints hints,
+                                 BiFunction<Path, Path, Sbom> reader) {
         FutureTask<Sbom> read = new FutureTask<>(() -> reader.apply(root, sbom));
         Thread.ofPlatform().daemon().name("witnyx-sbom").start(read);
         try {
@@ -116,12 +122,12 @@ public final class CheckRun {
             read.cancel(true);
             long seconds = budget.toSeconds();
             throw new WitnyxException(ErrorCode.TIMEOUT, sbom + " could not be read within "
-                    + (seconds == 1 ? "1 second" : seconds + " seconds") + ".", FOUND_HINT, false, e);
+                    + (seconds == 1 ? "1 second" : seconds + " seconds") + ".", hints.notRead(), false, e);
         } catch (InterruptedException e) {
             read.cancel(true);
             Thread.currentThread().interrupt();
             throw new WitnyxException(ErrorCode.SBOM_PARSE, "Could not read " + sbom + ": interrupted.",
-                    FOUND_HINT, false, e);
+                    hints.notRead(), false, e);
         } catch (ExecutionException e) {
             Throwable cause = e.getCause();
             if (cause instanceof RuntimeException runtime) {

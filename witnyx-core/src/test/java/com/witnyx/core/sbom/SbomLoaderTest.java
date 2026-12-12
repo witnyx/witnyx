@@ -3,6 +3,7 @@ package com.witnyx.core.sbom;
 import com.witnyx.core.error.ErrorCode;
 import com.witnyx.core.error.WitnyxException;
 import com.witnyx.core.testing.TestResources;
+import com.witnyx.core.testing.TestSbomHints;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
@@ -262,6 +263,25 @@ class SbomLoaderTest {
                     assertThat(e.hint()).isEqualTo("Witnyx reads at most " + (size - 1) + " bytes of an SBOM it "
                             + "finds itself. Pass the SBOM's path, or - to read it from standard input.");
                 });
+    }
+
+    /** Issue #9: the caller words the hint for a found SBOM that is not read, as an MCP tool does. */
+    @Test
+    void theCallerWordsTheHintsForAnSbomThatIsNotRead() throws IOException {
+        Path file = TestResources.copyTo("/sboms/cyclonedx-1.6-minimal.json", dir, "bom.json");
+        long size = Files.size(file);
+        Path folder = Files.createDirectories(dir.resolve("folder.cdx.json"));
+        SbomLoader tool = new SbomLoader(size - 1, TestSbomHints.TOOL);
+
+        assertThatThrownBy(() -> tool.loadFromRepository(dir, file)).isInstanceOfSatisfying(WitnyxException.class,
+                e -> assertThat(e.hint()).isEqualTo("At most " + (size - 1) + " bytes."));
+        assertThatThrownBy(() -> tool.loadFromRepository(dir, folder)).isInstanceOfSatisfying(WitnyxException.class,
+                e -> {
+                    assertThat(e.getMessage()).isEqualTo(folder + " is not a regular file, so it was not read.");
+                    assertThat(e.hint()).isEqualTo("Only a regular file.");
+                });
+        assertThat(SbomHints.COMMAND_LINE.notRead()).isEqualTo("A found SBOM is read only when it is a regular file "
+                + "inside the repository. Pass the SBOM's path, or - to read it from standard input.");
     }
 
     @Test
