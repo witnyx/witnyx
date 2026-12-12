@@ -95,7 +95,7 @@ Every upload the key's hourly limit lets through counts against the hour, even i
 Two notes on the service as built:
 
 - The container's limits are 51 MiB for one part, 60 MiB for the whole body and 72 KiB for the form fields (parts without a file name) together.
-- After an early 401, 429 or 415, the container reads at most 2 MiB of the unread body and closes the connection. A client sending a larger SBOM may then see the connection close instead of the JSON answer.
+- After an early 401, 429 or 415, the container reads at most 2 MiB of the unread body and closes the connection. A client sending a larger SBOM may then see the connection close instead of the JSON answer. The container sends `100 Continue` only when the service starts to read the body (`continueResponseTiming=onRead`), so a client that sends `Expect: 100-continue` and waits, as `witnyx upload` does, gets that answer before it sends any of the body.
 
 ### What the service does with an upload
 
@@ -112,7 +112,7 @@ The service records what was uploaded and when. That record does not make a prod
 
 ## What `witnyx upload` sends
 
-One `POST` per attempt, at most three attempts (see "Retries"), to `/api/v1/deploys` at the server's address (`--api-url`, else `WITNYX_API_URL`). The request is HTTP/1.1, and its headers are `Authorization: Bearer <key>`, `Content-Type: multipart/form-data; boundary=witnyx-<32 hex>`, `Accept: application/json` and `User-Agent: witnyx/<version> (+https://witnyx.dev)`, plus the `Host` and `Content-Length` that the JDK adds. Redirects are never followed, because a redirect would carry the key.
+One `POST` per attempt, at most three attempts (see "Retries"), to `/api/v1/deploys` at the server's address (`--api-url`, else `WITNYX_API_URL`). The request is HTTP/1.1, and its headers are `Authorization: Bearer <key>`, `Content-Type: multipart/form-data; boundary=witnyx-<32 hex>`, `Accept: application/json` and `User-Agent: witnyx/<version> (+https://witnyx.dev)`, plus the `Host` and `Content-Length` that the JDK adds, and `Expect: 100-Continue`, as the JDK writes it. The body follows the service's `100 Continue`. An answer that comes instead, such as a 401 or a 429, is the attempt's answer, and no byte of the body is sent. Without any answer within 5 seconds, the JDK sends the body anyway, so a server or proxy that ignores the expectation costs each attempt those 5 seconds. Redirects are never followed, because a redirect would carry the key.
 
 The body holds these parts, in this order:
 
@@ -219,7 +219,7 @@ Every failure has a reason. The reason decides how a failure is remembered:
 The `--timeout` budget (default 120 seconds) starts before the checks above and covers the lock on the remembered failures, every attempt, every wait and the answer. At most three attempts are made, and an attempt is repeated only when the service cannot have recorded the upload:
 
 - No connection could be made. The waits are 1 second, then 2 seconds.
-- The connection failed before the whole upload was handed over. The same waits. When at least 2 MiB of the upload had been handed over before the connection closed, the hint adds that the service closes the connection like this when it refuses the key or the hourly limit before reading a large upload.
+- The connection failed before the whole upload was handed over. The same waits. When at least 2 MiB of the upload had been handed over before the connection closed, the hint adds that the service closes the connection like this when it refuses the key or the hourly limit before reading a large upload. With `Expect: 100-continue` the service answers such a refusal before the body is sent, so this is left for a proxy that sends `100 Continue` itself, and for a service that did not answer within the JDK's 5 seconds.
 - A 429. The wait is the `Retry-After` header, from 0 to 60 seconds, or 5 seconds without a usable one. A `Retry-After` above 60 ends the attempts.
 - A 500 whose answer is the contract's error with the code `internal`: the service says it recorded nothing. Waits of 1 second, then 2 seconds.
 

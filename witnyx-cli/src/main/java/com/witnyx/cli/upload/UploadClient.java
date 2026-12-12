@@ -241,6 +241,10 @@ public final class UploadClient implements AutoCloseable {
                 .header("Content-Type", body.contentType())
                 .header("Accept", "application/json")
                 .header("User-Agent", userAgent)
+                // Expect: 100-continue (ruling 7, "A connection that closes early"): the service sends 100 Continue
+                // only when it reads the body, so a refused key or the hourly limit is answered before any of it is
+                // sent. The JDK waits 5 seconds for that answer, then sends the body anyway.
+                .expectContinue(true)
                 .POST(publisher)
                 .build();
         CappedAnswer answer = new CappedAnswer();

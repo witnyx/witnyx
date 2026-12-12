@@ -51,6 +51,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -323,8 +324,11 @@ class UploadClientTest {
         StubHttpServer.Recorded request = server.requests().getFirst();
         assertThat(request.method()).isEqualTo("POST");
         assertThat(request.path()).isEqualTo("/api/v1/deploys");
-        assertThat(request.headers())
-                .containsOnlyKeys("Accept", "Authorization", "Content-length", "Content-type", "Host", "User-agent");
+        assertThat(request.headers()).containsOnlyKeys("Accept", "Authorization", "Content-length", "Content-type",
+                "Expect", "Host", "User-agent");
+        // The JDK writes the expectation as 100-Continue; its value is case-insensitive (RFC 9110, section 10.1.1).
+        assertThat(request.headers().get("Expect")).singleElement()
+                .satisfies(value -> assertThat(value).isEqualToIgnoringCase("100-continue"));
         assertThat(request.headers().get("Authorization")).containsExactly("Bearer " + KEY);
         assertThat(request.headers().get("Content-type")).containsExactly(body.contentType());
         assertThat(request.headers().get("Accept")).containsExactly("application/json");
@@ -634,8 +638,9 @@ class UploadClientTest {
         try (RawHttpServer raw = RawHttpServer.start(RawHttpServer::drainThenReset)) {
             URI to = UploadClient.endpoint(raw.baseUri());
             String host = "127.0.0.1:" + to.getPort();
-            // The server reads 2 MiB, so at least that much was handed over. 32 MiB is far more than the 2 MiB read
-            // and the socket buffers can hold, so the client is still sending when the server resets the connection.
+            // The server sends 100 Continue at once, as a proxy in front of the service may, then reads 2 MiB, so at
+            // least that much was handed over. 32 MiB is far more than the 2 MiB read and the socket buffers can hold,
+            // so the client is still sending when the server resets the connection.
             MultipartBody body = body(new byte[32 * 1024 * 1024]);
 
             UploadFailure failure = notRecorded(send(to, KEY, body, fiveMinutes()), 3);
@@ -647,6 +652,66 @@ class UploadClientTest {
                     "Check that this machine can reach " + host + ". The service closes the connection like this"
                             + " when it refuses the key or the hourly limit before reading a large upload; check"
                             + " WITNYX_API_KEY.", true, null, null, null));
+        }
+    }
+
+    static Stream<Arguments> earlyRefusals() {
+        return Stream.of(
+                Arguments.of(401, "unauthorized", "the API key is unknown or revoked", "WWW-Authenticate: Bearer",
+                        Reason.REJECTED),
+                // A Retry-After above 60 ends the attempts, so there is one.
+                Arguments.of(429, "rate_limited", "this API key has reached its uploads for the last hour",
+                        "Retry-After: 1800", Reason.RATE_LIMITED));
+    }
+
+    @ParameterizedTest
+    @MethodSource("earlyRefusals")
+    void aLargeUploadThatTheServiceRefusesBeforeReadingItGetsTheAnswerAndSendsNoBody(int status, String code,
+                                                                                     String message, String header,
+                                                                                     Reason reason)
+            throws IOException {
+        String json = error(code, message, null);
+        String answer = "HTTP/1.1 " + status + " Refused\r\n" + header + "\r\nContent-Type: application/json\r\n"
+                + "Content-Length: " + json.length() + "\r\nConnection: close\r\n\r\n" + json;
+        AtomicLong bodyRead = new AtomicLong();
+        try (RawHttpServer raw = RawHttpServer.startOnRead(RawHttpServer.refuseEarly(answer, bodyRead))) {
+            URI to = UploadClient.endpoint(raw.baseUri());
+            String host = "127.0.0.1:" + to.getPort();
+            // 32 MiB: without the expectation, the client is still sending when the service resets the connection
+            // after 2 MiB, and whether it reads the answer before the reset is a race. On loopback it usually wins;
+            // over a network the reset can drop the answer, and the refusal is a network failure. With it, no byte
+            // of the body is sent, so there is no race.
+            MultipartBody body = body(new byte[32 * 1024 * 1024]);
+
+            UploadFailure failure = notRecorded(send(to, KEY, body, fiveMinutes()), 1);
+
+            assertThat(raw.connections()).isEqualTo(1);
+            assertThat(waits).isEmpty();
+            assertThat(failure.reason()).isEqualTo(reason);
+            assertThat(failure.code()).isEqualTo(ErrorCode.UPLOAD);
+            assertThat(failure.message()).isEqualTo(host + " answered HTTP " + status + " (" + code + ": " + message
+                    + ").");
+            assertThat(failure.httpStatus()).isEqualTo(status);
+            assertThat(failure.serviceCode()).isEqualTo(code);
+            assertThat(raw.heads()).singleElement().satisfies(head ->
+                    assertThat(head.toLowerCase(Locale.ROOT)).contains("\r\nexpect: 100-continue\r\n"));
+            assertThat(bodyRead).hasValue(0);
+        }
+    }
+
+    @Test
+    void aServerThatIgnoresTheExpectationGetsTheBodyAfterTheJdksWait() throws IOException {
+        try (RawHttpServer raw = RawHttpServer.startOnRead(RawHttpServer::createdAfterBody)) {
+            URI to = UploadClient.endpoint(raw.baseUri());
+            long started = System.nanoTime();
+
+            Outcome outcome = send(to, KEY, body(SBOM), fiveMinutes());
+
+            // The JDK waits 5 seconds for an answer to the expectation, then sends the body anyway.
+            Duration took = Duration.ofNanos(System.nanoTime() - started);
+            assertThat(outcome).isEqualTo(new Recorded(null, 1));
+            assertThat(took).isBetween(Duration.ofSeconds(4), Duration.ofSeconds(60));
+            assertThat(waits).isEmpty();
         }
     }
 
