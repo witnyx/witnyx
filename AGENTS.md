@@ -45,7 +45,7 @@ In agent mode:
 ### Reading the report
 
 - `schema` names the document: `https://witnyx.dev/schemas/report/v1.json` or `https://witnyx.dev/schemas/error/v1.json`. An error document has `error.code`, `error.message`, `error.hint` and `error.retryable`.
-- `result.status` is `pass`, `fail` or `incomplete`. `result.complete` is false when a required source, OSV or CISA KEV, was not checked: it failed, `--offline` skipped OSV, or no component has a package URL with a version. No component then counts as checked. A `fail` can be incomplete too. Never describe an incomplete check as passing.
+- `result.status` is `pass`, `fail` or `incomplete`. `result.complete` is false when a required source (OSV and CISA KEV, and endoflife.date when `eol` is a `--fail-on` rule) was not checked: it failed, `--offline` skipped OSV, or no component has a package URL with a version. No component then counts as checked. A `fail` can be incomplete too. Never describe an incomplete check as passing.
 - `sbom.notChecked` counts the components that were not looked up. A component without a package URL with a version counts there, but on its own it leaves the check complete. `sbom.withoutPackageUrl` names those components; it is left out when there are none. When `sbom.notChecked` is above 0, tell the user how many components were not checked, and name the ones in `sbom.withoutPackageUrl`.
 - `result.triggeredBy` lists the rules that failed the build.
 - Every finding has a `fix` (what to change; `fix.files` names the manifest files when Witnyx found them) and a `docsUrl`. `nextActions` lists the steps in order.

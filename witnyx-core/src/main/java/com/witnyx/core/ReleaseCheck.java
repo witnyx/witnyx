@@ -316,17 +316,23 @@ public final class ReleaseCheck {
         }
     }
 
+    /**
+     * endoflife.date is optional, unless {@code eol} is among the --fail-on rules (issue #7): that rule cannot be
+     * evaluated without the data, so the source is then required, and the run is incomplete when it fails.
+     */
     private Sourced<EolCatalog> loadEol(CheckOptions options, Instant now, Deadline deadline) {
         if (eol == null) {
             return Sourced.notConfigured();
         }
+        boolean required = options.failOn().stream().anyMatch(rule -> rule.kind() == FailOnRule.Kind.EOL);
         try {
             EolCatalog catalog = eol.load(options.offline(), deadline);
-            return Sourced.answered(catalog, cachedStatus("endoflife-date", false, catalog.fromCache(),
+            return Sourced.answered(catalog, cachedStatus("endoflife-date", required, catalog.fromCache(),
                     catalog.fetchedAt(), catalog.fallbackReason(), now));
         } catch (FeedException e) {
-            return Sourced.failed(DataSourceStatus.optional("endoflife-date", "error", null,
-                    e.getMessage() + "; end-of-life check skipped"));
+            DataSourceStatus status = new DataSourceStatus("endoflife-date", "error", null,
+                    e.getMessage() + "; end-of-life check skipped", required);
+            return required ? Sourced.incomplete(status) : Sourced.failed(status);
         }
     }
 

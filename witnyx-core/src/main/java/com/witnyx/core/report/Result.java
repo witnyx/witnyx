@@ -7,7 +7,8 @@ import java.util.List;
 /**
  * The outcome of a run (spec §8.2, §10.3). {@code status} is "fail" when a --fail-on rule triggered, else "incomplete"
  * when the run is not complete, else "pass" (Plan 3A ruling 2). {@code complete} is false when a required data source
- * (OSV or CISA KEV) was not checked, so no component was; components without a versioned package URL count only in
+ * (OSV or CISA KEV, and endoflife.date when {@code eol} is a --fail-on rule, issue #7) was not checked, so no
+ * component was; components without a versioned package URL count only in
  * {@link SbomInfo#notChecked()} and leave it true. {@code complete} and {@code exitCode} keep their own meaning: a failed
  * run can also be incomplete.
  */

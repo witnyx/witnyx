@@ -4,8 +4,9 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 
 /**
  * One data source's state in a run. {@code status} is "ok", "cached", "error" or "skipped". A {@code required}
- * source (OSV and CISA KEV) makes the run incomplete when it fails; any other source only adds a note (spec §14,
- * Plan 3A ruling 4). A blank message is stored as null.
+ * source (OSV and CISA KEV, and endoflife.date when {@code eol} is a --fail-on rule, issue #7) makes the run
+ * incomplete when it fails; any other source only adds a note (spec §14, Plan 3A ruling 4). A blank message is stored
+ * as null.
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record DataSourceStatus(String name, String status, Long ageHours, String message, boolean required) {

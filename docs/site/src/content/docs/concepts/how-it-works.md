@@ -70,7 +70,7 @@ witnyx version
 
 ## Complete and incomplete checks
 
-A check is complete when both required sources answered: OSV and CISA KEV. Without them, Witnyx cannot tell whether a component has an actively exploited vulnerability, so when either one fails, no component counts as checked:
+A check is complete when its required sources answered: OSV and CISA KEV, and endoflife.date when `eol` is a `--fail-on` rule. Without OSV and CISA KEV, Witnyx cannot tell whether a component has an actively exploited vulnerability, and without end-of-life data it cannot evaluate the `eol` rule. So when a required source fails, no component counts as checked:
 
 - `result.complete` is `false`, and `sbom.notChecked` equals the number of components;
 - `result.status` is `incomplete`, unless a `--fail-on` rule triggered, which makes it `fail`: a check can fail and be incomplete at once;
@@ -78,7 +78,7 @@ A check is complete when both required sources answered: OSV and CISA KEV. Witho
 
 OSV fails when it cannot be reached within `--timeout` or answers with an error, and with `--offline` it is skipped. CISA KEV fails the same way when the cache has no usable copy either. OSV is also skipped, and the check incomplete, when no component has a package URL with a version. Components without a versioned package URL count as not checked, but on their own they do not make the check incomplete.
 
-An optional source (ENISA, endoflife.date, `security.txt`) that fails adds a note and leaves the check complete. A `--fail-on` rule that needs it, such as `eol` without end-of-life data, is then not evaluated.
+An optional source (ENISA, `security.txt`, and endoflife.date without the `eol` rule) that fails adds a note and leaves the check complete.
 
 OSV has no offline copy, so a check with `--offline` is always incomplete. Here is one in a folder with an empty cache. The notes on `enisa-euvd` and `endoflife-date` come from optional sources, which do not make it incomplete:
 

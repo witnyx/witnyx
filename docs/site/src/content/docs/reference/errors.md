@@ -240,7 +240,7 @@ The message starts with `endoflife-date was not updated:` and says why.
 - The `--timeout` budget ran out.
 
 `check` never prints this code.
-When it cannot load the data, it reports the failed source in the report instead: a note, and the end-of-life check skipped.
+When it cannot load the data, it reports the failed source in the report instead, and skips the end-of-life check: with a note, or, when `eol` is a `--fail-on` rule, as an incomplete check.
 
 ### How to fix it
 
