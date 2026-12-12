@@ -44,7 +44,9 @@ import java.util.regex.Pattern;
  * {@code cancel(true)} when that runs out, as core's {@code HttpTransport} does. There is no cap per request, so a
  * 50 MiB SBOM on a slow line can finish within {@code --timeout}. At most {@link #MAX_ATTEMPTS} attempts are made,
  * and only when the service cannot have recorded the upload: no connection, a connection that failed before the whole
- * body was handed over, a 429, or the contract's own 500 {@code internal}. Every wait must fit before the deadline.
+ * body was handed over, a 429, or the contract's own 500 {@code internal}. A secure connection that did not come up is
+ * not retried: an untrusted certificate or a server that does not speak TLS fails the same way again. Every wait must
+ * fit before the deadline.
  *
  * <p>It owns its {@link HttpClient}: {@link #close()} closes it, so its selector thread and any connection left after
  * a cancelled attempt end with the run, not with the JVM. The command uses it in try-with-resources.
@@ -309,8 +311,9 @@ public final class UploadClient implements AutoCloseable {
         }
         if (handedOver < length) {
             // The service cannot have recorded a body it did not get whole.
-            if (handedOver == 0 && tls(cause)) {
-                return Attempt.failed(secureConnectionFailed(host), backoff(number));
+            SSLException tls = handedOver == 0 ? tls(cause) : null;
+            if (tls != null) {
+                return Attempt.failed(secureConnectionFailed(host, tls), null);
             }
             return Attempt.failed(closedEarly(host, handedOver), backoff(number));
         }
@@ -332,22 +335,26 @@ public final class UploadClient implements AutoCloseable {
 
     /**
      * The failure of a secure connection that did not come up, before any byte of the body was handed over: the server
-     * does not speak TLS, or its certificate is not one that this machine trusts for its name.
+     * does not speak TLS, or its certificate is not one that this machine trusts for its name. It is {@code tls}, not
+     * {@code network}, and running again unchanged fails the same way. The message names the class of {@code cause},
+     * such as {@code javax.net.ssl.SSLHandshakeException}, but not its text, which can be long and comes from the
+     * peer's certificate.
      */
-    static UploadFailure secureConnectionFailed(String host) {
-        return network("Could not make a secure connection to " + host + ".", "Check that " + host
-                + " speaks https, with a valid certificate for its name from an authority that this machine trusts.");
+    static UploadFailure secureConnectionFailed(String host, SSLException cause) {
+        return new UploadFailure(Reason.TLS, ErrorCode.UPLOAD, "Could not make a secure connection to " + host + " ("
+                + cause.getClass().getName() + ").", "Check that " + host + " speaks https, with a valid certificate"
+                + " for its name from an authority that this machine trusts.", false, null, null, null);
     }
 
-    /** Whether an {@link SSLException} is anywhere in the chain of causes. */
-    private static boolean tls(Throwable cause) {
+    /** The first {@link SSLException} in the chain of causes, or null when there is none. */
+    private static SSLException tls(Throwable cause) {
         Throwable t = cause;
         for (int links = 0; t != null && links < 32; links++, t = t.getCause()) {
-            if (t instanceof SSLException) {
-                return true;
+            if (t instanceof SSLException ssl) {
+                return ssl;
             }
         }
-        return false;
+        return null;
     }
 
     /** 1 second after the first attempt, 2 seconds after the second. */

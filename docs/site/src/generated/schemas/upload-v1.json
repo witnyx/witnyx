@@ -90,8 +90,8 @@
       "required": ["reason", "code", "message", "retryable"],
       "properties": {
         "reason": {
-          "description": "no_server: neither --api-url nor WITNYX_API_URL gives a server address. no_key: WITNYX_API_KEY is not set. bad_input: the key, --env, --event, --timeout or the server's address was refused. sbom: the SBOM is missing, too large or could not be read. network: the connection failed. timeout: the --timeout budget ran out. rate_limited: the key used up its uploads for the hour (HTTP 429). rejected: the service refused the upload with another 4xx answer. http_status: any other answer but 201, such as a 5xx. internal: a fault in witnyx.",
-          "enum": ["no_server", "no_key", "bad_input", "sbom", "network", "timeout", "rate_limited", "rejected", "http_status", "internal"]
+          "description": "no_server: neither --api-url nor WITNYX_API_URL gives a server address. no_key: WITNYX_API_KEY is not set. bad_input: the key, --env, --event, --timeout or the server's address was refused. sbom: the SBOM is missing, too large or could not be read. network: the connection failed. tls: the secure connection could not be made, before any of the upload was sent; it is not retried. timeout: the --timeout budget ran out. rate_limited: the key used up its uploads for the hour (HTTP 429). rejected: the service refused the upload with another 4xx answer. http_status: any other answer but 201, such as a 5xx. internal: a fault in witnyx.",
+          "enum": ["no_server", "no_key", "bad_input", "sbom", "network", "tls", "timeout", "rate_limited", "rejected", "http_status", "internal"]
         },
         "code": {
           "description": "The error code: WX-CONFIG for no_server, no_key and bad_input, WX-CONFIG or a WX-SBOM code for sbom, WX-UPLOAD for what the network or the service did, and WX-INTERNAL for internal.",
@@ -118,7 +118,7 @@
           "then": { "properties": { "code": { "enum": ["WX-CONFIG", "WX-SBOM-NOT-FOUND", "WX-SBOM-PARSE", "WX-SBOM-UNSUPPORTED", "WX-SBOM-EMPTY"] } } }
         },
         {
-          "if": { "properties": { "reason": { "enum": ["network", "timeout", "rate_limited", "rejected", "http_status"] } } },
+          "if": { "properties": { "reason": { "enum": ["network", "tls", "timeout", "rate_limited", "rejected", "http_status"] } } },
           "then": { "properties": { "code": { "const": "WX-UPLOAD" } } }
         },
         {

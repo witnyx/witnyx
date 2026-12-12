@@ -17,6 +17,8 @@ public record UploadFailure(Reason reason, ErrorCode code, String message, Strin
         BAD_INPUT("bad_input", null),
         SBOM("sbom", GapReason.OTHER),
         NETWORK("network", GapReason.NETWORK),
+        /** The secure connection did not come up: not a network failure, and the contract has no gap name for it. */
+        TLS("tls", GapReason.OTHER),
         TIMEOUT("timeout", GapReason.TIMEOUT),
         RATE_LIMITED("rate_limited", GapReason.RATE_LIMITED),
         REJECTED("rejected", GapReason.REJECTED),

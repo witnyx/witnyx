@@ -44,7 +44,7 @@ class UploadFailureTest {
     @Test
     void theReasonsAreTheUploadDocumentsInItsOrder() {
         assertThat(Arrays.stream(UploadFailure.Reason.values()).map(UploadFailure.Reason::wire))
-                .containsExactly("no_server", "no_key", "bad_input", "sbom", "network", "timeout",
+                .containsExactly("no_server", "no_key", "bad_input", "sbom", "network", "tls", "timeout",
                         "rate_limited", "rejected", "http_status", "internal");
     }
 
@@ -55,6 +55,7 @@ class UploadFailureTest {
             "BAD_INPUT,    bad_input,    ",
             "SBOM,         sbom,         other",
             "NETWORK,      network,      network",
+            "TLS,          tls,          other",
             "TIMEOUT,      timeout,      timeout",
             "RATE_LIMITED, rate_limited, rate_limited",
             "REJECTED,     rejected,     rejected",

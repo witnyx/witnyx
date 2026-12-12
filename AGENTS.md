@@ -140,7 +140,7 @@ witnyx upload --agent --sbom "bom.json" --report "witnyx-report.json" --env "pro
 In agent mode, standard output carries the upload document; `witnyx schema upload` prints its schema.
 
 - `status` is `uploaded` or `not_uploaded`. When it is `uploaded`, `receipt` holds the server's `deploy` ID and its evidence entry (`evidenceSeq`, `evidenceHash`). `receipt` is left out when the server's answer could not be read; the upload still counts as recorded.
-- When it is `not_uploaded`, `failure.reason` says why: `no_server`, `no_key`, `bad_input`, `sbom`, `network`, `timeout`, `rate_limited`, `rejected`, `http_status` or `internal`. `failure.message` and `failure.hint` say what happened and what to do, and `failure.retryable` whether running again unchanged may succeed.
+- When it is `not_uploaded`, `failure.reason` says why: `no_server`, `no_key`, `bad_input`, `sbom`, `network`, `tls`, `timeout`, `rate_limited`, `rejected`, `http_status` or `internal`. `failure.message` and `failure.hint` say what happened and what to do, and `failure.retryable` whether running again unchanged may succeed.
 - `failureRemembered` says whether the failure was remembered in the cache folder, to be reported with the next upload that succeeds.
 - `reportLeftOut` says why a `--report` was not sent. The SBOM went without it, and that is not a failure.
 - `notes` lists what else the user should know. When the upload was not recorded, the last note says whether and where the failure is remembered. Tell the user the notes.
