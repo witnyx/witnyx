@@ -7,6 +7,7 @@ import com.witnyx.cli.mcp.ReportCache;
 import com.witnyx.core.agent.AgentNotes;
 import com.witnyx.core.report.RegulatoryNote;
 import com.witnyx.core.report.Schemas;
+import com.witnyx.core.sbom.SbomLoader;
 import com.witnyx.core.testing.SchemaAssert;
 import com.witnyx.core.testing.TestResources;
 import org.junit.jupiter.api.AfterEach;
@@ -16,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -230,6 +232,10 @@ class McpCheckToolsTest {
         cases.put(arguments("timeoutSeconds", 1.5), timeout);
         cases.put(arguments("timeoutSeconds", 601), timeout); // audit 2026-12-02: an agent cannot hold the server
         cases.put(arguments("timeoutSeconds", Integer.MAX_VALUE), timeout);
+        cases.put(arguments("timeoutSeconds", 10_000_000_000L), timeout);
+        cases.put(arguments("timeoutSeconds", -120), timeout);
+        cases.put(arguments("timeoutSeconds", 600.5), timeout);
+        cases.put(arguments("timeoutSeconds", "120"), timeout);
 
         for (Map.Entry<Map<String, Object>, String> c : cases.entrySet()) {
             JsonNode error = error(client.call("check_sbom", c.getKey()));
@@ -246,6 +252,69 @@ class McpCheckToolsTest {
         assertThat(extra.path("hint").asText()).isEqualTo("Its arguments are id, sbom and repoDir.");
         assertThat(numericId.path("message").asText()).isEqualTo("id must be a string.");
         assertThat(cli.server().requests()).isEmpty();
+    }
+
+    /**
+     * Issue #9: timeoutSeconds takes any JSON integer from 1 to 600. JSON Schema counts 120.0 and 1.2E+2 as integers,
+     * and a client may write them so.
+     */
+    @Test
+    void timeoutSecondsIsAnyJsonIntegerFromOneTo600() throws IOException {
+        sbom();
+        client.initialize("test-client");
+
+        for (Object seconds : List.of(1, 600, 120L, 120.0, new BigDecimal("1.2E+2"))) {
+            JsonNode result = client.call("check_sbom", arguments("sbom", "bom.json", "offline", true,
+                    "timeoutSeconds", seconds));
+
+            assertThat(result.path("isError").asBoolean()).as("timeoutSeconds %s: %s", seconds, result).isFalse();
+        }
+    }
+
+    /**
+     * Issue #9: for a tool, - is a file name, not standard input. No hint offers it; each names the sbom argument,
+     * and the not-found hint still says how to make an SBOM.
+     */
+    @Test
+    void aToolsHintsNameTheSbomArgumentAndNeverStandardInput() throws IOException {
+        client.initialize("test-client");
+        String inTheArgument = " in the sbom argument, relative to the folder the server was started for.";
+
+        JsonNode checkNone = error(client.call("check_sbom", Map.of()));
+        JsonNode explainNone = error(client.call("explain_finding", arguments("id", LOG4SHELL)));
+        Path folder = Files.createDirectories(root.resolve("folder.cdx.json"));
+        JsonNode notRead = error(client.call("check_sbom", arguments("sbom", "folder.cdx.json")));
+        Files.delete(folder);
+        Files.writeString(root.resolve("app.cdx.json"), "{}");
+        Files.writeString(root.resolve("lib.cdx.json"), "{}");
+        JsonNode several = error(client.call("check_sbom", Map.of()));
+
+        assertThat(checkNone.path("code").asText()).isEqualTo("WX-SBOM-NOT-FOUND");
+        assertThat(checkNone.path("hint").asText())
+                .isEqualTo("Give the SBOM's path" + inTheArgument + " " + SbomLoader.GENERATE_HINT);
+        assertThat(explainNone.path("hint").asText()).isEqualTo(checkNone.path("hint").asText());
+        assertThat(notRead.path("message").asText()).isEqualTo(folder + " is not a regular file, so it was not read.");
+        assertThat(notRead.path("hint").asText()).isEqualTo("An MCP tool reads an SBOM only when it is a regular "
+                + "file inside the repository. Give the path of one in the sbom argument.");
+        assertThat(several.path("code").asText()).isEqualTo("WX-SBOM-AMBIGUOUS");
+        assertThat(several.path("hint").asText()).isEqualTo("Give the path of the SBOM to check" + inTheArgument);
+        assertThat(List.of(checkNone, explainNone, notRead, several)).extracting(e -> e.path("hint").asText())
+                .allSatisfy(hint -> assertThat(hint).doesNotContain("standard input").doesNotContain(" - "));
+        assertThat(cli.server().requests()).isEmpty();
+    }
+
+    /** Issue #9: a finding without a component, such as a missing SECURITY.md, gets its next actions too. */
+    @Test
+    void explainFindingGivesTheNextActionsOfAFindingWithoutAComponent() throws IOException {
+        sbom();
+        client.initialize("test-client");
+
+        JsonNode explained = document(client.call("explain_finding", arguments("id", "disclosure:security-md")));
+
+        assertThat(explained.path("findings")).hasSize(1);
+        assertThat(explained.path("findings").path(0).path("nextActions")).extracting(JsonNode::asText)
+                .containsExactly("Add SECURITY.md with a security contact (email address or URL); witnyx init "
+                        + "creates a template");
     }
 
     @Test

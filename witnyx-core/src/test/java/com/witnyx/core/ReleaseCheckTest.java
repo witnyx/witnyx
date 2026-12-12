@@ -131,6 +131,9 @@ class ReleaseCheckTest {
         assertThat(report.regulatoryNote()).isNotNull();
         assertThat(report.nextActions())
                 .containsExactly("Upgrade org.apache.logging.log4j:log4j-core to 2.15.0 (CVE-2021-44228)");
+        // Issue #9: each next action is linked to the findings it is about, for explain_finding.
+        assertThat(report.nextActionsAbout(only(report, "CVE-2021-44228")))
+                .containsExactly("Upgrade org.apache.logging.log4j:log4j-core to 2.15.0 (CVE-2021-44228)");
         assertThat(report.dataSources()).extracting(DataSourceStatus::name, DataSourceStatus::status)
                 .containsExactly(org.assertj.core.groups.Tuple.tuple("osv", "ok"),
                         org.assertj.core.groups.Tuple.tuple("cisa-kev", "ok"));
@@ -697,6 +700,13 @@ class ReleaseCheckTest {
         assertThat(report.result().triggeredBy()).containsExactly("high");
     }
 
+    /** The report's one finding with {@code id}. */
+    private static Finding only(Report report, String id) {
+        List<Finding> found = report.findings().stream().filter(f -> f.id().equals(id)).toList();
+        assertThat(found).as("findings with id %s", id).hasSize(1);
+        return found.getFirst();
+    }
+
     /** Findings other than SBOM quality, which every run of the fixture SBOMs produces since Task 7. */
     private static List<Finding> withoutQuality(Report report) {
         return report.findings().stream().filter(f -> f.kind() != FindingKind.QUALITY).toList();
@@ -764,6 +774,12 @@ class ReleaseCheckTest {
                 "Upgrade org.apache.logging.log4j:log4j-core to 2.15.0 (CVE-2021-44228)",
                 "Raise SBOM completeness to at least 80%: Component creator, Filename, Dependencies");
         assertThat(atScore.nextActions()).noneMatch(action -> action.startsWith("Raise SBOM completeness"));
+        // Issue #9: the step is about each field the SBOM leaves short, and only about those.
+        assertThat(below.findings()).filteredOn(f -> f.details().containsKey("field")).isNotEmpty()
+                .allSatisfy(f -> assertThat(below.nextActionsAbout(f)).containsExactly(
+                        "Raise SBOM completeness to at least 80%: Component creator, Filename, Dependencies"));
+        assertThat(below.nextActionsAbout(only(below, "CVE-2021-44228")))
+                .containsExactly("Upgrade org.apache.logging.log4j:log4j-core to 2.15.0 (CVE-2021-44228)");
     }
 
     @Test
@@ -780,6 +796,10 @@ class ReleaseCheckTest {
         assertThat(report.quality().score()).isLessThan(100);
         assertThat(report.result().triggeredBy()).containsExactly("quality:100");
         assertThat(report.nextActions()).containsExactly(ReleaseCheck.EU_MINIMUM_ACTION);
+        assertThat(report.nextActionsAbout(only(report, "quality:eu-minimum")))
+                .containsExactly(ReleaseCheck.EU_MINIMUM_ACTION);
+        assertThat(report.findings()).filteredOn(f -> f.details().containsKey("field"))
+                .allSatisfy(f -> assertThat(report.nextActionsAbout(f)).isEmpty());
     }
 
     @Test
@@ -1005,6 +1025,10 @@ class ReleaseCheckTest {
         assertThat(report.nextActions()).contains(
                 "Add SECURITY.md with a security contact (email address or URL); witnyx init creates a template",
                 "Publish .well-known/security.txt with Contact and Expires (RFC 9116)");
+        assertThat(report.nextActionsAbout(only(report, "disclosure:security-md"))).containsExactly(
+                "Add SECURITY.md with a security contact (email address or URL); witnyx init creates a template");
+        assertThat(report.nextActionsAbout(only(report, "disclosure:security-txt")))
+                .containsExactly("Publish .well-known/security.txt with Contact and Expires (RFC 9116)");
         assertThat(report.dataSources()).extracting(DataSourceStatus::name).doesNotContain("security-txt");
     }
 
@@ -1726,6 +1750,8 @@ class ReleaseCheckTest {
         assertThat(report.nextActions()).containsExactly(
                 "Remove @angular/core 17.0.0, a known malicious package (MAL-2025-20690), and check the machines "
                         + "that installed it");
+        assertThat(report.nextActionsAbout(only(report, "MAL-2025-20690"))).containsExactlyElementsOf(
+                report.nextActions());
     }
 
     @Test
@@ -1739,6 +1765,9 @@ class ReleaseCheckTest {
         assertThat(report.result().exitCode()).isZero();
         assertThat(report.nextActions()).contains("Review the not-affected assessment of CVE-2021-44228 for "
                 + "org.apache.logging.log4j:log4j-core in config/witnyx.yml: it expires on 2026-12-01");
+        assertThat(report.nextActionsAbout(only(report, "CVE-2021-44228"))).containsExactly("Review the not-affected "
+                + "assessment of CVE-2021-44228 for org.apache.logging.log4j:log4j-core in config/witnyx.yml: it "
+                + "expires on 2026-12-01");
     }
 
     @Test

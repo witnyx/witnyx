@@ -43,6 +43,14 @@ public final class SbomDiscovery {
      *                              them; WX-SBOM-NOT-FOUND when no pattern matches, naming the links it skipped
      */
     public static Path find(Path repoDir) {
+        return find(repoDir, SbomHints.COMMAND_LINE);
+    }
+
+    /**
+     * Like {@link #find(Path)}, with the caller's hints (issue #9). An MCP tool's hints name its sbom argument, where
+     * - is a file name.
+     */
+    public static Path find(Path repoDir, SbomHints hints) {
         List<Path> skipped = new ArrayList<>();
         for (String pattern : PATTERNS) {
             List<Path> matches = new ArrayList<>();
@@ -61,7 +69,7 @@ public final class SbomDiscovery {
             if (matches.size() > 1) {
                 throw new WitnyxException(ErrorCode.SBOM_AMBIGUOUS,
                         "Several SBOMs match " + pattern + " in " + where(repoDir) + ": " + join(matches) + ".",
-                        "Pass the path of the SBOM to check, or - to read it from standard input.", false);
+                        hints.several(), false);
             }
             if (matches.size() == 1) {
                 return matches.getFirst();
@@ -71,8 +79,8 @@ public final class SbomDiscovery {
         if (!skipped.isEmpty()) {
             message += " Symbolic links are never used, so these were skipped: " + join(skipped) + ".";
         }
-        throw new WitnyxException(ErrorCode.SBOM_NOT_FOUND, message,
-                "Pass the SBOM's path, or - to read it from standard input. " + SbomLoader.GENERATE_HINT, false);
+        throw new WitnyxException(ErrorCode.SBOM_NOT_FOUND, message, hints.none() + " " + SbomLoader.GENERATE_HINT,
+                false);
     }
 
     /** How messages name {@code repoDir}: "the current directory" for {@code .}. */

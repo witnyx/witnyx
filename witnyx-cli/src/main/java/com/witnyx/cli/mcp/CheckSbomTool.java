@@ -14,6 +14,7 @@ import com.witnyx.core.report.Report;
 import io.modelcontextprotocol.server.McpSyncServerExchange;
 import io.modelcontextprotocol.spec.McpSchema;
 
+import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -131,7 +132,7 @@ final class CheckSbomTool implements McpTool {
         // No --security-md-url and no --support-until: an agent never sets either (Plan X6, decision 8).
         CheckRun.Loaded loaded = CheckRun.load(new CheckRequest(target.source(), target.repoDir(), null, failOn, null,
                 null, null, null, null, false, offline, timeout, context.cacheDir(), context.feeds(), caller),
-                found -> sbom.set(ReportCache.FileStamp.of(found)));
+                ToolSbomHints.HINTS, found -> sbom.set(ReportCache.FileStamp.of(found)));
         Report report = loaded.run(context.clock());
         context.cache().put(Path.of(loaded.sbomName()), target.repoDir(), generation,
                 new ReportCache.Basis(sbom.get(), config), report);
@@ -219,18 +220,30 @@ final class CheckSbomTool implements McpTool {
     /**
      * A whole number of seconds from 1 to {@link #MAX_TIMEOUT_SECONDS}; {@code fallback} when it is left out or null.
      * The maximum keeps an agent from holding a check open for days (audit 2026-12-02); the operator's own --timeout
-     * has none.
+     * has none. Any JSON integer counts, as JSON Schema counts it (issue #9): the JSON parser gives an Integer, a Long
+     * or a BigInteger by size, and a Double or a BigDecimal for 120.0 or 1.2E+2.
      */
     private static Duration seconds(Map<String, Object> arguments, String name, Duration fallback) {
         Object value = arguments.get(name);
         if (value == null) {
             return fallback;
         }
-        if (value instanceof Integer seconds && seconds >= 1 && seconds <= MAX_TIMEOUT_SECONDS) {
-            return Duration.ofSeconds(seconds);
+        BigDecimal seconds = value instanceof Number number ? decimal(number) : null;
+        if (seconds != null && seconds.stripTrailingZeros().scale() <= 0 && seconds.compareTo(BigDecimal.ONE) >= 0
+                && seconds.compareTo(BigDecimal.valueOf(MAX_TIMEOUT_SECONDS)) <= 0) {
+            return Duration.ofSeconds(seconds.longValueExact());
         }
         throw invalid(name + " must be a whole number of seconds from 1 to " + MAX_TIMEOUT_SECONDS + ".",
                 "For example 120, or leave " + name + " out to use the server's --timeout.");
+    }
+
+    /** {@code number} exactly, from its decimal text; null for NaN or an infinity, which are not JSON numbers. */
+    private static BigDecimal decimal(Number number) {
+        try {
+            return new BigDecimal(number.toString());
+        } catch (NumberFormatException e) {
+            return null;
+        }
     }
 
     /** A wrong argument: WX-CONFIG, a tool error, never a protocol error (ruling 8). */

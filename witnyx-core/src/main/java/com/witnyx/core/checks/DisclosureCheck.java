@@ -43,8 +43,10 @@ public final class DisclosureCheck implements Check {
             We will confirm that we received your report and keep you informed until it is fixed.
             """;
 
-    private static final String SECURITY_MD = "disclosure:security-md";
-    private static final String SECURITY_TXT = "disclosure:security-txt";
+    /** The ID of the SECURITY.md finding. */
+    public static final String SECURITY_MD = "disclosure:security-md";
+    /** The ID of the security.txt finding. */
+    public static final String SECURITY_TXT = "disclosure:security-txt";
     // Every quantifier over file text is bounded and possessive, so no line of a 64 KiB SECURITY.md can make a
     // pattern slow (each start scans at most a few thousand characters, and never backtracks).
     private static final Pattern WEB = Pattern.compile("(?i)https?://[^\\s<>()\\[\\]\"']{1,2000}+");

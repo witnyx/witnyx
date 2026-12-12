@@ -17,6 +17,7 @@ import java.nio.file.StandardOpenOption;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
+import java.util.Objects;
 import java.util.Set;
 
 /** Reads an SBOM file, detects its format and returns the format-independent model. */
@@ -34,14 +35,28 @@ public final class SbomLoader {
 
     private final ObjectMapper mapper = new ObjectMapper();
     private final long maxFoundBytes;
+    private final SbomHints hints;
 
     public SbomLoader() {
-        this(MAX_FOUND_BYTES);
+        this(SbomHints.COMMAND_LINE);
+    }
+
+    /**
+     * With the caller's hints for an SBOM in the repository that is not read (issue #9). An MCP tool's hints never
+     * offer - for standard input.
+     */
+    public SbomLoader(SbomHints hints) {
+        this(MAX_FOUND_BYTES, hints);
     }
 
     /** With another limit for found SBOMs, so a test need not write 256 MiB. */
     SbomLoader(long maxFoundBytes) {
+        this(maxFoundBytes, SbomHints.COMMAND_LINE);
+    }
+
+    SbomLoader(long maxFoundBytes, SbomHints hints) {
         this.maxFoundBytes = maxFoundBytes;
+        this.hints = Objects.requireNonNull(hints, "hints");
     }
 
     public Sbom load(Path path) {
@@ -92,8 +107,7 @@ public final class SbomLoader {
         }
         if (bytes.length > maxFoundBytes) {
             throw new WitnyxException(ErrorCode.SBOM_PARSE, file + " is larger than " + size(maxFoundBytes)
-                    + ", so it was not read.", "Witnyx reads at most " + size(maxFoundBytes) + " of an SBOM it finds "
-                    + "itself. Pass the SBOM's path, or - to read it from standard input.", false);
+                    + ", so it was not read.", hints.tooLarge(size(maxFoundBytes)), false);
         }
         return load(bytes, file.toString());
     }
@@ -169,10 +183,9 @@ public final class SbomLoader {
     }
 
     /** A found SBOM that is not read. The message names the path only, never anything read from the file. */
-    private static WitnyxException notRead(Path file, String why) {
+    private WitnyxException notRead(Path file, String why) {
         return new WitnyxException(ErrorCode.SBOM_NOT_FOUND, file + " " + why + ", so it was not read.",
-                "A found SBOM is read only when it is a regular file inside the repository. Pass the SBOM's path, "
-                        + "or - to read it from standard input.", false);
+                hints.notRead(), false);
     }
 
     private static Sbom requireComponents(Sbom sbom, String sourceName) {

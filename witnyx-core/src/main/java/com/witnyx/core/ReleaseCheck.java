@@ -67,8 +67,10 @@ import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -224,6 +226,12 @@ public final class ReleaseCheck {
                 countWithStatus(findings, FindingStatus.PENDING_REVIEW));
         DisclosureResult disclosureResult = disclosure == null ? null : DisclosureCheck.result(disclosure, now);
         SupportPeriod supportPeriod = eolCheck.supportPeriod(context);
+        NextActions actions = new NextActions();
+        addFindingActions(actions, malicious, activeExploited, quality,
+                failedQualityRule(options.failOn(), triggered), reported);
+        addDisclosureActions(actions, disclosureResult, reported);
+        addAssessmentActions(actions, findings, options.config());
+        addSupportPeriodAction(actions, context.supportUntil(), now, options.config());
         return new Report(
                 Report.SCHEMA,
                 new ToolInfo("witnyx", WitnyxVersion.get()),
@@ -238,13 +246,12 @@ public final class ReleaseCheck {
                 disclosureResult,
                 reported,
                 coverage.sources,
-                appendSupportPeriodAction(appendAssessmentActions(appendDisclosureActions(nextActions(malicious,
-                        activeExploited, quality, failedQualityRule(options.failOn(), triggered)), disclosureResult),
-                        findings, options.config()), context.supportUntil(), now, options.config()),
+                actions.steps,
                 activeExploited.isEmpty() ? null : RegulatoryNote.standard(),
                 // The four fixed notes in every report for an agent, none otherwise (spec §12.3, ruling 6).
                 options.caller().isAgent() ? AgentNotes.STANDARD : List.of(),
-                supportPeriod);
+                supportPeriod,
+                actions.byFinding);
     }
 
     /**
@@ -383,34 +390,64 @@ public final class ReleaseCheck {
     }
 
     /**
+     * The report's next actions in order, and the findings each is about (issue #9): explain_finding gives a finding
+     * the steps linked to it, and so never matches a step by the words in it.
+     */
+    private static final class NextActions {
+
+        private final List<String> steps = new ArrayList<>();
+        private final Map<Report.FindingKey, List<String>> byFinding = new LinkedHashMap<>();
+
+        /** Adds {@code step} once, about each of {@code findings}; a step already there gains the findings. */
+        void add(String step, Collection<Finding> findings) {
+            if (!steps.contains(step)) {
+                steps.add(step);
+            }
+            for (Finding finding : findings) {
+                List<String> linked = byFinding.computeIfAbsent(Report.FindingKey.of(finding),
+                        key -> new ArrayList<>());
+                if (!linked.contains(step)) {
+                    linked.add(step);
+                }
+            }
+        }
+    }
+
+    /** The findings in {@code findings} with {@code id}. */
+    private static List<Finding> withId(List<Finding> findings, String id) {
+        return findings.stream().filter(f -> f.id().equals(id)).toList();
+    }
+
+    /**
      * @param failedQuality the quality rule that failed the build; null when none did. A failed EU legal minimum
      *                      already has its own step, so the completeness step is added only when that passed.
+     * @param reported      the findings the report keeps, which the quality steps are about
      */
-    private static List<String> nextActions(List<Finding> malicious, List<Finding> activeExploited,
-                                            QualityResult quality, FailOnRule failedQuality) {
+    private static void addFindingActions(NextActions actions, List<Finding> malicious, List<Finding> activeExploited,
+                                          QualityResult quality, FailOnRule failedQuality, List<Finding> reported) {
         // Known malicious packages first: removing them comes before any upgrade (Plan N1).
-        List<String> actions = new ArrayList<>(malicious.stream()
-                .map(f -> "Remove " + f.component().name()
-                        + (f.component().version() == null ? "" : " " + f.component().version())
-                        + ", a known malicious package (" + f.id() + "), and check the machines that installed it")
-                .distinct()
-                .toList());
-        actions.addAll(activeExploited.stream()
-                .map(f -> f.fix() != null && f.fix().to() != null
-                        ? "Upgrade " + f.component().name() + " to " + f.fix().to() + inFiles(f.fix()) + " (" + f.id() + ")"
-                        : "Find a fixed version of " + f.component().name() + " for " + f.id())
-                .distinct()
-                .toList());
+        for (Finding f : malicious) {
+            actions.add("Remove " + f.component().name()
+                    + (f.component().version() == null ? "" : " " + f.component().version())
+                    + ", a known malicious package (" + f.id() + "), and check the machines that installed it",
+                    List.of(f));
+        }
+        for (Finding f : activeExploited) {
+            actions.add(f.fix() != null && f.fix().to() != null
+                    ? "Upgrade " + f.component().name() + " to " + f.fix().to() + inFiles(f.fix()) + " (" + f.id() + ")"
+                    : "Find a fixed version of " + f.component().name() + " for " + f.id(), List.of(f));
+        }
         if (quality != null && !quality.euMinimumPass()) {
-            actions.add(EU_MINIMUM_ACTION);
+            actions.add(EU_MINIMUM_ACTION, withId(reported, QualityCheck.EU_MINIMUM));
         } else if (quality != null && failedQuality != null) {
             String gaps = quality.biggestGaps().stream()
                     .map(id -> quality.field(id).map(FieldCoverage::label).orElse(id))
                     .collect(Collectors.joining(", "));
+            // About every field the SBOM leaves short: each lowers the score that failed the build.
             actions.add("Raise SBOM completeness to at least " + failedQuality.minimum() + "%"
-                    + (gaps.isEmpty() ? "" : ": " + gaps));
+                    + (gaps.isEmpty() ? "" : ": " + gaps), reported.stream().filter(QualityCheck::isFieldFinding)
+                    .toList());
         }
-        return actions;
     }
 
     /** The quality rule among those that failed the build; null when none did. */
@@ -602,17 +639,13 @@ public final class ReleaseCheck {
      * (Plan N1): once it expires, the finding counts again and can fail the build. Names the config file the
      * assessment came from.
      */
-    private static List<String> appendAssessmentActions(List<String> actions, List<Finding> findings,
-                                                        WitnyxConfig config) {
+    private static void addAssessmentActions(NextActions actions, List<Finding> findings, WitnyxConfig config) {
         String file = config.source() != null ? config.source() : ConfigLoader.DEFAULT_FILE;
-        List<String> out = new ArrayList<>(actions);
         findings.stream()
                 .filter(f -> f.details().get(NotAffectedPolicy.EXPIRING) != null && f.component() != null)
-                .map(f -> "Review the not-affected assessment of " + f.id() + " for " + f.component().name() + " in "
-                        + file + ": it expires on " + f.details().get(NotAffectedPolicy.EXPIRING))
-                .distinct()
-                .forEach(out::add);
-        return out;
+                .forEach(f -> actions.add("Review the not-affected assessment of " + f.id() + " for "
+                        + f.component().name() + " in " + file + ": it expires on "
+                        + f.details().get(NotAffectedPolicy.EXPIRING), List.of(f)));
     }
 
     /** The declared end of the product's support period, from --support-until or product.supportUntil (Plan X6). */
@@ -624,41 +657,43 @@ public final class ReleaseCheck {
      * One step when the declared support period has already ended (Plan X6). The date is the manufacturer's, never
      * refused: the comparison runs as declared, and the step asks a person to check it.
      */
-    private static List<String> appendSupportPeriodAction(List<String> actions, SupportUntil until, Instant now,
-                                                          WitnyxConfig config) {
+    private static void addSupportPeriodAction(NextActions actions, SupportUntil until, Instant now,
+                                               WitnyxConfig config) {
         if (until == null || !until.hasEnded(LocalDate.ofInstant(now, ZoneOffset.UTC))) {
-            return actions;
+            return;
         }
         String file = config.source() != null ? config.source() : ConfigLoader.DEFAULT_FILE;
-        List<String> out = new ArrayList<>(actions);
-        out.add("Check the end of the support period, " + until.text() + " (--support-until or product.supportUntil in "
-                + file + "): that date has passed");
-        return out;
+        // About the product, not about a finding.
+        actions.add("Check the end of the support period, " + until.text() + " (--support-until or "
+                + "product.supportUntil in " + file + "): that date has passed", List.of());
     }
 
-    private static List<String> appendDisclosureActions(List<String> actions, DisclosureResult r) {
+    /** The disclosure steps, each about the disclosure finding the report keeps for its file. */
+    private static void addDisclosureActions(NextActions actions, DisclosureResult r, List<Finding> reported) {
         if (r == null) {
-            return actions;
+            return;
         }
-        List<String> out = new ArrayList<>(actions);
+        List<Finding> md = withId(reported, DisclosureCheck.SECURITY_MD);
         switch (r.securityMd()) {
-            case "missing" -> out.add("Add SECURITY.md with a security contact (email address or URL)"
-                    + "; witnyx init creates a template");
-            case "no-contact" -> out.add("Add a security contact (email address or URL) to " + r.securityMdPath());
+            case "missing" -> actions.add("Add SECURITY.md with a security contact (email address or URL)"
+                    + "; witnyx init creates a template", md);
+            case "no-contact" -> actions.add("Add a security contact (email address or URL) to "
+                    + r.securityMdPath(), md);
             default -> {
             }
         }
+        List<Finding> txt = withId(reported, DisclosureCheck.SECURITY_TXT);
         switch (r.securityTxt()) {
-            case "missing" -> out.add("Publish .well-known/security.txt with Contact and Expires (RFC 9116)");
-            case "invalid" -> out.add("Fix security.txt (" + r.securityTxtSource()
-                    + ") so it has a Contact and exactly one Expires (RFC 9116)");
-            case "expired" -> out.add("Set a new Expires date in security.txt (" + r.securityTxtSource() + ")");
-            case "expiring" -> out.add("Renew Expires in security.txt (" + r.securityTxtSource() + ") before "
-                    + r.securityTxtExpires().substring(0, 10));
+            case "missing" -> actions.add("Publish .well-known/security.txt with Contact and Expires (RFC 9116)", txt);
+            case "invalid" -> actions.add("Fix security.txt (" + r.securityTxtSource()
+                    + ") so it has a Contact and exactly one Expires (RFC 9116)", txt);
+            case "expired" -> actions.add("Set a new Expires date in security.txt (" + r.securityTxtSource() + ")",
+                    txt);
+            case "expiring" -> actions.add("Renew Expires in security.txt (" + r.securityTxtSource() + ") before "
+                    + r.securityTxtExpires().substring(0, 10), txt);
             default -> {
             }
         }
-        return out;
     }
 
     /**

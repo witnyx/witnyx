@@ -175,7 +175,7 @@ witnyx upload --help --format json
 witnyx cache update --help --format json
 ```
 
-When `check` cannot tell which SBOM to use, its hint reads: "Pass the path of the SBOM to check, or - to read it from standard input."
+When `check` cannot tell which SBOM to use, its hint reads: "Pass the path of the SBOM to check, or - to read it from standard input." Through an MCP tool, the hint names the tool's `sbom` argument instead: there `-` is a file name, not standard input.
 
 ### MCP server
 
@@ -209,8 +209,8 @@ Every tool returns one text item that holds a JSON document. A wrong argument is
 
 | Tool | Arguments | Result |
 |---|---|---|
-| `check_sbom` | All optional: `sbom` (a path; without it, the SBOM is found in `repoDir` as `check` finds it), `repoDir`, `failOn` (as `--fail-on`), `offline`, `timeoutSeconds` | The report. `result.exitCode` means what the exit code of `check` means; a triggered rule is not a tool error. |
-| `explain_finding` | `id` (required), `sbom`, `repoDir` | `id`, as given, and `findings`: every finding with that ID, in any letter case (one CVE can affect several components), each with an explanation of its kind, its `fix`, its `docsUrl` and the next actions that name its component. Also the report's `agentNotes`, and its `regulatoryNote` when a match is actively exploited. It uses the report of this session's last `check_sbom` call for the same SBOM and folder, and runs the check when there is none or when `propose_not_affected` has changed that folder's `.witnyx.yml` since. An unknown ID is a tool error. |
+| `check_sbom` | All optional: `sbom` (a path; without it, the SBOM is found in `repoDir` as `check` finds it), `repoDir`, `failOn` (as `--fail-on`), `offline`, `timeoutSeconds` (a whole number from 1 to 600) | The report. `result.exitCode` means what the exit code of `check` means; a triggered rule is not a tool error. |
+| `explain_finding` | `id` (required), `sbom`, `repoDir` | `id`, as given, and `findings`: every finding with that ID, in any letter case (one CVE can affect several components), each with an explanation of its kind, its `fix`, its `docsUrl` and the report's next actions about that finding, a quality or disclosure finding's included. Also the report's `agentNotes`, and its `regulatoryNote` when a match is actively exploited. It uses the report of this session's last `check_sbom` call for the same SBOM and folder, and runs the check when there is none or when `propose_not_affected` has changed that folder's `.witnyx.yml` since. An unknown ID is a tool error. |
 | `propose_not_affected` | Required: `id`, `component`, `justification`, `expires`, `assessedBy`. Optional: `note`, `repoDir` | Adds one pending entry to `.witnyx.yml`, and returns the entry, `"written": true`, the file, a unified diff and `nextActions`, which asks you to have the user review the entry. |
 | `get_report_schema` | `name`: `report` (the default), `error`, `config`, `init`, `help`, `upload`, `diff` or `vex` | That JSON Schema. |
 

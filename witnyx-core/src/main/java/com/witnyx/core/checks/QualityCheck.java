@@ -22,6 +22,10 @@ import java.util.Map;
 public final class QualityCheck implements Check {
 
     public static final String DOCS_URL = DocsUrls.finding(FindingKind.QUALITY);
+    /** The ID of the finding that the SBOM does not meet the EU legal minimum. */
+    public static final String EU_MINIMUM = "quality:eu-minimum";
+    /** The detail that names the field a field finding is about. */
+    private static final String FIELD = "field";
 
     static final String EU_MINIMUM_HINT = "Generate the SBOM after the build so it names the product "
             + "(CycloneDX metadata.component, SPDX documentDescribes) and lists the product's direct dependencies.";
@@ -52,7 +56,7 @@ public final class QualityCheck implements Check {
             details.put("reason", quality.euMinimumReason());
             details.put("hint", EU_MINIMUM_HINT);
             details.put("note", QualityResult.LEGAL_NOTE);
-            findings.add(finding("quality:eu-minimum", Severity.MEDIUM, details));
+            findings.add(finding(EU_MINIMUM, Severity.MEDIUM, details));
         }
         for (String id : SBOM_LEVEL_FIELDS) {
             quality.field(id).filter(f -> f.filled() == 0).ifPresent(f -> findings.add(fieldFinding(quality, f)));
@@ -72,11 +76,16 @@ public final class QualityCheck implements Check {
     /** The field's finding. Its hint is the recognised generator's hint for the field, else the generic one. */
     private Finding fieldFinding(QualityResult quality, FieldCoverage field) {
         Map<String, Object> details = new LinkedHashMap<>();
-        details.put("field", field.label());
+        details.put(FIELD, field.label());
         details.put("filled", field.filled());
         details.put("expected", field.expected());
         details.put("hint", quality.generatorHint(field.id()).orElseGet(() -> profile.field(field.id()).hint()));
         return finding("quality:" + field.id(), Severity.LOW, details);
+    }
+
+    /** Whether {@code finding} is about one field the SBOM leaves short, such as quality:dependencies. */
+    public static boolean isFieldFinding(Finding finding) {
+        return finding.kind() == FindingKind.QUALITY && finding.details().containsKey(FIELD);
     }
 
     private static Finding finding(String id, Severity severity, Map<String, Object> details) {
