@@ -83,6 +83,7 @@ To make a PDF, open the file in a browser and print it to PDF; the page has prin
 The JSON report is for programs and AI coding agents: `--output json=witnyx-report.json`, or standard output in agent mode, where it is ASCII only.
 The [report schema](/reference/schemas/report) describes every field.
 `result.status` is `pass`, `fail` or `incomplete`, `result.exitCode` is the exit code, and each finding has a `fix` and a `docsUrl`, the page that explains its kind.
+The files in a `fix` are relative to `repoDir`, the `--repo-dir` folder as given; `sbom.path` is relative to the folder the check ran in.
 
 <Code code={jsonFailing} lang="json" title="JSON report" />
 
@@ -94,4 +95,8 @@ Each rule's `helpUri` is the page that explains its kind, such as `https://docs.
 
 <Code code={sarifFailing} lang="json" title="SARIF report" />
 
-Upload a SARIF report only from a check that ran in the repository's root folder with the default `--repo-dir`. The locations of the files to fix are relative to `--repo-dir` and the SBOM's location to the working folder, and code scanning reads both from the repository root. The GitHub Action always runs this way.
+Every relative location in a SARIF report starts from the folder the check ran in: the SBOM's location as given, and each file to fix with `--repo-dir` in front.
+The report names that base `%SRCROOT%` in `originalUriBaseIds`, without the folder's absolute path, which would show the names of your folders.
+Code scanning reads relative locations from the repository root, so upload a SARIF report only from a check that ran in the repository's root folder.
+`--repo-dir` can then name a project in a subfolder, and its files keep their place.
+The GitHub Action always runs in the root.

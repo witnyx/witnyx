@@ -15,18 +15,21 @@ import java.util.Objects;
 /**
  * The versioned report contract (spec §10.3). {@code checkedAt} is an ISO-8601 UTC instant. {@code quality} is null
  * (and left out of the JSON) when the SBOM's quality was not assessed; {@code disclosure} is null when no repository
- * was checked; {@code supportPeriod} is null when no support period was declared (Plan X6).
+ * was checked; {@code supportPeriod} is null when no support period was declared (Plan X6). {@code repoDir} is the
+ * repository folder as given, which {@code fix.files} are relative to, or null when no repository was checked (issue
+ * #8).
  * {@code nextActionsByFinding} says which findings each next action is about, for {@link #nextActionsAbout}; it is
  * not part of the JSON, whose {@code nextActions} stay plain steps (issue #9).
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
-@JsonPropertyOrder({"schema", "tool", "checkedAt", "caller", "product", "sbom", "result", "summary", "supportPeriod",
+@JsonPropertyOrder({"schema", "tool", "checkedAt", "caller", "product", "sbom", "repoDir", "result", "summary",
+        "supportPeriod",
         "quality", "disclosure", "findings", "dataSources", "nextActions", "regulatoryNote", "agentNotes"})
 public record Report(String schema, ToolInfo tool, String checkedAt, Caller caller, ProductInfo product, SbomInfo sbom,
                      Result result, Summary summary, QualityResult quality, DisclosureResult disclosure,
                      List<Finding> findings, List<DataSourceStatus> dataSources, List<String> nextActions,
                      RegulatoryNote regulatoryNote, List<String> agentNotes, SupportPeriod supportPeriod,
-                     @JsonIgnore Map<FindingKey, List<String>> nextActionsByFinding) {
+                     String repoDir, @JsonIgnore Map<FindingKey, List<String>> nextActionsByFinding) {
 
     public static final String SCHEMA = "https://witnyx.dev/schemas/report/v1.json";
 
@@ -42,13 +45,13 @@ public record Report(String schema, ToolInfo tool, String checkedAt, Caller call
         nextActionsByFinding = Collections.unmodifiableMap(linked);
     }
 
-    /** A report whose next actions are linked to no finding: writer tests and older callers. */
+    /** A report with no repository folder whose next actions are linked to no finding: writer tests. */
     public Report(String schema, ToolInfo tool, String checkedAt, Caller caller, ProductInfo product, SbomInfo sbom,
                   Result result, Summary summary, QualityResult quality, DisclosureResult disclosure,
                   List<Finding> findings, List<DataSourceStatus> dataSources, List<String> nextActions,
                   RegulatoryNote regulatoryNote, List<String> agentNotes, SupportPeriod supportPeriod) {
         this(schema, tool, checkedAt, caller, product, sbom, result, summary, quality, disclosure, findings,
-                dataSources, nextActions, regulatoryNote, agentNotes, supportPeriod, Map.of());
+                dataSources, nextActions, regulatoryNote, agentNotes, supportPeriod, null, Map.of());
     }
 
     /**

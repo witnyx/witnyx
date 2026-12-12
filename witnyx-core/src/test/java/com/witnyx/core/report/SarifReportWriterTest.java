@@ -263,6 +263,93 @@ class SarifReportWriterTest {
         assertThat(SarifReportWriter.artifactUri("/ci/bjørn/bom.json")).isEqualTo("file:///ci/bj%C3%B8rn/bom.json");
     }
 
+    /**
+     * Issue #8: every relative location starts from one base, the folder the check ran in, which the run declares in
+     * originalUriBaseIds (SARIF 2.1.0 section 3.14.14). Its absolute URI is left out (NOTE 1 there): it would name the
+     * user's folders and differ from machine to machine.
+     */
+    @Test
+    void everyRelativeLocationNamesTheOneBaseTheRunDeclares() throws Exception {
+        Report report = SampleReports.withDisclosureGaps();
+
+        JsonNode bases = run(report).path("originalUriBaseIds");
+        assertThat(bases.properties()).extracting(Map.Entry::getKey).containsExactly(SarifReportWriter.BASE);
+        assertThat(bases.path(SarifReportWriter.BASE).has("uri")).isFalse();
+        assertThat(bases.path(SarifReportWriter.BASE).has("uriBaseId")).isFalse();
+        assertThat(bases.path(SarifReportWriter.BASE).path("description").path("text").asText())
+                .isEqualTo("The folder witnyx check ran in. The SBOM's location and the repository files' "
+                        + "locations are relative to it; the GitHub Action runs in the repository root.");
+        List<JsonNode> locations = results(report).stream()
+                .flatMap(r -> Stream.concat(StreamSupport.stream(r.path("locations").spliterator(), false),
+                        StreamSupport.stream(r.path("relatedLocations").spliterator(), false)))
+                .toList();
+        assertThat(locations).extracting(SarifReportWriterTest::uri).contains("bom.json", ".well-known/security.txt");
+        assertThat(locations).allSatisfy(location -> assertThat(location.path("physicalLocation")
+                .path("artifactLocation").path("uriBaseId").asText()).isEqualTo(SarifReportWriter.BASE));
+    }
+
+    /**
+     * Issue #8: fix.files are relative to --repo-dir and the SBOM's path to the folder the check ran in. With
+     * --repo-dir services/api, a manifest's location starts with the folder, so it resolves to that project's pom.xml,
+     * not the root's, from the same base as the SBOM.
+     */
+    @Test
+    void aFileInTheRepositoryStartsFromTheSameBaseAsTheSbom() throws Exception {
+        Report base = SampleReports.failing();
+        Finding f = base.findings().getFirst();
+        Finding withFiles = new Finding(f.id(), f.kind(), f.severity(), f.status(), f.component(), f.details(),
+                new Fix("upgrade", "2.15.0", List.of("pom.xml", "app/pom.xml")), f.docsUrl());
+        Report report = SampleReports.withRepoDir(withSbomPath(SampleReports.withFindings(base, List.of(withFiles)),
+                "services/api/target/bom.json"), "services/api");
+
+        JsonNode result = results(report).getFirst();
+
+        assertThat(result.path("locations")).extracting(SarifReportWriterTest::uri)
+                .containsExactly("services/api/pom.xml");
+        assertThat(result.path("relatedLocations")).extracting(SarifReportWriterTest::uri)
+                .containsExactly("services/api/app/pom.xml", "services/api/target/bom.json");
+        assertThat(result.path("locations").path(0).path("physicalLocation").path("artifactLocation")
+                .path("uriBaseId").asText()).isEqualTo(SarifReportWriter.BASE);
+    }
+
+    @Test
+    void theRepositoryFolderIsJoinedFromItsStringAlone() {
+        // The default folder, or none (a library caller), leaves the path as it is.
+        assertThat(SarifReportWriter.inRepository(".", "pom.xml")).isEqualTo("pom.xml");
+        assertThat(SarifReportWriter.inRepository(null, "pom.xml")).isEqualTo("pom.xml");
+        assertThat(SarifReportWriter.inRepository("", "pom.xml")).isEqualTo("pom.xml");
+        assertThat(SarifReportWriter.inRepository("./", "pom.xml")).isEqualTo("pom.xml");
+        // A leading ./ and a trailing separator go; backslashes become slashes, as in artifactUri.
+        assertThat(SarifReportWriter.inRepository("./services/api/", "pom.xml")).isEqualTo("services/api/pom.xml");
+        assertThat(SarifReportWriter.inRepository("services\\api", "app/pom.xml"))
+                .isEqualTo("services/api/app/pom.xml");
+        assertThat(SarifReportWriter.inRepository("..", "pom.xml")).isEqualTo("../pom.xml");
+        // An absolute folder makes an absolute path, which artifactUri writes as a file URI.
+        assertThat(SarifReportWriter.inRepository("/work/acme", "pom.xml")).isEqualTo("/work/acme/pom.xml");
+        assertThat(SarifReportWriter.inRepository("/", "pom.xml")).isEqualTo("/pom.xml");
+        assertThat(SarifReportWriter.inRepository("C:\\work\\acme\\", "pom.xml")).isEqualTo("C:/work/acme/pom.xml");
+    }
+
+    /** SARIF 2.1.0 section 3.4.4: an absolute URI names no base. */
+    @Test
+    void anAbsoluteLocationNamesNoBase() throws Exception {
+        Report base = SampleReports.failing();
+        Finding f = base.findings().getFirst();
+        Finding withFiles = new Finding(f.id(), f.kind(), f.severity(), f.status(), f.component(), f.details(),
+                new Fix("upgrade", "2.15.0", List.of("pom.xml")), f.docsUrl());
+        Report report = SampleReports.withRepoDir(withSbomPath(SampleReports.withFindings(base, List.of(withFiles)),
+                "/work/acme/bom.json"), "C:\\work\\acme");
+
+        JsonNode result = results(report).getFirst();
+
+        JsonNode manifest = result.path("locations").path(0).path("physicalLocation").path("artifactLocation");
+        assertThat(manifest.path("uri").asText()).isEqualTo("file:///C:/work/acme/pom.xml");
+        assertThat(manifest.has("uriBaseId")).isFalse();
+        JsonNode sbom = result.path("relatedLocations").path(0).path("physicalLocation").path("artifactLocation");
+        assertThat(sbom.path("uri").asText()).isEqualTo("file:///work/acme/bom.json");
+        assertThat(sbom.has("uriBaseId")).isFalse();
+    }
+
     @Test
     void aRelativePathUsesForwardSlashesAndPercentEncoding() {
         assertThat(SarifReportWriter.artifactUri("bom.json")).isEqualTo("bom.json");

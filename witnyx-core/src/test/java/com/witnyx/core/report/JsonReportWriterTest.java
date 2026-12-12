@@ -33,6 +33,18 @@ class JsonReportWriterTest {
         assertThat(json.path("regulatoryNote").path("relayVerbatim").asBoolean()).isTrue();
     }
 
+    /** Issue #8: the repository folder, which fix.files are relative to, comes right after the SBOM. */
+    @Test
+    void writesTheRepositoryFolderAfterTheSbomAndLeavesItOutWithoutOne() throws Exception {
+        String text = new JsonReportWriter().write(SampleReports.withRepoDir(SampleReports.failing(), "services/api"));
+
+        assertThat(mapper.readTree(text).path("repoDir").asText()).isEqualTo("services/api");
+        assertThat(text.indexOf("\"sbom\"")).isLessThan(text.indexOf("\"repoDir\""));
+        assertThat(text.indexOf("\"repoDir\"")).isLessThan(text.indexOf("\"result\""));
+        assertThat(mapper.readTree(new JsonReportWriter().write(SampleReports.withRepoDir(SampleReports.failing(),
+                null))).has("repoDir")).isFalse();
+    }
+
     @Test
     void omitsNullFieldsAndKeepsTheFieldOrder() throws Exception {
         String text = new JsonReportWriter().write(SampleReports.passing());

@@ -72,6 +72,13 @@
           "executionSuccessful" : true
         }
       ],
+      "originalUriBaseIds" : {
+        "%SRCROOT%" : {
+          "description" : {
+            "text" : "The folder witnyx check ran in. The SBOM's location and the repository files' locations are relative to it; the GitHub Action runs in the repository root."
+          }
+        }
+      },
       "results" : [
         {
           "ruleId" : "exploited",
@@ -84,7 +91,8 @@
             {
               "physicalLocation" : {
                 "artifactLocation" : {
-                  "uri" : "bom.json"
+                  "uri" : "bom.json",
+                  "uriBaseId" : "%SRCROOT%"
                 },
                 "region" : {
                   "startLine" : 1

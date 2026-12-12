@@ -129,14 +129,18 @@ public final class SampleReports {
         return report(result, notChecked, findings, sources, nextActions, note, new ProductInfo("my-app", "2.4.1"));
     }
 
-    /** Each sample SBOM has three components; nested-lib has no package URL, as in cyclonedx-1.6-minimal.json. */
+    /**
+     * Each sample SBOM has three components; nested-lib has no package URL, as in cyclonedx-1.6-minimal.json. The
+     * repository folder is the default, ".", as in a run of witnyx check (issue #8).
+     */
     private static Report report(Result result, int notChecked, List<Finding> findings, List<DataSourceStatus> sources,
                                  List<String> nextActions, RegulatoryNote note, ProductInfo product) {
         return new Report(Report.SCHEMA, new ToolInfo("witnyx", "0.1.0-test"), "2026-11-14T09:12:03Z",
                 Caller.unknown(), product,
                 new SbomInfo("bom.json", "cyclonedx", "1.6", "ab".repeat(32), 3, notChecked,
                         List.of(new ComponentRef(null, "nested-lib", "1.0.0"))),
-                result, summary(findings, sources), findings, sources, nextActions, note, List.of());
+                result, summary(findings, sources), null, null, findings, sources, nextActions, note, List.of(), null,
+                ".", Map.of());
     }
 
     /**
@@ -587,14 +591,24 @@ public final class SampleReports {
     public static Report withResult(Report base, Result result) {
         return new Report(base.schema(), base.tool(), base.checkedAt(), base.caller(), base.product(), base.sbom(),
                 result, base.summary(), base.quality(), base.disclosure(), base.findings(), base.dataSources(),
-                base.nextActions(), base.regulatoryNote(), base.agentNotes(), base.supportPeriod());
+                base.nextActions(), base.regulatoryNote(), base.agentNotes(), base.supportPeriod(), base.repoDir(),
+                base.nextActionsByFinding());
+    }
+
+    /** {@code base} with another repository folder, or none (issue #8). */
+    public static Report withRepoDir(Report base, String repoDir) {
+        return new Report(base.schema(), base.tool(), base.checkedAt(), base.caller(), base.product(), base.sbom(),
+                base.result(), base.summary(), base.quality(), base.disclosure(), base.findings(), base.dataSources(),
+                base.nextActions(), base.regulatoryNote(), base.agentNotes(), base.supportPeriod(), repoDir,
+                base.nextActionsByFinding());
     }
 
     /** {@code base} with other findings; the summary and next actions stay as they were. */
     public static Report withFindings(Report base, List<Finding> findings) {
         return new Report(base.schema(), base.tool(), base.checkedAt(), base.caller(), base.product(), base.sbom(),
                 base.result(), base.summary(), base.quality(), base.disclosure(), findings, base.dataSources(),
-                base.nextActions(), base.regulatoryNote(), base.agentNotes(), base.supportPeriod());
+                base.nextActions(), base.regulatoryNote(), base.agentNotes(), base.supportPeriod(), base.repoDir(),
+                base.nextActionsByFinding());
     }
 
     /**

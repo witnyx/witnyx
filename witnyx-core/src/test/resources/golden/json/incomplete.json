@@ -24,6 +24,7 @@
       "version" : "1.0.0"
     } ]
   },
+  "repoDir" : ".",
   "result" : {
     "status" : "incomplete",
     "complete" : false,

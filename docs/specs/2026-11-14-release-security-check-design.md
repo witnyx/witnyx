@@ -248,6 +248,8 @@ An incomplete run replaces the headline with "⚠️ **Incomplete:** N component
 
 One rule per finding kind; results located at the SBOM file (and the manifest file when known). Validated against the official SARIF 2.1.0 schema in tests.
 
+One base for locations (2026-12-12, issue #8): every relative location starts from the folder the check ran in, named `%SRCROOT%` in `originalUriBaseIds` without its absolute URI (SARIF §3.14.14 allows leaving it out, which keeps user names and machine paths out of the file). The SBOM path is written as given; each `fix.files` entry gets `repoDir` (§10.3) in front, so a project in a subfolder keeps its own manifest instead of resolving to the root's. An absolute path is a `file:` URI with no base (§3.4.4).
+
 ### 10.3 JSON report (versioned contract)
 
 Published as `https://witnyx.com/schemas/report/v1.json`; the same document is the future upload payload. Breaking changes require `v2`.
@@ -260,6 +262,7 @@ Published as `https://witnyx.com/schemas/report/v1.json`; the same document is t
   "caller": { "type": "agent", "name": "claude-code", "detectedBy": "env:CLAUDECODE" },
   "product": { "name": "my-app", "version": "2.4.1" },
   "sbom": { "path": "bom.json", "format": "cyclonedx", "specVersion": "1.6", "sha256": "…", "componentCount": 412, "notChecked": 9 },
+  "repoDir": ".",
   "result": { "status": "fail", "complete": true, "failOn": ["exploited"], "triggeredBy": ["exploited"], "exitCode": 1 },
   "summary": { "exploited": 1, "eol": 2, "vulnerabilities": { "critical": 3, "high": 7, "medium": 12, "low": 0, "unknown": 1 }, "notAffected": 1, "pendingReview": 0 },
   "supportPeriod": { "until": "2031-12", "compared": 14, "endBefore": 3 },
@@ -281,6 +284,8 @@ Published as `https://witnyx.com/schemas/report/v1.json`; the same document is t
 ```
 
 `supportPeriod` (Plan X6, an optional field added within v1 in 0.6.0) is there only when a support period is declared (§7.2): `until` as written, and `compared` and `endBefore` together, left out when no end-of-life data was loaded.
+
+`repoDir` (issue #8, an optional field added within v1 after 0.6.0) is `--repo-dir` as given, like `sbom.path` relative to the folder the check ran in; `fix.files` are relative to it. It is left out when no repository was checked.
 
 Errors (exit code 2) are also JSON in agent mode or with `--output json`:
 

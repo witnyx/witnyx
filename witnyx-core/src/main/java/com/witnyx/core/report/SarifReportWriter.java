@@ -28,13 +28,24 @@ import static com.witnyx.core.report.TerminalText.safe;
  * Writes the report as SARIF 2.1.0 (spec §10.2; Plan 3A ruling 13), for GitHub code scanning and other SARIF
  * viewers. There is one rule per finding kind and one result per finding the report lists. Message and property
  * strings are outside text and pass through {@link TerminalText#safe}; URIs are percent-encoded and built from the
- * path string alone, so the output never depends on the file system or the operating system. The legal texts go
- * with SARIF too: the regulatory note (spec §7.1, §13.2) and the EU legal minimum footnote (Plan 2B).
+ * path string alone, so the output never depends on the file system or the operating system. Every relative location
+ * starts from one base, {@link #BASE}, the folder the check ran in (issue #8). The legal texts go with SARIF too: the
+ * regulatory note (spec §7.1, §13.2) and the EU legal minimum footnote (Plan 2B).
  */
 public final class SarifReportWriter {
 
     public static final String SARIF_SCHEMA =
             "https://docs.oasis-open.org/sarif/sarif/v2.1.0/errata01/os/schemas/sarif-schema-2.1.0.json";
+    /**
+     * The URI base id of every relative location: the folder the check ran in, which the SBOM path is relative to
+     * and, with --repo-dir in front, every file of the repository (issue #8). SARIF 2.1.0 section 3.4.4 asks a
+     * relative URI to name its base. The name is the one GitHub's SARIF examples use; code scanning reads a relative
+     * location from the repository root whatever its base. The run declares the base without its absolute URI, which
+     * would name the user's folders and differ from machine to machine (section 3.14.14, NOTE 1).
+     */
+    static final String BASE = "%SRCROOT%";
+    private static final String BASE_DESCRIPTION = "The folder witnyx check ran in. The SBOM's location and the "
+            + "repository files' locations are relative to it; the GitHub Action runs in the repository root.";
     /** The key of the one partial fingerprint each result carries. */
     static final String FINGERPRINT = "witnyx/v1";
     /** A Windows drive letter at the start of a path whose backslashes are already slashes, e.g. "C:/". */
@@ -74,11 +85,13 @@ public final class SarifReportWriter {
             notification.putObject("message").put("text", safe(escapeLinks("Incomplete: " + text)));
         }
 
+        run.putObject("originalUriBaseIds").putObject(BASE).putObject("description").put("text", BASE_DESCRIPTION);
+
         ArrayNode results = run.putArray("results");
         String sbomPath = report.sbom() == null ? null : report.sbom().path();
         RegulatoryNote note = report.regulatoryNote();
         for (Finding finding : report.findings()) {
-            results.add(result(finding, sbomPath, note));
+            results.add(result(finding, sbomPath, report.repoDir(), note));
         }
         if (note != null) {
             // Every report with an exploited finding carries the note (spec §7.1, §13.2), SARIF included.
@@ -117,8 +130,11 @@ public final class SarifReportWriter {
         return rule;
     }
 
-    /** @param note the report's regulatory note, or null; an exploited result's message ends with its text */
-    private static ObjectNode result(Finding f, String sbomPath, RegulatoryNote note) {
+    /**
+     * @param repoDir the folder fix.files are relative to, or null
+     * @param note    the report's regulatory note, or null; an exploited result's message ends with its text
+     */
+    private static ObjectNode result(Finding f, String sbomPath, String repoDir, RegulatoryNote note) {
         ObjectNode result = MAPPER.createObjectNode();
         result.put("ruleId", f.kind().id());
         result.put("ruleIndex", f.kind().ordinal());
@@ -128,15 +144,20 @@ public final class SarifReportWriter {
                 : message(f);
         result.putObject("message").put("text", safe(escapeLinks(text)));
 
-        List<String> uris = new ArrayList<>();
+        // Every path relative to the folder the check ran in: the files with --repo-dir in front (issue #8).
+        List<String> paths = new ArrayList<>();
         if (f.fix() != null && !"add-file".equals(f.fix().action())) {
             // A file the fix would create does not exist yet, so it cannot be a location.
-            f.fix().files().forEach(file -> uris.add(artifactUri(file)));
+            f.fix().files().forEach(file -> paths.add(inRepository(repoDir, file)));
         }
         if (sbomPath != null) {
-            String sbom = artifactUri(sbomPath);
-            if (!uris.contains(sbom)) {
-                uris.add(sbom);
+            paths.add(sbomPath);
+        }
+        List<String> uris = new ArrayList<>();
+        for (String path : paths) {
+            String uri = artifactUri(path);
+            if (!uris.contains(uri)) {
+                uris.add(uri);
             }
         }
         if (!uris.isEmpty()) {
@@ -247,10 +268,15 @@ public final class SarifReportWriter {
                 : null;
     }
 
+    /** A location at the first line of {@code uri}; a relative URI names {@link #BASE}, an absolute one no base. */
     private static ObjectNode location(String uri) {
         ObjectNode location = MAPPER.createObjectNode();
         ObjectNode physical = location.putObject("physicalLocation");
-        physical.putObject("artifactLocation").put("uri", uri);
+        ObjectNode artifact = physical.putObject("artifactLocation").put("uri", uri);
+        // artifactUri's fallback leaves an absolute path without the file scheme: that names no base either.
+        if (!uri.startsWith("file:") && !uri.startsWith("/")) {
+            artifact.put("uriBaseId", BASE);
+        }
         physical.putObject("region").put("startLine", 1);
         return location;
     }
@@ -277,6 +303,32 @@ public final class SarifReportWriter {
         } catch (URISyntaxException e) {
             return percentEncoded(slashed);
         }
+    }
+
+    /**
+     * {@code file}, relative to the repository folder {@code repoDir} as fix.files are, as a path relative to the
+     * folder the check ran in (issue #8). Built from the strings alone, like {@link #artifactUri}: backslashes become
+     * {@code /}, and the folder's leading {@code ./} and trailing {@code /} go. The default folder, {@code .}, or none
+     * leaves {@code file} as it is; an absolute folder makes an absolute path.
+     */
+    static String inRepository(String repoDir, String file) {
+        if (repoDir == null) {
+            return file;
+        }
+        String folder = repoDir.replace('\\', '/');
+        while (folder.startsWith("./")) {
+            folder = folder.substring(2);
+        }
+        if (folder.equals(".")) {
+            return file;
+        }
+        while (folder.length() > 1 && folder.endsWith("/")) {
+            folder = folder.substring(0, folder.length() - 1);
+        }
+        if (folder.isEmpty()) {
+            return file;
+        }
+        return folder.endsWith("/") ? folder + file : folder + "/" + file;
     }
 
     /** {@code text} with every UTF-8 byte of a character outside RFC 3986's unreserved set and {@code /} encoded. */
