@@ -45,3 +45,5 @@ For an air-gapped machine, run `witnyx cache update --cache-dir <folder>` where 
 ## Large SBOMs
 
 An SBOM that `check` finds by itself, or that an agent names through `witnyx mcp`, is read only when it is at most 256 MiB. An SBOM path or standard input that the operator gives has no limit, because it may be a pipe whose size is not known in advance, such as `<(syft dir:. -o cyclonedx-json)`. A very large file given that way is read whole into memory.
+
+Every SBOM, however it is given, is read only while it holds at most 16 million values (JSON tokens, or XML elements, attributes, namespace declarations and pieces of text), each of at most 20 million characters. Its tree is built as it is read, so it never holds more: an SBOM of tiny values, such as a JSON array of empty objects, could otherwise need many times its size in memory. Real SBOMs reach the count at about 350 MB of JSON or 270 MB of XML. Refs, attribute names or package URLs that a hostile SBOM makes share one hash code, a package URL with millions of slashes, and an SPDX document that describes many elements all take time in proportion to their size.

@@ -2,10 +2,12 @@ package com.witnyx.core.sbom;
 
 import org.junit.jupiter.api.Test;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 class ProductPartsTest {
 
@@ -46,5 +48,22 @@ class ProductPartsTest {
         List<Component> components = List.of(component("a", null), component(null, null));
 
         assertThat(ProductParts.join(components, List.of())).containsExactlyElementsOf(components);
+    }
+
+    /**
+     * Issue #19: a hash set searches one by one the package URLs that share a hash code, since they cannot be
+     * ordered, so 65,536 components and parts took about half a minute to join.
+     */
+    @Test
+    void packageUrlsThatShareAHashCodeAreComparedInTimeInProportionToThem() {
+        List<String> names = CollidingStrings.of(16);
+        List<String> listed = names.subList(0, names.size() / 2);
+        List<Component> components = listed.stream().map(name -> component(null, "pkg:npm/" + name + "@1")).toList();
+        List<Component> parts = names.stream().map(name -> component(null, "pkg:npm/" + name + "@1")).toList();
+
+        List<Component> all = assertTimeoutPreemptively(Duration.ofSeconds(5),
+                () -> ProductParts.join(components, parts));
+
+        assertThat(all).extracting(c -> c.purl().name()).containsExactlyElementsOf(names);
     }
 }

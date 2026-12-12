@@ -2,8 +2,11 @@ package com.witnyx.core.sbom;
 
 import org.junit.jupiter.api.Test;
 
+import java.time.Duration;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 class PurlTest {
 
@@ -128,5 +131,28 @@ class PurlTest {
         assertThat(Purl.tryParse("maven/g/a@1")).isEmpty();
         assertThat(Purl.tryParse("pkg:maven")).isEmpty();
         assertThatThrownBy(() -> Purl.parse("not-a-purl")).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    /**
+     * Issue #19: the slashes after the scheme were stripped one at a time, copying the rest of the value each time,
+     * so two million of them took about a minute.
+     */
+    @Test
+    void slashesAfterTheSchemeAreSkippedInTimeInProportionToThem() {
+        String raw = "pkg:" + "/".repeat(2_000_000) + "npm/lodash@4.17.21";
+
+        Purl purl = assertTimeoutPreemptively(Duration.ofSeconds(5), () -> Purl.parse(raw));
+
+        assertThat(purl).isEqualTo(Purl.parse("pkg:npm/lodash@4.17.21"));
+    }
+
+    /** Issue #19: the canonical form of a namespace of a million segments, each encoded, is built in one pass. */
+    @Test
+    void theCanonicalFormOfANamespaceOfManySegmentsTakesTimeInProportionToIt() {
+        Purl purl = Purl.parse("pkg:maven/" + "%40/".repeat(1_000_000) + "lib@1");
+
+        String canonical = assertTimeoutPreemptively(Duration.ofSeconds(5), purl::canonical);
+
+        assertThat(canonical).isEqualTo("pkg:maven/" + "%40/".repeat(1_000_000) + "lib@1");
     }
 }

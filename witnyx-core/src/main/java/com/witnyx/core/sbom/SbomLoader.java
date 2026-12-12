@@ -1,5 +1,8 @@
 package com.witnyx.core.sbom;
 
+import com.fasterxml.jackson.core.JsonFactory;
+import com.fasterxml.jackson.core.StreamReadConstraints;
+import com.fasterxml.jackson.core.exc.StreamConstraintsException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.witnyx.core.error.ErrorCode;
@@ -17,6 +20,7 @@ import java.nio.file.StandardOpenOption;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
 
@@ -31,10 +35,25 @@ public final class SbomLoader {
      * a pipe whose size is not known.
      */
     public static final long MAX_FOUND_BYTES = 256L * 1024 * 1024;
+    /**
+     * The most values one SBOM may hold (issue #19): JSON tokens (names, values and brackets), or XML elements,
+     * attributes, namespace declarations and pieces of text. The document's tree is built as it is read, so it never
+     * holds more: a JSON document of empty objects would otherwise need about 33 bytes of memory for each byte read.
+     * Real SBOMs take about 22 bytes for each JSON token and 17 for each XML value, so they reach this at about 350 MB
+     * of JSON or 270 MB of XML, past the limit on a found SBOM.
+     */
+    public static final long MAX_VALUES = 16_000_000;
+    /** The most characters of one value: a JSON string, an XML attribute value, or an element's text (issue #19). */
+    public static final int MAX_VALUE_LENGTH = 20_000_000;
     private static final long MEBIBYTE = 1024L * 1024;
+    private static final String TOO_MANY_HINT = "A real SBOM holds far fewer; check the tool that wrote the file.";
+    private static final String TOO_LONG_HINT =
+            "A real SBOM's values are far shorter; check the tool that wrote the file.";
 
-    private final ObjectMapper mapper = new ObjectMapper();
+    private final ObjectMapper mapper;
     private final long maxFoundBytes;
+    private final long maxValues;
+    private final int maxValueLength;
     private final SbomHints hints;
 
     public SbomLoader() {
@@ -55,8 +74,25 @@ public final class SbomLoader {
     }
 
     SbomLoader(long maxFoundBytes, SbomHints hints) {
+        this(maxFoundBytes, hints, MAX_VALUES, MAX_VALUE_LENGTH);
+    }
+
+    private SbomLoader(long maxFoundBytes, SbomHints hints, long maxValues, int maxValueLength) {
         this.maxFoundBytes = maxFoundBytes;
         this.hints = Objects.requireNonNull(hints, "hints");
+        this.maxValues = maxValues;
+        this.maxValueLength = maxValueLength;
+        this.mapper = new ObjectMapper(JsonFactory.builder()
+                .streamReadConstraints(StreamReadConstraints.builder()
+                        .maxTokenCount(maxValues)
+                        .maxStringLength(maxValueLength)
+                        .build())
+                .build());
+    }
+
+    /** With other limits on an SBOM's values, so a test need not write 16 million of them. */
+    static SbomLoader limitedTo(long maxValues, int maxValueLength) {
+        return new SbomLoader(MAX_FOUND_BYTES, SbomHints.COMMAND_LINE, maxValues, maxValueLength);
     }
 
     public Sbom load(Path path) {
@@ -120,7 +156,8 @@ public final class SbomLoader {
         String sha256 = sha256(bytes);
         // The first byte after the byte order mark and white space, however much white space there is.
         if (bytes[firstContent(bytes)] == '<') {
-            return requireComponents(new CycloneDxXmlReader().read(bytes, sourceName, sha256), sourceName);
+            return requireComponents(new CycloneDxXmlReader(maxValues, maxValueLength).read(bytes, sourceName, sha256),
+                    sourceName);
         }
         JsonNode root = readJson(bytes, sourceName);
         Sbom sbom;
@@ -146,6 +183,18 @@ public final class SbomLoader {
         JsonNode root;
         try {
             root = mapper.readTree(bytes);
+        } catch (StreamConstraintsException e) {
+            // Jackson names the limit only in its message, which holds numbers and never text from the file.
+            String limit = e.getOriginalMessage();
+            if (limit.startsWith("Token count")) {
+                throw tooManyValues(sourceName + " holds more than " + count(maxValues)
+                        + " JSON tokens (names, values and brackets), so it was not read.");
+            }
+            if (limit.startsWith("String value length")) {
+                throw valueTooLong(sourceName, maxValueLength);
+            }
+            throw new WitnyxException(ErrorCode.SBOM_PARSE, JsonFields.notValidJson(sourceName, e),
+                    "Check that the file is a complete CycloneDX or SPDX JSON document.", false, e);
         } catch (IOException e) {
             throw new WitnyxException(ErrorCode.SBOM_PARSE, JsonFields.notValidJson(sourceName, e),
                     "Check that the file is a complete CycloneDX or SPDX JSON document.", false, e);
@@ -170,6 +219,22 @@ public final class SbomLoader {
             i++;
         }
         return i;
+    }
+
+    /** An SBOM of more values than the limit (issue #19), in the words of {@code message}. */
+    static WitnyxException tooManyValues(String message) {
+        return new WitnyxException(ErrorCode.SBOM_PARSE, message, TOO_MANY_HINT, false);
+    }
+
+    /** An SBOM with a value longer than {@code maxValueLength} characters (issue #19). */
+    static WitnyxException valueTooLong(String sourceName, int maxValueLength) {
+        return new WitnyxException(ErrorCode.SBOM_PARSE, sourceName + " holds a value longer than "
+                + count(maxValueLength) + " characters, so it was not read.", TOO_LONG_HINT, false);
+    }
+
+    /** A number with its thousands grouped, as in 16,000,000. */
+    static String count(long n) {
+        return String.format(Locale.ROOT, "%,d", n);
     }
 
     /** {@code bytes} as whole MiB when it is a multiple of one, else in bytes. */

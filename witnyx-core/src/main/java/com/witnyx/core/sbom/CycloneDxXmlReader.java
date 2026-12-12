@@ -24,6 +24,20 @@ public final class CycloneDxXmlReader {
 
     private static final String NAMESPACE_PREFIX = "http://cyclonedx.org/schema/bom/";
 
+    private final long maxValues;
+    private final int maxValueLength;
+
+    /** Reads at most {@link SbomLoader#MAX_VALUES} values of at most {@link SbomLoader#MAX_VALUE_LENGTH} characters. */
+    public CycloneDxXmlReader() {
+        this(SbomLoader.MAX_VALUES, SbomLoader.MAX_VALUE_LENGTH);
+    }
+
+    /** With other limits on the SBOM's values (issue #19). */
+    CycloneDxXmlReader(long maxValues, int maxValueLength) {
+        this.maxValues = maxValues;
+        this.maxValueLength = maxValueLength;
+    }
+
     public Sbom read(byte[] bytes, String sourceName, String sha256) {
         XmlNode root = parse(bytes, sourceName);
         if (!"bom".equals(root.name()) || root.namespace() == null || !root.namespace().startsWith(NAMESPACE_PREFIX)) {
@@ -149,12 +163,18 @@ public final class CycloneDxXmlReader {
         return factory;
     }
 
-    private static XmlNode parse(byte[] bytes, String sourceName) {
+    /**
+     * Builds the document's tree as it reads it, counting its elements, attributes, namespace declarations and pieces
+     * of text, and the characters of each attribute value and of each element's text: past a limit it stops, so the
+     * tree never holds more (issue #19).
+     */
+    private XmlNode parse(byte[] bytes, String sourceName) {
         XMLStreamReader reader = null;
         try {
             reader = factory().createXMLStreamReader(new ByteArrayInputStream(bytes));
             Deque<Builder> open = new ArrayDeque<>();
             XmlNode root = null;
+            long values = 0;
             while (reader.hasNext()) {
                 switch (reader.next()) {
                     case XMLStreamConstants.DTD -> throw new XMLStreamException("DOCTYPE declarations are not allowed");
@@ -167,15 +187,30 @@ public final class CycloneDxXmlReader {
                                     "A CycloneDX SBOM needs far fewer levels; check the tool that wrote the file.",
                                     false);
                         }
+                        values += 1 + reader.getAttributeCount() + reader.getNamespaceCount();
+                        if (values > maxValues) {
+                            throw tooManyValues(sourceName);
+                        }
                         Map<String, String> attributes = new LinkedHashMap<>();
                         for (int i = 0; i < reader.getAttributeCount(); i++) {
-                            attributes.put(reader.getAttributeLocalName(i), reader.getAttributeValue(i));
+                            String value = reader.getAttributeValue(i);
+                            if (value.length() > maxValueLength) {
+                                throw SbomLoader.valueTooLong(sourceName, maxValueLength);
+                            }
+                            attributes.put(reader.getAttributeLocalName(i), value);
                         }
                         open.push(new Builder(reader.getLocalName(), reader.getNamespaceURI(), attributes));
                     }
                     case XMLStreamConstants.CHARACTERS, XMLStreamConstants.CDATA -> {
                         if (!open.isEmpty()) {
-                            open.peek().text.append(reader.getText());
+                            if (++values > maxValues) {
+                                throw tooManyValues(sourceName);
+                            }
+                            StringBuilder text = open.peek().text;
+                            if ((long) text.length() + reader.getTextLength() > maxValueLength) {
+                                throw SbomLoader.valueTooLong(sourceName, maxValueLength);
+                            }
+                            text.append(reader.getTextCharacters(), reader.getTextStart(), reader.getTextLength());
                         }
                     }
                     case XMLStreamConstants.END_ELEMENT -> {
@@ -207,6 +242,11 @@ public final class CycloneDxXmlReader {
                 }
             }
         }
+    }
+
+    private WitnyxException tooManyValues(String sourceName) {
+        return SbomLoader.tooManyValues(sourceName + " holds more than " + SbomLoader.count(maxValues)
+                + " elements, attributes and pieces of text, so it was not read.");
     }
 
     private static final class Builder {

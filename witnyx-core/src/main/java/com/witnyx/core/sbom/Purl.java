@@ -42,10 +42,13 @@ public record Purl(String type, String namespace, String name, String version) {
         if (raw == null || !raw.startsWith("pkg:")) {
             throw new IllegalArgumentException("Not a package URL: " + raw);
         }
-        String s = raw.substring(4);
-        while (s.startsWith("/")) {
-            s = s.substring(1);
+        // The slashes after the scheme are skipped in one step: one copy per slash took time in proportion to their
+        // number times the value's length (issue #19).
+        int start = 4;
+        while (start < raw.length() && raw.charAt(start) == '/') {
+            start++;
         }
+        String s = raw.substring(start);
         int hash = s.indexOf('#');
         if (hash >= 0) {
             s = s.substring(0, hash);

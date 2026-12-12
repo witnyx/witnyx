@@ -101,6 +101,7 @@ The file was found, but it could not be read as a JSON or XML document.
 - The file is SPDX tag-value text, such as a `.spdx` file. Only SPDX JSON is read.
 - The file or standard input could not be read, for example for lack of permission. The message starts with `Could not read`.
 - An SBOM that Witnyx found in the repository, or read for an agent through the MCP server, is larger than 256 MiB (`is larger than 256 MiB`). Pass its path, or `-` to read it from standard input: those have no size limit.
+- The SBOM holds more than 16 million values (`holds more than 16,000,000 JSON tokens` or `holds more than 16,000,000 elements, attributes and pieces of text`), or a value longer than 20 million characters (`holds a value longer than 20,000,000 characters`). Real SBOMs hold far less, so check the tool that wrote the file. These limits hold however the SBOM is given.
 - For `diff`: a report that is not complete, such as one cut off or edited by hand. The message names the field that is missing.
 
 ### How to fix it

@@ -13,6 +13,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -187,6 +188,49 @@ class CycloneDxXmlReaderTest {
                         assertThat(e.code()).isEqualTo(ErrorCode.SBOM_PARSE);
                         assertThat(e.getMessage()).isEqualTo("bom.xml is nested deeper than 256 levels.");
                     });
+        }
+    }
+
+    private static Sbom read(CycloneDxXmlReader limited, String xml) {
+        return limited.read(xml.getBytes(StandardCharsets.UTF_8), "bom.xml", "abc");
+    }
+
+    private static final String COMPONENT = """
+            <bom xmlns="http://cyclonedx.org/schema/bom/1.6"><components>\
+            <component type="%s"><name>%s</name></component></components></bom>""";
+
+    /** Issue #19: 4 elements, the namespace declaration, the type attribute and the name's text are 7 values. */
+    @Test
+    void refusesMoreValuesThanTheLimit() {
+        String xml = COMPONENT.formatted("library", "a");
+
+        assertThat(read(new CycloneDxXmlReader(7, 100), xml).components()).hasSize(1);
+        assertThatThrownBy(() -> read(new CycloneDxXmlReader(6, 100), xml))
+                .isInstanceOfSatisfying(WitnyxException.class, e -> {
+                    assertThat(e.code()).isEqualTo(ErrorCode.SBOM_PARSE);
+                    assertThat(e.getMessage()).isEqualTo("bom.xml holds more than 6 elements, attributes and pieces "
+                            + "of text, so it was not read.");
+                    assertThat(e.hint()).isEqualTo("A real SBOM holds far fewer; check the tool that wrote the file.");
+                });
+    }
+
+    /** Issue #19: an attribute value, or an element's text summed over its pieces, is at most the limit long. */
+    @Test
+    void refusesAnAttributeOrATextLongerThanTheLimit() {
+        CycloneDxXmlReader limited = new CycloneDxXmlReader(100, 10);
+        String tenInTwoPieces = "aaaaa<!-- a comment splits the text -->aaaaa";
+
+        assertThat(read(limited, COMPONENT.formatted("l".repeat(10), tenInTwoPieces)).components())
+                .extracting(Component::name).containsExactly("a".repeat(10));
+        for (String xml : List.of(COMPONENT.formatted("l".repeat(11), "a"), COMPONENT.formatted("library",
+                "a".repeat(11)), COMPONENT.formatted("library", tenInTwoPieces + "a"))) {
+            assertThatThrownBy(() -> read(limited, xml)).isInstanceOfSatisfying(WitnyxException.class, e -> {
+                assertThat(e.code()).isEqualTo(ErrorCode.SBOM_PARSE);
+                assertThat(e.getMessage()).isEqualTo("bom.xml holds a value longer than 10 characters, so it was "
+                        + "not read.");
+                assertThat(e.hint())
+                        .isEqualTo("A real SBOM's values are far shorter; check the tool that wrote the file.");
+            });
         }
     }
 }

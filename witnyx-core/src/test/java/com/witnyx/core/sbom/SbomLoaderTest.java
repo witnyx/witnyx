@@ -295,4 +295,68 @@ class SbomLoaderTest {
     void foundSbomsAreLimitedTo256MiB() {
         assertThat(SbomLoader.MAX_FOUND_BYTES).isEqualTo(256L * 1024 * 1024);
     }
+
+    private static final String ONE_COMPONENT = """
+            {"bomFormat": "CycloneDX", "specVersion": "1.6", "components": [{"name": "%s"}]}""";
+    private static final String ONE_XML_COMPONENT = """
+            <bom xmlns="http://cyclonedx.org/schema/bom/1.6"><components>\
+            <component type="library"><name>%s</name></component></components></bom>""";
+
+    private static Sbom load(SbomLoader loader, String content, String sourceName) {
+        return loader.load(content.getBytes(StandardCharsets.UTF_8), sourceName);
+    }
+
+    /**
+     * Issue #19: the tree of an SBOM is never built past the limit on its values, however small they are. This one
+     * holds 13 JSON tokens: 3 names and 3 values at the top, 1 name and 1 value in the component, and 5 brackets.
+     */
+    @Test
+    void aJsonSbomOfMoreTokensThanTheLimitIsNotRead() {
+        String json = ONE_COMPONENT.formatted("a");
+
+        assertThat(load(SbomLoader.limitedTo(13, 100), json, "test.json").components()).hasSize(1);
+        assertThatThrownBy(() -> load(SbomLoader.limitedTo(12, 100), json, "test.json"))
+                .isInstanceOfSatisfying(WitnyxException.class, e -> {
+                    assertThat(e.code()).isEqualTo(ErrorCode.SBOM_PARSE);
+                    assertThat(e.getMessage()).isEqualTo("test.json holds more than 12 JSON tokens (names, values "
+                            + "and brackets), so it was not read.");
+                    assertThat(e.hint()).isEqualTo("A real SBOM holds far fewer; check the tool that wrote the file.");
+                });
+    }
+
+    /** Issue #19: a JSON string is at most as long as the limit on one value. */
+    @Test
+    void aJsonSbomWithAValueLongerThanTheLimitIsNotRead() {
+        assertThat(load(SbomLoader.limitedTo(100, 10), ONE_COMPONENT.formatted("a".repeat(10)), "test.json")
+                .components()).hasSize(1);
+        assertThatThrownBy(() -> load(SbomLoader.limitedTo(100, 10), ONE_COMPONENT.formatted("a".repeat(11)),
+                "test.json")).isInstanceOfSatisfying(WitnyxException.class, e -> {
+                    assertThat(e.code()).isEqualTo(ErrorCode.SBOM_PARSE);
+                    assertThat(e.getMessage())
+                            .isEqualTo("test.json holds a value longer than 10 characters, so it was not read.");
+                    assertThat(e.hint())
+                            .isEqualTo("A real SBOM's values are far shorter; check the tool that wrote the file.");
+                });
+    }
+
+    /**
+     * Issue #19: the same limits hold for XML. This one holds 7 values: 4 elements, the namespace declaration, the
+     * type attribute and the name's text.
+     */
+    @Test
+    void anXmlSbomIsReadWithTheSameLimits() {
+        String xml = ONE_XML_COMPONENT.formatted("a");
+
+        assertThat(load(SbomLoader.limitedTo(7, 100), xml, "test.xml").components()).hasSize(1);
+        assertThatThrownBy(() -> load(SbomLoader.limitedTo(6, 100), xml, "test.xml"))
+                .hasMessage("test.xml holds more than 6 elements, attributes and pieces of text, so it was not read.");
+        assertThatThrownBy(() -> load(SbomLoader.limitedTo(100, 10), ONE_XML_COMPONENT.formatted("a".repeat(11)),
+                "test.xml")).hasMessage("test.xml holds a value longer than 10 characters, so it was not read.");
+    }
+
+    @Test
+    void anSbomMayHoldSixteenMillionValuesOfTwentyMillionCharactersEach() {
+        assertThat(SbomLoader.MAX_VALUES).isEqualTo(16_000_000);
+        assertThat(SbomLoader.MAX_VALUE_LENGTH).isEqualTo(20_000_000);
+    }
 }

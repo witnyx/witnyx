@@ -37,7 +37,9 @@ public final class SpdxJsonReader {
             }
         }
 
-        List<String> described = new ArrayList<>(JsonFields.texts(root.path("documentDescribes")));
+        // A set in document order: a list searched for each DESCRIBES relationship took time in proportion to the
+        // square of their number (issue #19). The first described package is the product either way.
+        Set<String> described = new LinkedHashSet<>(JsonFields.texts(root.path("documentDescribes")));
         Map<String, Set<String>> edges = new LinkedHashMap<>();
         for (JsonNode r : root.path("relationships")) {
             String from = JsonFields.textOrNull(r, "spdxElementId");
@@ -48,7 +50,7 @@ public final class SpdxJsonReader {
             }
             switch (type) {
                 case "DESCRIBES" -> {
-                    if ("SPDXRef-DOCUMENT".equals(from) && !described.contains(to)) {
+                    if ("SPDXRef-DOCUMENT".equals(from)) {
                         described.add(to);
                     }
                 }
