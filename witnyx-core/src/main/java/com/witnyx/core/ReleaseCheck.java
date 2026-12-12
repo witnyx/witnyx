@@ -251,6 +251,8 @@ public final class ReleaseCheck {
                 // The four fixed notes in every report for an agent, none otherwise (spec §12.3, ruling 6).
                 options.caller().isAgent() ? AgentNotes.STANDARD : List.of(),
                 supportPeriod,
+                // As given, like the SBOM path: fix.files are relative to it (issue #8).
+                options.repoDir() == null ? null : options.repoDir().toString(),
                 actions.byFinding);
     }
 

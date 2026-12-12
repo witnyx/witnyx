@@ -187,6 +187,8 @@ class ReportSchemaTest {
         String json = new JsonReportWriter().write(SampleReports.failing());
 
         assertThat(problems(json, root -> root.put("extra", 1))).isNotEmpty();
+        assertThat(problems(json, root -> root.put("repoDir", 1))).isNotEmpty();
+        assertThat(problems(json, root -> root.remove("repoDir"))).isEmpty(); // issue #8: optional
         assertThat(problems(json, root -> root.remove("summary"))).isNotEmpty();
         assertThat(problems(json, root -> ((ObjectNode) root.path("result")).put("status", "unknown"))).isNotEmpty();
         assertThat(problems(json, root -> ((ObjectNode) root.path("findings").path(0)).put("kind", "malware")))

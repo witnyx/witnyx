@@ -115,6 +115,7 @@ class ReleaseCheckTest {
 
         assertThat(report.schema()).isEqualTo(Report.SCHEMA);
         assertThat(report.checkedAt()).isEqualTo("2026-11-14T09:12:03Z");
+        assertThat(report.repoDir()).isNull(); // no repository was checked
         assertThat(report.product().name()).isEqualTo("my-app");
         assertThat(withoutQuality(report)).singleElement().satisfies(f -> {
             assertThat(f.id()).isEqualTo("CVE-2021-44228");
@@ -1069,6 +1070,8 @@ class ReleaseCheckTest {
                     assertThat(f.fix().to()).isEqualTo("2.15.0");
                     assertThat(f.fix().files()).containsExactly("app/pom.xml");
                 });
+        // Issue #8: the report names the folder that fix.files are relative to, as given.
+        assertThat(report.repoDir()).isEqualTo(repo.toString());
         assertThat(report.nextActions())
                 .contains("Upgrade org.apache.logging.log4j:log4j-core to 2.15.0 in app/pom.xml (CVE-2021-44228)");
     }

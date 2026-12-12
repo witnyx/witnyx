@@ -23,7 +23,7 @@ class ReportTest {
         return new Report(report.schema(), report.tool(), report.checkedAt(), report.caller(), report.product(),
                 report.sbom(), report.result(), report.summary(), report.quality(), report.disclosure(),
                 report.findings(), report.dataSources(), actions, report.regulatoryNote(), report.agentNotes(),
-                report.supportPeriod(), byFinding);
+                report.supportPeriod(), report.repoDir(), byFinding);
     }
 
     /**

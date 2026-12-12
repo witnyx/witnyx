@@ -101,9 +101,10 @@ $ witnyx check bom.json --agent --fail-on exploitd
 | `result.complete` | `false` when a required source was not checked: OSV or CISA KEV, or endoflife.date with `--fail-on eol`. [Complete and incomplete checks](/concepts/how-it-works#complete-and-incomplete-checks) says when. |
 | `sbom.notChecked` | The components that were not looked up. A component without a package URL with a version counts here, but on its own it leaves the check complete. |
 | `sbom.withoutPackageUrl` | The components without a package URL with a version, by `name` and `version`. Left out when there are none. |
+| `repoDir` | The repository folder, `--repo-dir`, as given. The files in a `fix` are relative to it. |
 | `result.triggeredBy` | The failure rules that triggered. |
 | `result.exitCode` | The exit code of the run. |
-| `findings` | Every finding, each with a `fix` (what to change; `fix.files` names the manifest files when Witnyx found them) and a `docsUrl`. |
+| `findings` | Every finding, each with a `fix` (what to change; `fix.files` names the manifest files when Witnyx found them, relative to `repoDir`) and a `docsUrl`. |
 | `supportPeriod` | The declared end of the product's support period, how many components were compared with it, and how many end before it. Present only when a person declared one. |
 | `nextActions` | The steps to take, in order. |
 | `dataSources` | Which sources answered, which came from the cache, and why any failed. |

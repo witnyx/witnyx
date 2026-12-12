@@ -73,6 +73,10 @@
         }
       }
     },
+    "repoDir": {
+      "description": "The repository folder, --repo-dir, as given (default .), like sbom.path relative to the folder the check ran in. fix.files are relative to it. Left out when no repository was checked. Added after Witnyx 0.6.0.",
+      "type": "string"
+    },
     "result": {
       "type": "object",
       "additionalProperties": false,
@@ -291,7 +295,7 @@
             "action": { "enum": ["upgrade", "investigate", "improve-sbom", "add-file", "edit-file"] },
             "to": { "description": "The version to upgrade to; only with upgrade.", "type": "string" },
             "files": {
-              "description": "Repository files the fix touches, relative to --repo-dir with / separators. For upgrade and investigate, the manifest files that likely declare the component.",
+              "description": "Repository files the fix touches, relative to repoDir (--repo-dir) with / separators. For upgrade and investigate, the manifest files that likely declare the component.",
               "type": "array",
               "items": { "type": "string" }
             }
