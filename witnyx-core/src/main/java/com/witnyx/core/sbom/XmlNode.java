@@ -1,5 +1,7 @@
 package com.witnyx.core.sbom;
 
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -11,8 +13,13 @@ record XmlNode(String name, String namespace, Map<String, String> attributes, St
 
     static final XmlNode MISSING = new XmlNode("", null, Map.of(), null, List.of());
 
+    /**
+     * The attributes are a read-only copy of a hash map, which keeps names that share a hash code in a tree. An
+     * immutable map probes slot after slot for them, so a hostile element's attributes took time in proportion to the
+     * square of their number (issue #19).
+     */
     XmlNode {
-        attributes = Map.copyOf(attributes);
+        attributes = Collections.unmodifiableMap(new LinkedHashMap<>(attributes));
         children = List.copyOf(children);
     }
 

@@ -1,12 +1,15 @@
 package com.witnyx.core.sbom;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.witnyx.core.testing.TestResources;
 import org.junit.jupiter.api.Test;
 
+import java.time.Duration;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 class SpdxJsonReaderTest {
 
@@ -188,5 +191,30 @@ class SpdxJsonReaderTest {
 
         assertThat(sbom.facts().components()).extracting(ComponentFacts::name)
                 .containsExactly("app", "log4j-core", "commons-text", "no-id", "hidden-as-product");
+    }
+
+    /**
+     * Issue #19: each DESCRIBES relationship searched the list of described elements, so 150,000 of them took about
+     * half a minute.
+     */
+    @Test
+    void describedElementsAreKeptInTimeInProportionToThem() throws Exception {
+        int count = 150_000;
+        StringBuilder json = new StringBuilder("""
+                {"spdxVersion": "SPDX-2.3", "SPDXID": "SPDXRef-DOCUMENT", "documentDescribes": ["SPDXRef-0"],
+                 "packages": [{"SPDXID": "SPDXRef-149999", "name": "app"}, {"SPDXID": "SPDXRef-lib", "name": "lib"}],
+                 "relationships": [""");
+        for (int i = 0; i < count; i++) {
+            json.append(i == 0 ? "" : ",").append("{\"spdxElementId\": \"SPDXRef-DOCUMENT\", ")
+                    .append("\"relationshipType\": \"DESCRIBES\", \"relatedSpdxElement\": \"SPDXRef-")
+                    .append(i).append("\"}");
+        }
+        JsonNode root = new ObjectMapper().readTree(json.append("]}").toString());
+
+        Sbom read = assertTimeoutPreemptively(Duration.ofSeconds(5), () -> new SpdxJsonReader().read(root, "abc"));
+
+        assertThat(read.rootRef()).isEqualTo("SPDXRef-149999");
+        assertThat(read.productName()).isEqualTo("app");
+        assertThat(read.components()).extracting(Component::name).containsExactly("lib");
     }
 }

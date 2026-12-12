@@ -1,6 +1,7 @@
 package com.witnyx.core.sbom;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
@@ -16,8 +17,13 @@ final class CycloneDxGraph {
     private final Map<String, String> dependencyAggregate = new HashMap<>();
     private final Map<String, String> assemblyAggregate = new HashMap<>();
 
+    /**
+     * A hash set keeps refs that share a hash code in a tree, since strings can be ordered. An immutable set probes
+     * slot after slot for them, so a hostile SBOM's refs took time in proportion to the square of their number
+     * (issue #19).
+     */
     CycloneDxGraph(Set<String> listedRefs) {
-        this.listed = Set.copyOf(listedRefs);
+        this.listed = new HashSet<>(listedRefs);
     }
 
     /** A composition with this aggregate lists ref under dependencies. */
