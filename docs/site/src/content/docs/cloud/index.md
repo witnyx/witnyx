@@ -69,7 +69,7 @@ record-deploy:
   stage: deploy
   image: ubuntu:24.04
   variables:
-    WITNYX_VERSION: "0.6.0"
+    WITNYX_VERSION: "0.6.1"
   cache:
     key: witnyx-upload
     paths:
