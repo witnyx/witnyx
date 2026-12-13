@@ -230,6 +230,20 @@ class ReportSchemaTest {
                 .containsExactly("$.findings[0].fix.action: must be the constant value 'upgrade'");
     }
 
+    @Test
+    void theRegulatoryNoteIsTheCurrentWordingOrTheOneBefore() throws Exception {
+        String json = new JsonReportWriter().write(SampleReports.failing());
+        // Witnyx 0.6.0 and earlier wrote "when you were made aware": their reports still match report v1.
+        String before = "An actively exploited vulnerability is in a component you ship. If it affects your product and the "
+                + "product is sold in the EU, reporting under the EU Cyber Resilience Act (Article 14) may apply. "
+                + "This check recorded when you were made aware. This is not legal advice.";
+
+        assertThat(problems(json, root -> { })).isEmpty();
+        assertThat(problems(json, root -> ((ObjectNode) root.path("regulatoryNote")).put("text", before))).isEmpty();
+        assertThat(problems(json, root -> ((ObjectNode) root.path("regulatoryNote")).put("text", "Something else.")))
+                .isNotEmpty();
+    }
+
     /** The report with this caller name. */
     private static List<String> callerNameProblems(String name) throws Exception {
         String json = new JsonReportWriter().write(SampleReports.failing());
