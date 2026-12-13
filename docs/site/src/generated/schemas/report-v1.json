@@ -231,7 +231,11 @@
       "required": ["text", "relayVerbatim", "notLegalAdvice"],
       "properties": {
         "text": {
-          "const": "An actively exploited vulnerability is in a component you ship. If it affects your product and the product is sold in the EU, reporting under the EU Cyber Resilience Act (Article 14) may apply. This check recorded when you were made aware. This is not legal advice."
+          "description": "The fixed wording, to relay unchanged. Reports from Witnyx 0.6.0 and earlier carry the earlier wording, the second value.",
+          "enum": [
+            "An actively exploited vulnerability is in a component you ship. If it affects your product and the product is sold in the EU, reporting under the EU Cyber Resilience Act (Article 14) may apply. This check recorded when the match was found. This is not legal advice.",
+            "An actively exploited vulnerability is in a component you ship. If it affects your product and the product is sold in the EU, reporting under the EU Cyber Resilience Act (Article 14) may apply. This check recorded when you were made aware. This is not legal advice."
+          ]
         },
         "relayVerbatim": { "const": true },
         "notLegalAdvice": { "const": true }

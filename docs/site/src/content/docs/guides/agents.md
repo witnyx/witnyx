@@ -58,7 +58,7 @@ $ witnyx check bom.json --agent
   },
   "nextActions" : [ "Upgrade org.apache.logging.log4j:log4j-core to 2.15.0 (CVE-2021-44228)", "Add SECURITY.md with a security contact (email address or URL); witnyx init creates a template", "Publish .well-known/security.txt with Contact and Expires (RFC 9116)" ],
   "regulatoryNote" : {
-    "text" : "An actively exploited vulnerability is in a component you ship. If it affects your product and the product is sold in the EU, reporting under the EU Cyber Resilience Act (Article 14) may apply. This check recorded when you were made aware. This is not legal advice.",
+    "text" : "An actively exploited vulnerability is in a component you ship. If it affects your product and the product is sold in the EU, reporting under the EU Cyber Resilience Act (Article 14) may apply. This check recorded when the match was found. This is not legal advice.",
     "relayVerbatim" : true,
     "notLegalAdvice" : true
   },

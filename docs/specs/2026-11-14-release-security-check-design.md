@@ -428,7 +428,9 @@ The result is recorded in the report's `caller` field (`type`: `human`, `ci`, `a
 
 ### 13.2 Regulatory note (fixed text)
 
-> An actively exploited vulnerability is in a component you ship. If it affects your product and the product is sold in the EU, reporting under the EU Cyber Resilience Act (Article 14) may apply. This check recorded when you were made aware. This is not legal advice.
+> An actively exploited vulnerability is in a component you ship. If it affects your product and the product is sold in the EU, reporting under the EU Cyber Resilience Act (Article 14) may apply. This check recorded when the match was found. This is not legal advice.
+
+Reworded on 2026-12-13: the last sentence said "when you were made aware". A match against an exploited list starts the assessment of whether the product is affected; it isn't the conclusion. Report v1 accepts both wordings.
 
 ## 14. Error handling
 
