@@ -20,7 +20,7 @@
     <slf4j.version>2.0.20</slf4j.version>
     <!-- mcp-core 2.2.0 asks for reactor-core 3.9.0-RC1, a release candidate; the JAR ships the final 3.9.0. Check
          this too whenever mcp-sdk.version changes, and drop the pin once mcp-core asks for a final release. -->
-    <reactor.version>3.9.0</reactor.version>
+    <reactor.version>3.9.1</reactor.version>
   </properties>
 
   <dependencyManagement>
